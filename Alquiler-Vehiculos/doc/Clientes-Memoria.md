@@ -2,7 +2,8 @@
 
 > Bloque **Clientes y documentos (RF-13 a RF-18, RF-20)** más los permisos de sus endpoints (RF-46) y **CU-19**.
 > Este documento está listo para volcarse en la *Memoria de diseño*.
-> Autor: Cristian. Estado a 21/11/2026: código y pruebas hechos; falta la verificación de extremo a extremo.
+> Autor: Cristian. Estado a 29/11/2026: fusionado en `dev` (PR #6), con las pruebas del controlador y la
+> verificación de extremo a extremo hechas. Solo falta la baja con reservas vivas, que depende del módulo de reservas.
 
 ---
 
@@ -98,6 +99,9 @@ El alta de un cliente con su propia cuenta ya existe en `/api/auth/signup`. Para
 
 Página mínima 1 y tamaño entre 1 y 100. La búsqueda no distingue mayúsculas y mira nombre, apellidos, correo y los
 tres documentos.
+
+Los cinco endpoints están documentados para Swagger con sus códigos de respuesta (`ProducesResponseType`) y con el
+comentario XML de cada uno, como piden las normas del equipo.
 
 ## 6. Validación de documentos
 
@@ -199,9 +203,24 @@ son decisiones nuestras que se salen del material del profesor y se declaran aqu
 - *Justificación:* tras modificar o borrar se lee con un contexto nuevo para comprobar lo guardado de verdad; las
   pruebas del servicio usan los validadores reales, ya probados, para demostrar que un fallo no llega al repositorio.
 - *Alternativa descartada:* leer desde el mismo contexto, que enseñaría lo que tiene en memoria.
-- *Declarado:* Moq 4.20.72, como el profesor; `Testcontainers.PostgreSql` 4.17.0 en lugar de su 4.4.0, para
-  coincidir con `Testcontainers.Redis` que ya usaba el equipo; y `Microsoft.EntityFrameworkCore` 10.0.15 fijado en
-  las pruebas por un choque de versiones en la rama base.
+- *Declarado:* Moq y Testcontainers con las versiones del proyecto (`Moq` 4.21.0 y Testcontainers 4.17.0, en lugar
+  de las 4.20.72 y 4.4.0 del profesor), para coincidir con las que ya usaba el equipo.
+
+**D16 — ★ Cómo se configura la API en las pruebas del controlador.**
+- *Justificación:* el apartado 28.10 del profesor levanta la API con `WebApplicationFactory<Program>` apuntándola a una
+  base de datos en memoria, sin configuración previa. Esta API no arranca sin la cadena de conexión y la clave JWT
+  (ambas se comprueban al registrar los servicios) y las cuentas de prueba se leen de la sección `Seed`. Por eso la
+  configuración se da con variables de entorno y `ConfigureAppConfiguration`, y se usa `WithWebHostBuilder` y el
+  entorno `Testing`, igual que las clases de prueba de integración del equipo (`UsersIntegrationTests`,
+  `OficinaIntegrationTests`), que no están en el material del profesor.
+- *Alternativa descartada:* la base en memoria del profesor, porque la API usa Identity y migraciones sobre PostgreSQL
+  y se quiere probar contra la base de datos real.
+
+**D17 — ★ La colección de Bruno sigue el formato del equipo.**
+- *Justificación:* el material del profesor enseña a lanzar peticiones a mano desde Bruno, pero no incluye scripts de
+  prueba (`test`, `expect`), variables (`bru.setVar`) ni el formato de los archivos `.bru`. La carpeta `4 - CLIENTES`
+  copia el de la colección que ya tiene el equipo en `Tests.E2E/Bruno-Cli`, para que se ejecute junta con las demás.
+- *Alternativa descartada:* peticiones sueltas sin comprobaciones, que no demostrarían nada al ejecutarlas.
 
 ## 8. Estrategia de pruebas
 
@@ -216,49 +235,65 @@ son decisiones nuestras que se salen del material del profesor y se declaran aqu
 | `ClienteService` (repositorio simulado con Moq) | RF-13 | 24 | Unitarias |
 | Reglas de edad de `Cliente` | RF-13 | 14 | Unitarias |
 | `ClienteRepository` contra PostgreSQL real (Testcontainers) | RF-13, CU-19 | 28 | Integración |
-| **Total** | | **211** | 183 unitarias y 28 de integración |
+| `ClientesController` con `WebApplicationFactory` y PostgreSQL real | RF-13, RF-14, RF-46, CU-19 | 26 | Integración |
+| **Total** | | **237** | 183 unitarias y 54 de integración |
 
 Estilo del profesor: NUnit, FluentAssertions y Moq, patrón Arrange, Act y Assert, y clases anidadas de casos
 positivos y negativos. Donde un fallo debe cortar el camino se comprueba con `Times.Never`.
 
+Las pruebas del controlador siguen el apartado 28.10 del profesor: se levanta la API en memoria con
+`WebApplicationFactory<Program>` contra un PostgreSQL de Testcontainers y se lanzan peticiones HTTP con los tokens
+reales de las cuentas sembradas. Cubren 401 (sin sesión), 403 (sin permiso o cliente ajeno), 200, 201, 204, 400 (con
+los campos con error), 404 y 409, la baja lógica y el caso CU-19, incluido que el cliente de baja no puede entrar.
+
 ```bash
 dotnet test Alquiler-Vehiculos.slnx --filter "FullyQualifiedName~Unit"
 dotnet test Alquiler-Vehiculos.slnx --filter "FullyQualifiedName~Integration.Repositories"
+dotnet test Alquiler-Vehiculos.slnx --filter "FullyQualifiedName~ClientesIntegrationTests"
 ```
 
 Las de integración necesitan Docker encendido.
 
+**Verificación de extremo a extremo (21/11/2026).** Antes de que la rama base tuviera su `Program.cs`, se arrancó la
+API con una base de datos desechable y se recorrieron unas 35 peticiones reales con tokens de administrador, trabajador
+y cliente: permisos por rol, "un cliente solo accede a lo suyo", correo inmutable, DNI duplicado, baja lógica con su
+histórico y CU-19. Todas dieron el resultado esperado, y las pruebas del controlador de arriba lo dejan automatizado.
+
+**Colección de Bruno.** La carpeta `4 - CLIENTES` de `Tests.E2E/Bruno-Cli` tiene 25 peticiones (`[020]` a `[044]`)
+con el mismo formato que las demás: sin sesión, permisos por rol, alta y validación, consulta propia y ajena,
+modificación, baja lógica y CU-19. Reutiliza los tokens que guardan los inicios de sesión de `1 - AUTHENTICATION`, así
+que se ejecuta con la colección entera (`bru run --env local`).
+
 ## 9. Pendientes del módulo
 
-- **Baja con reservas vivas (409, RF-13 y CU-19):** depende del módulo de reservas (D13).
-- **Pruebas del controlador con `WebApplicationFactory` y verificación de extremo a extremo (401, 403, 200, 404):**
-  necesitan un `Program.cs` que registre controladores, Identity, JWT, el `DbContext` y los servicios, y el de la
-  rama base todavía es la plantilla.
+- **Baja con reservas vivas (409, RF-13 y CU-19):** depende del módulo de reservas (D13). Hoy solo existe el
+  modelo `Reserva` y el cálculo de precios; falta su repositorio y su servicio. `ClienteError.ConReservasVivas` ya
+  está preparado: cuando exista la consulta "¿este cliente tiene reservas vivas?", se llama desde `DeleteAsync`.
+- **La colección de Bruno de clientes no se ha ejecutado con `bru run`:** hay que lanzarla con la API arrancada
+  antes de darla por buena. Las mismas comprobaciones sí están automatizadas en las pruebas del controlador.
 - **El teléfono no es único:** `ClienteError.TelefonoExistente` existe pero no se usa; el enunciado no lo pide y la
   base de datos no tiene ese índice.
 
 ## 10. Cambios en archivos de otros módulos
 
-Para compilar la rama base hubo que tocar dos archivos ajenos, con una línea cada uno:
+El módulo solo toca un archivo de otros: `Program.cs`, con una línea (`builder.Services.AddClientes();`).
 
-| Archivo | Cambio |
-|---|---|
-| `Cache/RedisCacheStore.cs` | Se quita un `using Microsoft.EntityFrameworkCore.Storage;` que daba `CS0104` |
-| `Program.cs` | Se añade `using Alquiler_Vehiculos.Cache;`, que faltaba y daba `CS1061` |
+Mientras se desarrollaba sobre la rama de usuarios, que aún no estaba en `dev`, hubo que corregir en local dos
+errores de compilación de esa rama (un `using` sobrante en `Cache/RedisCacheStore.cs` y otro que faltaba en
+`Program.cs`), y se encontró que los tokens se rechazaban por tener `IdentityModel` en dos versiones. Al traer `dev`,
+que ya incluye esas correcciones y el `Program.cs` completo, esos cambios dejaron de hacer falta y no forman parte
+del módulo.
 
-Fallos de la rama base que **no** se han tocado y bloquean arrancar la API: `appsettings.json` no es JSON válido,
-`Program.cs` no registra nada, y las versiones de `IdentityModel` están desalineadas, así que el login emite el
-token pero lo rechaza después.
+## 11. Cómo se conecta el módulo
 
-## 11. Para conectar el módulo cuando exista el `Program.cs`
+En `Program.cs`, junto al resto de módulos:
 
 ```csharp
-builder.Services.AddControllers();
-builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddClientes();
 ```
 
-Identity y las políticas las configura `IdentityConfig`, que ya existe.
+Los controladores, los validadores (`AddValidatorsFromAssemblyContaining<Program>()`), Identity y las políticas de
+autorización los registra la base.
 
 ## 12. Dudas para el profesor
 
