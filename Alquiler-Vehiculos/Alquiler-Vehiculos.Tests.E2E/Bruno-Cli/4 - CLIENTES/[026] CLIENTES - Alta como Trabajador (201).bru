@@ -1,0 +1,71 @@
+meta {
+  name: [026] CLIENTES - Alta como Trabajador (201)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/clientes
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "Lucia",
+    "apellidos": "Navarro Prieto",
+    "email": "{{altaEmail}}",
+    "telefono": "611222333",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{altaDni}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("altaEmail", `Alta.${ts}@Clientes.TEST`);
+  bru.setVar("altaDni", dni);
+}
+
+script:post-response {
+  test("Alta como Trabajador - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Alta como Trabajador - Normaliza el correo y deja el cliente activo", function () {
+    const body = res.getBody();
+    expect(body.email).to.equal(bru.getVar("altaEmail").toLowerCase());
+    expect(body.activo).to.equal(true);
+    expect(body.dadoDeBaja).to.equal(false);
+  });
+
+  test("Alta como Trabajador - Devuelve la cabecera Location", function () {
+    expect(res.getHeader("location")).to.be.a("string").and.not.be.empty;
+  });
+
+  if (res.getStatus() === 201) {
+    bru.setVar("clienteCreadoId", res.getBody().id);
+    bru.setVar("clienteCreadoEmail", res.getBody().email);
+    bru.setVar("clienteCreadoDni", res.getBody().dni);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13 y RF-14: alta de mostrador. Guarda clienteCreadoId, clienteCreadoEmail y clienteCreadoDni.
+}

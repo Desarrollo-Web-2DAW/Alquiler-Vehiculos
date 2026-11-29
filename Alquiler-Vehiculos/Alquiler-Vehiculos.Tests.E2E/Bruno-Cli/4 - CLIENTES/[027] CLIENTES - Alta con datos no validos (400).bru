@@ -1,0 +1,50 @@
+meta {
+  name: [027] CLIENTES - Alta con datos no validos (400)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/clientes
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "",
+    "apellidos": "N",
+    "email": "no-es-correo",
+    "telefono": "abc",
+    "fechaNacimiento": "2999-01-01",
+    "dni": "12345678A"
+  }
+}
+
+script:post-response {
+  test("Alta con datos no validos - Status 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("Alta con datos no validos - Indica los campos con error", function () {
+    const campos = Object.keys(res.getBody().details);
+    expect(campos).to.include.members(["Nombre", "Apellidos", "Email", "Telefono", "FechaNacimiento", "Dni"]);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13, RF-14 y RF-16: cada dato inválido sale con su campo.
+}

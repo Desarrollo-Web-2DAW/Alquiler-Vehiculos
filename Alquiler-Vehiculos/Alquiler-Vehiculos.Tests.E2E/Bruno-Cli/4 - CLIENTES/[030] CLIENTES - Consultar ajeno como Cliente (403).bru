@@ -1,0 +1,30 @@
+meta {
+  name: [030] CLIENTES - Consultar ajeno como Cliente (403)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Consultar ajeno como Cliente - Status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: un cliente no accede a los datos de otro.
+}

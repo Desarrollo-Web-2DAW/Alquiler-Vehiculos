@@ -1,0 +1,30 @@
+meta {
+  name: [037] CLIENTES - Baja como Trabajador (403)
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Baja como Trabajador - Status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: solo el administrador o el propio cliente dan de baja.
+}

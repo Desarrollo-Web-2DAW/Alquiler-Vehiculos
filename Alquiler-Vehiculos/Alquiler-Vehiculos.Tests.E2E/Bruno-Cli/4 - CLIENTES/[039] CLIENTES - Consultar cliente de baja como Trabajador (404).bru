@@ -1,0 +1,30 @@
+meta {
+  name: [039] CLIENTES - Consultar cliente de baja como Trabajador (404)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Consultar cliente de baja como Trabajador - Status 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13: el personal ya no ve a un cliente dado de baja.
+}
