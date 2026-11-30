@@ -21,8 +21,8 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /app/logs \
-    && chown -R app:app /app/logs
+    && mkdir -p /app/logs /app/uploads \
+    && chown -R app:app /app/logs /app/uploads
 
 # Usuario no-root incluido en la imagen oficial aspnet:10.0
 USER app
