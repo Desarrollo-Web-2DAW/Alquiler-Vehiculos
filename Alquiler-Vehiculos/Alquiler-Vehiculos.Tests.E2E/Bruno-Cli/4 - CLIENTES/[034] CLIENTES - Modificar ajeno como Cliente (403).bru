@@ -1,0 +1,52 @@
+meta {
+  name: [034] CLIENTES - Modificar ajeno como Cliente (403)
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "nombre": "Lucia",
+    "apellidos": "Navarro Prieto",
+    "telefono": "611222333",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{modDniAjeno}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("modDniAjeno", dni);
+}
+
+script:post-response {
+  test("Modificar ajeno como Cliente - Status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: un cliente no modifica a otro.
+}

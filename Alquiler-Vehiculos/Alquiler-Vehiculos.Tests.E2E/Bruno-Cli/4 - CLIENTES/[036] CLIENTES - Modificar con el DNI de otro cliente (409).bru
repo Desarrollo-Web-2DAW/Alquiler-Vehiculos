@@ -1,0 +1,48 @@
+meta {
+  name: [036] CLIENTES - Modificar con el DNI de otro cliente (409)
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "Lucia Marina",
+    "apellidos": "Navarro Prieto",
+    "telefono": "699111222",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{clienteSemillaDni}}"
+  }
+}
+
+script:post-response {
+  test("Modificar con el DNI de otro cliente - Status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Modificar con el DNI de otro cliente - Código DOCUMENTO_DUPLICADO", function () {
+    expect(res.getBody().code).to.equal("DOCUMENTO_DUPLICADO");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-14: un documento no puede pertenecer a dos clientes.
+}

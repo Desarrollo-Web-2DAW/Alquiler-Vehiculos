@@ -1,0 +1,37 @@
+meta {
+  name: [040] CLIENTES - Consultar cliente de baja como Admin (200)
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  test("Consultar cliente de baja como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Consultar cliente de baja como Admin - Conserva el histórico, marcado como baja", function () {
+    const body = res.getBody();
+    expect(body.dadoDeBaja).to.equal(true);
+    expect(body.activo).to.equal(false);
+    expect(body.fechaBaja).to.not.equal(null);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13: la baja es lógica; el administrador ve el histórico completo.
+}
