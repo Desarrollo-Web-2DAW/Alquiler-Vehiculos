@@ -1,0 +1,57 @@
+meta {
+  name: [028] CLIENTES - Alta con correo duplicado (409)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/clientes
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "Lucia",
+    "apellidos": "Navarro Prieto",
+    "email": "{{clienteCreadoEmail}}",
+    "telefono": "611222333",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{altaDniDuplicado}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("altaDniDuplicado", dni);
+}
+
+script:post-response {
+  test("Alta con correo duplicado - Status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Alta con correo duplicado - Código EMAIL_DUPLICADO", function () {
+    expect(res.getBody().code).to.equal("EMAIL_DUPLICADO");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  El correo es único: repetirlo responde 409.
+}

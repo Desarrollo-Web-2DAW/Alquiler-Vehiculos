@@ -1,0 +1,37 @@
+meta {
+  name: [022] CLIENTES - Listar como Trabajador (200)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/clientes?page=1&pageSize=5
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Listar como Trabajador - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Listar como Trabajador - Devuelve la página con su paginación", function () {
+    const body = res.getBody();
+    expect(body.data).to.be.an("array");
+    expect(body.pagination.page).to.equal(1);
+    expect(body.pagination.pageSize).to.equal(5);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13 y RF-46: el personal lista los clientes con paginación.
+}

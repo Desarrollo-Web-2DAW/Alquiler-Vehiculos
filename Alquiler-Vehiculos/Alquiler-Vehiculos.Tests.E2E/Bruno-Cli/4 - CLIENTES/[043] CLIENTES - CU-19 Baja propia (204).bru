@@ -1,0 +1,30 @@
+meta {
+  name: [043] CLIENTES - CU-19 Baja propia (204)
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{baseUrl}}/api/clientes/{{clienteBajaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteBajaToken}}
+}
+
+script:post-response {
+  test("CU-19 Baja propia - Status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-19: el propio cliente pide su baja lógica.
+}
