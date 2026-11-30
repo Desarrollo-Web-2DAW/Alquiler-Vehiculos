@@ -1,4 +1,3 @@
-﻿using System.Runtime.InteropServices.JavaScript;
 using Alquiler_Vehiculos.Enums;
 
 namespace Alquiler_Vehiculos.Dto.Reserva;
@@ -25,7 +24,7 @@ public record CreateReservaDto(
 
 public record UpdateReservaDto(DateTime FechaRecogida, DateTime FechaDevolucion);
 
-public record CancelarReservaDto(string Motivo = null);
+public record CancelarReservaDto(string? Motivo = null);
 
 public record DevolverReservaDto(
     DateTime? FechaDevolucionReal = null,

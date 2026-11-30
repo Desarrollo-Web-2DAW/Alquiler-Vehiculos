@@ -173,13 +173,22 @@ public class ReservaRepository(
             logger.LogWarning("Conflicto optimista (xmin) al actualizar una reserva modificada en paralelo");
             context.ChangeTracker.Clear();
             return ResultadoGuardadoReserva.ConflictoVersion;
-        } catch (DbUpdateException ex) when (ex.InnerException is PostgresException {
-            SqlState: PostgresErrorCodes.ExclusionViolation
-        }) {
-            logger.LogWarning("Conflicto de concurrencia (23P01) en PostgreSQL por solape de fechas");
+        } catch (Exception ex) when (EsConflictoExclusionOSolape(ex)) {
+            logger.LogWarning("Conflicto de concurrencia en PostgreSQL (23P01/40P01) por solape de fechas");
             context.ChangeTracker.Clear();
             return ResultadoGuardadoReserva.ConflictoSolape;
         }
+    }
+
+    private static bool EsConflictoExclusionOSolape(Exception ex) {
+        for (var actual = ex; actual is not null; actual = actual.InnerException) {
+            if (actual is PostgresException {
+                    SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected
+                }) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private IQueryable<Reserva> QueryCompleta() =>

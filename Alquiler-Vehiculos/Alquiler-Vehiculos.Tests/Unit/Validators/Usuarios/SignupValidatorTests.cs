@@ -50,7 +50,7 @@ public class SignupValidatorTests {
         var dto = CrearDto() with {
             Dni = documento == "dni" ? "12345678Z" : null,
             Nie = documento == "nie" ? "X1234567L" : null,
-            Pasaporte = documento == "pasaporte" ? "ABC123" : null
+            Pasaporte = documento == "pasaporte" ? "AAA1234565" : null
         };
 
         // Act
