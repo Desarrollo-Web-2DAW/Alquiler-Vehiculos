@@ -1,0 +1,26 @@
+meta {
+  name: [020] CLIENTES - Listar sin token (401)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/clientes
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Listar sin token - Status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: sin sesión, el listado de clientes responde 401.
+}
