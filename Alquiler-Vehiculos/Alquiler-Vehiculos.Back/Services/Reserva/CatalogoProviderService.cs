@@ -1,4 +1,5 @@
-﻿using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Services.Reserva;
@@ -14,7 +15,7 @@ public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
     ILogger<CatalogoReservaProvider> logger
 ) : ICatalogoReservaProvider {
-    public async Task<VehiculoCatalogoInfo?> FindVehiculoByIdAsync(string vehiculoId) {
+    public async Task<VehiculoCatalogoDto?> FindVehiculoByIdAsync(string vehiculoId) {
         var v = await catalogoDb.Vehiculos
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == vehiculoId && x.Activo);
@@ -22,7 +23,7 @@ public class CatalogoReservaProvider(
         return v is null ? null : MapearVehiculo(v);
     }
 
-    public async Task<VehiculoCatalogoInfo> FindVehiculoByMatriculaAsync(string matricula) {
+    public async Task<VehiculoCatalogoDto?> FindVehiculoByMatriculaAsync(string matricula) {
         var normalizada = matricula.Trim().ToUpperInvariant();
         var v = await catalogoDb.Vehiculos
             .AsNoTracking()
@@ -31,7 +32,7 @@ public class CatalogoReservaProvider(
         return v is null ? null : MapearVehiculo(v);
     }
 
-    public async Task<IReadOnlyList<VehiculoCatalogoInfo>> FindVehiculosActivosAsync(string? categoria = null) {
+    public async Task<IReadOnlyList<VehiculoCatalogoDto>> FindVehiculosActivosAsync(string? categoria = null) {
         var query = catalogoDb.Vehiculos
             .AsNoTracking()
             .Where(v => v.Activo);
@@ -66,9 +67,9 @@ public class CatalogoReservaProvider(
         await catalogoDb.SaveChangesAsync();
     }
 
-    public Task<PolizaCatalogoInfo?> FindPolizaAsync(Guid? polizaId) {
+    public Task<PolizaCatalogoDto?> FindPolizaAsync(Guid? polizaId) {
         // Póliza básica obligatoria por defecto (RF-23: IncrementoDiario = 0) hasta integrar el PR de Pólizas
-        return Task.FromResult<PolizaCatalogoInfo?>(new PolizaCatalogoInfo(polizaId, "Póliza Básica", 0m));
+        return Task.FromResult<PolizaCatalogoDto?>(new PolizaCatalogoDto(polizaId, "Póliza Básica", 0m));
     }
 
     public Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(IEnumerable<(Guid ExtraId, int Cantidad)> extras) {
@@ -76,7 +77,7 @@ public class CatalogoReservaProvider(
         return Task.FromResult<IReadOnlyList<ExtraSeleccionado>>([]);
     }
 
-    private static VehiculoCatalogoInfo MapearVehiculo(VehiculoModel v) => new(
+    private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) => new(
         v.Id,
         v.Matrícula,
         $"{v.Marca} {v.Modelo}",

@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Config;
+using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Oficina;
 using Alquiler_Vehiculos.Dto.Reservas;
@@ -417,7 +417,7 @@ public class ReservaService(
 
     // ── Helpers de transición, validación y correos ──────────────────────────
 
-    private async Task<(Result<ReservaResponseDto, DomainError> Resultado, VehiculoCatalogoInfo? Vehiculo)>
+    private async Task<(Result<ReservaResponseDto, DomainError> Resultado, VehiculoCatalogoDto? Vehiculo)>
         AplicarYGuardarTransicionAsync(
             Models.Reservas.Reserva reserva, EstadoReserva destino, string motivo, Guid? usuarioId) {
         var estadoAnterior = reserva.Estado;
@@ -463,32 +463,32 @@ public class ReservaService(
         return UnitResult.Success<DomainError>();
     }
 
-    private async Task<Result<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>> ResolverCandidatosAsync(CreateReservaDto dto) {
+    private async Task<Result<IReadOnlyList<VehiculoCatalogoDto>, DomainError>> ResolverCandidatosAsync(CreateReservaDto dto) {
         if (!string.IsNullOrWhiteSpace(dto.VehiculoId)) {
             var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(dto.VehiculoId);
             return vehiculo is null
-                ? Result.Failure<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>(
+                ? Result.Failure<IReadOnlyList<VehiculoCatalogoDto>, DomainError>(
                     new NotFoundError("VEHICULO_NO_ENCONTRADO", $"No existe el vehículo '{dto.VehiculoId}'"))
-                : Result.Success<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>([vehiculo]);
+                : Result.Success<IReadOnlyList<VehiculoCatalogoDto>, DomainError>([vehiculo]);
         }
 
         if (!string.IsNullOrWhiteSpace(dto.Matricula)) {
             var vehiculo = await catalogoProvider.FindVehiculoByMatriculaAsync(dto.Matricula);
             return vehiculo is null
-                ? Result.Failure<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>(
+                ? Result.Failure<IReadOnlyList<VehiculoCatalogoDto>, DomainError>(
                     new NotFoundError("VEHICULO_NO_ENCONTRADO", $"No existe ningún vehículo con matrícula '{dto.Matricula}'"))
-                : Result.Success<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>([vehiculo]);
+                : Result.Success<IReadOnlyList<VehiculoCatalogoDto>, DomainError>([vehiculo]);
         }
 
         if (!string.IsNullOrWhiteSpace(dto.CategoriaSolicitada)) {
             var candidatos = await catalogoProvider.FindVehiculosActivosAsync(dto.CategoriaSolicitada);
             return candidatos.Count == 0
-                ? Result.Failure<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>(
+                ? Result.Failure<IReadOnlyList<VehiculoCatalogoDto>, DomainError>(
                     ReservaError.VehiculoNoDisponible($"No hay vehículos disponibles en la categoría '{dto.CategoriaSolicitada}'"))
-                : Result.Success<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>(candidatos);
+                : Result.Success<IReadOnlyList<VehiculoCatalogoDto>, DomainError>(candidatos);
         }
 
-        return Result.Failure<IReadOnlyList<VehiculoCatalogoInfo>, DomainError>(
+        return Result.Failure<IReadOnlyList<VehiculoCatalogoDto>, DomainError>(
             ValidationError.Create("Debe indicar VehiculoId, Matricula o CategoriaSolicitada"));
     }
 
@@ -524,7 +524,7 @@ public class ReservaService(
         return res.IsSuccess ? res.Value : null;
     }
 
-    private async Task NotificarAltaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoInfo vehiculo, string categoriaPedida) {
+    private async Task NotificarAltaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto vehiculo, string categoriaPedida) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReservaCreadaAsync(new ReservaCreadaEmail {
             CodigoReferencia = reserva.Codigo,
@@ -545,7 +545,7 @@ public class ReservaService(
         });
     }
 
-    private async Task NotificarRecogidaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoInfo? vehiculo) {
+    private async Task NotificarRecogidaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto? vehiculo) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReservaRecogidaAsync(new ReservaRecogidaEmail {
             CodigoReferencia = reserva.Codigo,
@@ -563,7 +563,7 @@ public class ReservaService(
         });
     }
 
-    private async Task NotificarDevolucionAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoInfo? vehiculo, int diasRetraso) {
+    private async Task NotificarDevolucionAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto? vehiculo, int diasRetraso) {
         var oficina = await ObtenerOficinaAsync();
         var diasTotales = FechasReservaValidator.CalcularDias(reserva.FechaRecogida, reserva.FechaDevolucion) + diasRetraso;
         await emailNotifier.NotificarReservaDevueltaAsync(new ReservaDevueltaEmail {
