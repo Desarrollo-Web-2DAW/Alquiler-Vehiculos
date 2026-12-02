@@ -1,0 +1,59 @@
+meta {
+  name: [035] CLIENTES - Modificar como Trabajador (200)
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{baseUrl}}/api/clientes/{{clienteCreadoId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "Lucia Marina",
+    "apellidos": "Navarro Prieto",
+    "telefono": "699111222",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{modDniPersonal}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("modDniPersonal", dni);
+}
+
+script:post-response {
+  test("Modificar como Trabajador - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Modificar como Trabajador - Cambia los datos y el correo no cambia", function () {
+    const body = res.getBody();
+    expect(body.nombre).to.equal("Lucia Marina");
+    expect(body.telefono).to.equal("699111222");
+    expect(body.email).to.equal(bru.getVar("clienteCreadoEmail"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13: el personal modifica a un cliente. El correo es inmutable.
+}

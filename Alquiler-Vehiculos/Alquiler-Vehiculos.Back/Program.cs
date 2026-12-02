@@ -29,6 +29,7 @@ try {
     builder.Services.AddTallerServices();
     builder.Services.AddRealtimeSignalR();
     builder.Services.AddOficinaServices();
+    builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
 
     var app = builder.Build();
@@ -50,6 +51,7 @@ try {
     app.MapSignalRHubs();
 
     await app.InitializeDatabaseAsync();
+    await app.InitializeCatalogoModuleAsync();
 
     await app.RunAsync();
 } catch (HostAbortedException) {

@@ -1,452 +1,293 @@
-using Alquiler_Vehiculos.Config;
+using System.IdentityModel.Tokens.Jwt;
 using Alquiler_Vehiculos.Dto.Usuarios;
 using Alquiler_Vehiculos.Entities;
+using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Models.Usuarios;
-using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Services.Usuarios.Auth;
 using Alquiler_Vehiculos.Validators.Usuarios;
 using FluentAssertions;
+using FluentValidation;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using NUnit.Framework;
+using Microsoft.Extensions.FileProviders;
 using Testcontainers.PostgreSql;
 
 namespace Alquiler_Vehiculos.Tests.Integration.Auth;
 
-/// <summary>
-/// Tests de integración de AuthService contra PostgreSQL real con Testcontainers.
-/// Prueba el flujo completo: SignUp, Login y GetMe con UserManager y SignInManager
-/// reales contra las tablas de Identity. Requiere Docker.
-/// </summary>
+[TestFixture]
 [Category("Integration")]
-public class AuthServiceIntegrationTests
-{
-    private static readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine")
-        .WithDatabase("alquiler_identity_test")
-        .WithUsername("test")
-        .WithPassword("test")
-        .Build();
+[NonParallelizable]
+public class AuthServiceIntegrationTests {
+    private PostgreSqlContainer? _container;
+    private ServiceProvider _provider = null!;
+    private IConfiguration _configuration = null!;
+    // Valores efímeros, generados exclusivamente para esta base de pruebas.
+    private readonly string _password = Guid.NewGuid() + "aA1!";
 
-    private IServiceScope _scope = null!;
-
-    [OneTimeSetUp]
-    public async Task ArrancarPostgreSQL()
-    {
-        await _container.StartAsync();
+    private sealed class EntornoPruebas : IWebHostEnvironment {
+        public string EnvironmentName { get; set; } = "Testing";
+        public string ApplicationName { get; set; } = "Alquiler-Vehiculos.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
     }
 
-    [OneTimeTearDown]
-    public async Task PararPostgreSQL()
-    {
-        await _container.DisposeAsync();
+    [OneTimeSetUp]
+    public async Task ArrancarPostgreSql() {
+        _container = new PostgreSqlBuilder("postgres:17-alpine").WithDatabase("auth_tests").Build();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await _container.StartAsync(timeout.Token);
+        _configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> {
+            ["Jwt:Key"] = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            ["Jwt:Issuer"] = "alquiler-tests", ["Jwt:Audience"] = "alquiler-tests", ["Jwt:ExpirationMinutes"] = "30",
+            ["Seed:AdminEmail"] = "admin@example.com", ["Seed:AdminPassword"] = _password,
+            ["Seed:ClienteEmail"] = "cliente@example.com", ["Seed:ClientePassword"] = _password,
+            ["Seed:TrabajadorEmail"] = "trabajador@example.com", ["Seed:TrabajadorPassword"] = _password
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<AppDbContextUsuarios>(o => o.UseNpgsql(_container.GetConnectionString()));
+        services.AddIdentityConfiguration(_configuration, new EntornoPruebas());
+        services.AddScoped<IClienteRepository, ClienteRepository>();
+        services.AddScoped<IValidator<SignupDto>, SignupValidator>();
+        services.AddScoped<IValidator<LoginDto>, LoginValidator>();
+        services.AddScoped<IAuthService, AuthService>();
+        _provider = services.BuildServiceProvider();
+        using var scope = _provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>().Database.MigrateAsync();
     }
 
     [SetUp]
-    public async Task Setup()
-    {
-        var services = new ServiceCollection();
+    public async Task ReiniciarDatos() {
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+        // La oficina semilla referencia a su responsable: se borra antes que los trabajadores.
+        await db.Oficinas.ExecuteDeleteAsync();
+        await db.Users.ExecuteDeleteAsync();
+        await db.Clientes.ExecuteDeleteAsync();
+        await db.Trabajadores.ExecuteDeleteAsync();
+        await IdentitySeeder.SeedAsync(_provider, _configuration);
+    }
 
-        services.AddLogging(builder => builder.AddConsole());
+    [OneTimeTearDown]
+    public async Task LiberarRecursos() {
+        try { if (_provider is not null) await _provider.DisposeAsync(); }
+        finally { if (_container is not null) await _container.DisposeAsync(); }
+    }
 
-        services.AddDbContext<AppDbContextUsuarios>(options =>
-            options.UseNpgsql(_container.GetConnectionString()));
+    private SignupDto CrearAlta() => new() {
+        Email = "nuevo@example.com", Password = _password, Nombre = " Lucia ", Apellidos = " Fuertes ",
+        Telefono = "600123456", FechaNacimiento = new(2000, 1, 1), Dni = " 87654321x "
+    };
 
-        services.AddAuthentication();
+    [TestCase("admin@example.com", "Admin")]
+    [TestCase("cliente@example.com", "Cliente")]
+    [TestCase("trabajador@example.com", "Trabajador")]
+    public async Task Login_CuentaActiva_DevuelveJwtConRol(string email, string rol) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
-        services.AddIdentityCore<User>()
-            .AddRoles<IdentityRole<Guid>>()
-            .AddSignInManager()
-            .AddEntityFrameworkStores<AppDbContextUsuarios>();
+        // Act
+        var resultado = await service.LoginAsync(new LoginDto { Email = email, Password = _password });
 
-        services.AddScoped<IClienteRepository, ClienteRepository>();
-        services.AddScoped<FluentValidation.IValidator<SignupDto>, SignupValidator>();
-        services.AddScoped<FluentValidation.IValidator<LoginDto>, LoginValidator>();
-        services.AddScoped<AuthService>();
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Email.Should().Be(email);
+        resultado.Value.Role.Should().Be(rol);
+        var token = new JwtSecurityTokenHandler().ReadJwtToken(resultado.Value.Token);
+        token.Issuer.Should().Be("alquiler-tests");
+        token.Audiences.Should().ContainSingle().Which.Should().Be("alquiler-tests");
+        token.Claims.Should().Contain(c => c.Type == System.Security.Claims.ClaimTypes.Role && c.Value == rol);
+        resultado.Value.ExpiresAt.Should().BeCloseTo(DateTime.UtcNow.AddMinutes(30), TimeSpan.FromSeconds(10));
+    }
 
-        var jwtSettings = new JwtSettings
-        {
-            Key = "EstaEsUnaClaveSecretaMuyLargaParaPruebasDeJwtToken123",
-            Issuer = "test-issuer",
-            Audience = "test-audience",
-            ExpirationMinutes = 30
+    [TestCase("ausente@example.com", false)]
+    [TestCase("cliente@example.com", false)]
+    [TestCase("cliente@example.com", true)]
+    public async Task Login_CredencialesIncorrectasOCuentaBorrada_DevuelveErrorGenerico(string email, bool borrada) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+        if (borrada) {
+            var user = await db.Users.SingleAsync(u => u.Email == email);
+            user.IsDeleted = true;
+            await db.SaveChangesAsync();
+        }
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
+
+        // Act
+        var resultado = await service.LoginAsync(new LoginDto { Email = email, Password = borrada ? _password : "Incorrecta123!" });
+
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Code.Should().Be("CREDENCIALES_INVALIDAS");
+    }
+
+    [TestCase("bloqueada", "CUENTA_BLOQUEADA")]
+    [TestCase("sinRol", "CUENTA_SIN_ROL")]
+    [TestCase("inactiva", "CUENTA_INACTIVA")]
+    [TestCase("personaBorrada", "CUENTA_INACTIVA")]
+    public async Task Login_CuentaNoHabilitada_DevuelveErrorConcreto(string caso, string codigo) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var manager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var user = (await manager.FindByEmailAsync("cliente@example.com"))!;
+        if (caso == "bloqueada") {
+            (await manager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(5))).Succeeded.Should().BeTrue();
+        } else if (caso == "sinRol") {
+            (await manager.RemoveFromRoleAsync(user, "Cliente")).Succeeded.Should().BeTrue();
+        } else {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+            var cliente = await db.Clientes.SingleAsync();
+            cliente.Activo = caso != "inactiva";
+            cliente.IsDeleted = caso == "personaBorrada";
+            await db.SaveChangesAsync();
+        }
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
+
+        // Act
+        var resultado = await service.LoginAsync(new LoginDto { Email = user.Email!, Password = _password });
+
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Code.Should().Be(codigo);
+    }
+
+    [Test]
+    public async Task SignUpAsync_DatosValidos_PersistePersonaCuentaYRolNormalizados() {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
+        var dto = CrearAlta();
+
+        // Act
+        var resultado = await service.SignUpAsync(dto);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Role.Should().Be("Cliente");
+        using var lectura = _provider.CreateScope();
+        var db = lectura.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+        var user = await db.Users.Include(u => u.Cliente).SingleAsync(u => u.Email == dto.Email);
+        user.Cliente.Should().NotBeNull();
+        user.Cliente!.Nombre.Should().Be("Lucia");
+        user.Cliente.Apellidos.Should().Be("Fuertes");
+        user.Cliente.Dni.Should().Be("87654321X");
+        user.Cliente.Nie.Should().BeNull();
+        (await lectura.ServiceProvider.GetRequiredService<UserManager<User>>().GetRolesAsync(user))
+            .Should().ContainSingle().Which.Should().Be("Cliente");
+    }
+
+    [TestCase("email", "EMAIL_DUPLICADO")]
+    [TestCase("documento", "DOCUMENTO_DUPLICADO")]
+    [TestCase("validacion", "VALIDACION")]
+    public async Task SignUpAsync_DatosRechazados_NoPersisteCuenta(string caso, string codigo) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var dto = CrearAlta();
+        dto = caso switch {
+            "email" => dto with { Email = "cliente@example.com" },
+            "documento" => dto with { Dni = "12345678Z" }, // DNI del cliente semilla
+            _ => dto with { Password = "", Dni = null }
         };
-        services.AddSingleton(Options.Create(jwtSettings));
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
-        var provider = services.BuildServiceProvider();
+        // Act
+        var resultado = await service.SignUpAsync(dto);
 
-        // Crear esquema y roles
-        using (var setupScope = provider.CreateScope())
-        {
-            var db = setupScope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
-            await db.Database.EnsureCreatedAsync();
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Code.Should().Be(codigo);
+        using var lectura = _provider.CreateScope();
+        (await lectura.ServiceProvider.GetRequiredService<AppDbContextUsuarios>().Users.CountAsync()).Should().Be(3);
+    }
 
-            var roleManager = setupScope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
-            if (!await roleManager.RoleExistsAsync("Cliente"))
-            {
-                await roleManager.CreateAsync(new IdentityRole<Guid>("Cliente"));
-            }
+    [TestCase("admin@example.com", "", "Admin")]
+    [TestCase("cliente@example.com", "Ana", "Cliente")]
+    [TestCase("trabajador@example.com", "Carlos", "Trabajador")]
+    public async Task GetMeAsync_CuentaExistente_DevuelvePersonaYRol(string email, string nombre, string rol) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var user = (await scope.ServiceProvider.GetRequiredService<UserManager<User>>().FindByEmailAsync(email))!;
+        var service = scope.ServiceProvider.GetRequiredService<IAuthService>();
+
+        // Act
+        var resultado = await service.GetMeAsync(user.Id);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().BeEquivalentTo(new { user.Id, Email = email, Nombre = nombre, Role = rol });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task GetMeAsync_CuentaAusenteOBorrada_DevuelveNoEncontrado(bool borrada) {
+        // Arrange
+        using var scope = _provider.CreateScope();
+        var id = Guid.NewGuid();
+        if (borrada) {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+            var user = await db.Users.FirstAsync();
+            id = user.Id;
+            user.IsDeleted = true;
+            await db.SaveChangesAsync();
         }
 
-        _scope = provider.CreateScope();
+        // Act
+        var resultado = await scope.ServiceProvider.GetRequiredService<IAuthService>().GetMeAsync(id);
+
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Code.Should().Be("USUARIO_NO_ENCONTRADO");
+        resultado.Error.Message.Should().Contain(id.ToString());
     }
 
-    [TearDown]
-    public async Task TearDown()
-    {
-        var db = _scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
-        await db.Database.EnsureDeletedAsync();
-        _scope.Dispose();
-    }
-
-    private AuthService GetSut() => _scope.ServiceProvider.GetRequiredService<AuthService>();
-    private UserManager<User> GetUserManager() => _scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-
-    #region SignUp
-
-    /// <summary>
-    /// Dado un signup con datos válidos, cuando se llama a SignUpAsync,
-    /// entonces crea el usuario en la BD y devuelve un token JWT.
-    /// </summary>
     [Test]
-    public async Task SignUpAsync_DatosValidos_CreaUsuarioYDevuelveToken()
-    {
+    public async Task SeedAsync_SegundaEjecucion_NoDuplicaPersonasCuentasNiRoles() {
         // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "carlos@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
+        // SetUp ya ha sembrado las cuentas en la base aislada.
 
         // Act
-        var result = await GetSut().SignUpAsync(signupDto);
+        await IdentitySeeder.SeedAsync(_provider, _configuration);
 
         // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Token.Should().NotBeNullOrEmpty();
-        result.Value.Email.Should().Be("carlos@ejemplo.com");
-        result.Value.Role.Should().Be("Cliente");
-
-        // Verificar persistencia con contexto nuevo
-        var db = _scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == "carlos@ejemplo.com");
-        user.Should().NotBeNull();
-        user!.Cliente.Should().NotBeNull();
-        user.Cliente!.Nombre.Should().Be("Carlos");
-        user.Cliente.Dni.Should().Be("12345678A");
-
-        var roles = await GetUserManager().GetRolesAsync(user);
-        roles.Should().Contain("Cliente");
+        using var scope = _provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+        (await db.Users.CountAsync()).Should().Be(3);
+        (await db.Clientes.CountAsync()).Should().Be(1);
+        (await db.Trabajadores.CountAsync()).Should().Be(1);
+        (await db.Roles.CountAsync()).Should().Be(4);
+        (await db.UserRoles.CountAsync()).Should().Be(3);
     }
 
-    /// <summary>
-    /// Dado un signup con email duplicado, cuando se llama a SignUpAsync,
-    /// entonces devuelve error de email existente.
-    /// </summary>
     [Test]
-    public async Task SignUpAsync_EmailDuplicado_DevuelveError()
-    {
+    public async Task GetMeAsync_CuentaSinEmailPersonaNiRol_DevuelveCamposVacios() {
         // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "duplicado@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-
-        // Crear el primer usuario
-        await GetSut().SignUpAsync(signupDto);
-
-        // Act - intentar duplicar
-        var result = await GetSut().SignUpAsync(signupDto);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("EMAIL_DUPLICADO");
-    }
-
-    /// <summary>
-    /// Dado un signup con documento duplicado, cuando se llama a SignUpAsync,
-    /// entonces devuelve error de documento existente.
-    /// </summary>
-    [Test]
-    public async Task SignUpAsync_DocumentoDuplicado_DevuelveError()
-    {
-        // Arrange
-        var signupDto1 = new SignupDto
-        {
-            Email = "primero@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-
-        await GetSut().SignUpAsync(signupDto1);
-
-        var signupDto2 = new SignupDto
-        {
-            Email = "segundo@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Otro",
-            Apellidos = "Usuario",
-            Telefono = "600987654",
-            FechaNacimiento = new DateOnly(1995, 3, 20),
-            Dni = "12345678A"
-        };
+        Guid id;
+        using (var preparacion = _provider.CreateScope()) {
+            var db = preparacion.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+            var admin = await db.Users.SingleAsync(u => u.Email == "admin@example.com");
+            id = admin.Id;
+            admin.Email = null;
+            admin.NormalizedEmail = null;
+            await db.UserRoles.Where(r => r.UserId == id).ExecuteDeleteAsync();
+            await db.SaveChangesAsync();
+        }
+        using var lectura = _provider.CreateScope();
+        var service = lectura.ServiceProvider.GetRequiredService<IAuthService>();
 
         // Act
-        var result = await GetSut().SignUpAsync(signupDto2);
+        var resultado = await service.GetMeAsync(id);
 
         // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("DOCUMENTO_DUPLICADO");
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().Be(new UserDto(id, "", "", "", ""));
     }
-
-    /// <summary>
-    /// Dado un signup con contraseña débil, cuando se llama a SignUpAsync,
-    /// entonces devuelve error de validación.
-    /// </summary>
-    [Test]
-    public async Task SignUpAsync_ContraseñaDebil_DevuelveErrorValidacion()
-    {
-        // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "debil@ejemplo.com",
-            Password = "weak",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-
-        // Act
-        var result = await GetSut().SignUpAsync(signupDto);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("VALIDACION");
-    }
-
-    /// <summary>
-    /// Dado un signup con NIE, cuando se llama a SignUpAsync,
-    /// entonces crea el usuario correctamente.
-    /// </summary>
-    [Test]
-    public async Task SignUpAsync_ConNie_CreaUsuario()
-    {
-        // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "nie@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Nie = "x9876543b"
-        };
-
-        // Act
-        var result = await GetSut().SignUpAsync(signupDto);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-
-        var db = _scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == "nie@ejemplo.com");
-        user.Should().NotBeNull();
-        user!.Cliente!.Nie.Should().Be("X9876543B");
-    }
-
-    #endregion
-
-    #region Login
-
-    /// <summary>
-    /// Dado un usuario registrado, cuando hace login con credenciales correctas,
-    /// entonces devuelve un token JWT.
-    /// </summary>
-    [Test]
-    public async Task Login_CredencialesCorrectas_DevuelveToken()
-    {
-        // Arrange - crear usuario
-        var signupDto = new SignupDto
-        {
-            Email = "login@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-        await GetSut().SignUpAsync(signupDto);
-
-        var loginDto = new LoginDto
-        {
-            Email = "login@ejemplo.com",
-            Password = "Pass123!"
-        };
-
-        // Act
-        var result = await GetSut().LoginAsync(loginDto);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Token.Should().NotBeNullOrEmpty();
-        result.Value.Email.Should().Be("login@ejemplo.com");
-        result.Value.Role.Should().Be("Cliente");
-    }
-
-    /// <summary>
-    /// Dado un login con contraseña incorrecta, cuando se llama a Login,
-    /// entonces devuelve error de credenciales inválidas.
-    /// </summary>
-    [Test]
-    public async Task Login_ContraseñaIncorrecta_DevuelveError()
-    {
-        // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "login@ejemplo.com",
-            Password = "CorrectPass1!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-        await GetSut().SignUpAsync(signupDto);
-
-        var loginDto = new LoginDto
-        {
-            Email = "login@ejemplo.com",
-            Password = "WrongPass1!"
-        };
-
-        // Act
-        var result = await GetSut().LoginAsync(loginDto);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("CREDENCIALES_INVALIDAS");
-    }
-
-    /// <summary>
-    /// Dado un login con email que no existe, cuando se llama a Login,
-    /// entonces devuelve error de credenciales inválidas.
-    /// </summary>
-    [Test]
-    public async Task Login_EmailNoExistente_DevuelveError()
-    {
-        // Arrange
-        var loginDto = new LoginDto
-        {
-            Email = "noexiste@ejemplo.com",
-            Password = "Pass123!"
-        };
-
-        // Act
-        var result = await GetSut().LoginAsync(loginDto);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("CREDENCIALES_INVALIDAS");
-    }
-
-    /// <summary>
-    /// Dado un login con email vacío, cuando se llama a Login,
-    /// entonces devuelve error de validación.
-    /// </summary>
-    [Test]
-    public async Task Login_EmailVacio_DevuelveErrorValidacion()
-    {
-        // Arrange
-        var loginDto = new LoginDto
-        {
-            Email = "",
-            Password = "Pass123!"
-        };
-
-        // Act
-        var result = await GetSut().LoginAsync(loginDto);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be("VALIDACION");
-    }
-
-    #endregion
-
-    #region GetMeAsync
-
-    /// <summary>
-    /// Dado un usuario registrado, cuando se llama a GetMeAsync con su ID,
-    /// entonces devuelve los datos del usuario.
-    /// </summary>
-    [Test]
-    public async Task GetMeAsync_UsuarioExistente_DevuelveDatos()
-    {
-        // Arrange
-        var signupDto = new SignupDto
-        {
-            Email = "getme@ejemplo.com",
-            Password = "Pass123!",
-            Nombre = "Carlos",
-            Apellidos = "López",
-            Telefono = "600123456",
-            FechaNacimiento = new DateOnly(1990, 5, 15),
-            Dni = "12345678A"
-        };
-        var signupResult = await GetSut().SignUpAsync(signupDto);
-        var userId = (await GetUserManager().FindByEmailAsync("getme@ejemplo.com"))!.Id;
-
-        // Act
-        var result = await GetSut().GetMeAsync(userId);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Id.Should().Be(userId);
-        result.Value.Email.Should().Be("getme@ejemplo.com");
-        result.Value.Nombre.Should().Be("Carlos");
-        result.Value.Apellidos.Should().Be("López");
-        result.Value.Role.Should().Be("Cliente");
-    }
-
-    /// <summary>
-    /// Dado un ID de usuario que no existe, cuando se llama a GetMeAsync,
-    /// entonces devuelve error.
-    /// </summary>
-    [Test]
-    public async Task GetMeAsync_UsuarioNoExistente_DevuelveError()
-    {
-        // Arrange
-        var userId = Guid.NewGuid();
-
-        // Act
-        var result = await GetSut().GetMeAsync(userId);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-    }
-
-    #endregion
 }
-
