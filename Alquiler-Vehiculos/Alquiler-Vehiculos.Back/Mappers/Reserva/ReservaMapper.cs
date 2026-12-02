@@ -1,0 +1,35 @@
+﻿using Alquiler_Vehiculos.Dto.Email;
+using Alquiler_Vehiculos.Dto.Reservas;
+
+namespace Alquiler_Vehiculos.Mappers.Reserva;
+
+public static class ReservaMapper {
+    public static ReservaResponseDto ToDto(this Models.Reservas.Reserva reserva) => new(
+        reserva.Id,
+        reserva.Codigo,
+        reserva.ClienteId,
+        reserva.Cliente is not null ? $"{reserva.Cliente.Nombre} {reserva.Cliente.Apellidos}" : string.Empty,
+        reserva.VehiculoId,
+        reserva.TrabajadorId,
+        reserva.FechaRecogida,
+        reserva.FechaDevolucion,
+        reserva.FechaDevolucionReal,
+        reserva.ExpiraEn,
+        reserva.Estado,
+        reserva.PrecioTotal,
+        reserva.Divisa,
+        reserva.Observaciones,
+        reserva.MotivoCancelacion,
+        reserva.CreatedAt,
+        reserva.Lineas.Select(l => new LineaReservaResponseDto(l.Id, l.Tipo, l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal)).ToList(),
+        reserva.HistorialEstados.Select(h => new CambioEstadoResponseDto(h.EstadoAnterior, h.EstadoNuevo, h.RealizadoPorUsuarioId, h.Motivo, h.FechaCambio)).ToList()
+    );
+    
+    
+    public static IReadOnlyList<LineaEmailDto> ToEmailDto(this Models.Reservas.Reserva reserva) =>
+    reserva.Lineas
+        .Select(l => new LineaEmailDto(l.Tipo, l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal))
+        .ToList();
+    
+    
+}
