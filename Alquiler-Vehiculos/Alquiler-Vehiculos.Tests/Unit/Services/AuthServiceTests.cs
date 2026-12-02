@@ -92,9 +92,10 @@ public class AuthServiceTests {
     public async Task SignUpAsync_DocumentoAlternativo_NormalizaYDetectaDuplicados(string documento, bool duplicado) {
         // Arrange
         var dto = Alta() with { Dni = " ", Nie = documento == "nie" ? " x1234567l " : null,
-            Pasaporte = documento == "pasaporte" ? " abc123 " : null, NumeroPermisoConducir = " permiso123 " };
+            Pasaporte = documento == "pasaporte" ? " aaa1234565 " : null, NumeroPermisoConducir = " permiso123 " };
         var nie = documento == "nie" ? "X1234567L" : null;
-        var pasaporte = documento == "pasaporte" ? "ABC123" : null;
+        var pasaporte = documento == "pasaporte" ? "AAA1234565" : null;
+        var permisoEsperado = documento == "pasaporte" ? "PERMISO123" : null;
         _users.Setup(u => u.FindByEmailAsync(dto.Email)).ReturnsAsync((User?)null);
         _clientes.Setup(c => c.DocumentoEnUsoAsync(null, nie, pasaporte, default)).ReturnsAsync(duplicado);
         _users.Setup(u => u.CreateAsync(It.IsAny<User>(), dto.Password)).ReturnsAsync(IdentityResult.Success);
@@ -116,7 +117,7 @@ public class AuthServiceTests {
         _users.Verify(u => u.FindByEmailAsync(dto.Email), Times.Once);
         _clientes.Verify(c => c.DocumentoEnUsoAsync(null, nie, pasaporte, default), Times.Once);
         _users.Verify(u => u.CreateAsync(It.Is<User>(u => u.Cliente!.Dni == null && u.Cliente.Nie == nie &&
-            u.Cliente.Pasaporte == pasaporte && u.Cliente.NumeroPermisoConducir == "PERMISO123"), dto.Password), duplicado ? Times.Never() : Times.Once());
+            u.Cliente.Pasaporte == pasaporte && u.Cliente.NumeroPermisoConducir == permisoEsperado), dto.Password), duplicado ? Times.Never() : Times.Once());
         _users.Verify(u => u.AddToRoleAsync(It.IsAny<User>(), "Cliente"), duplicado ? Times.Never() : Times.Once());
         _users.Verify(u => u.DeleteAsync(It.IsAny<User>()), Times.Never);
     }
