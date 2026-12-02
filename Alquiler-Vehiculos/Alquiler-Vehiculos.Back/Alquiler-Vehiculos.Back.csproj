@@ -41,37 +41,23 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="Controllers\Pago\" />
-        <Folder Include="Controllers\Reserva\" />
+        <Folder Include="Controllers\Pagos\" />
+        <Folder Include="Controllers\Reservas\" />
+        <Folder Include="Controllers\Vehiculo\" />
         <Folder Include="Data\Seed\Storage\" />
         <Folder Include="Data\Seed\Vehiculo\" />
-        <Folder Include="Errors\Pago\" />
-        <Folder Include="Errors\Reserva\" />
+        <Folder Include="Errors\Vehiculo\" />
         <Folder Include="Exceptions\Cliente\" />
-        <Folder Include="Exceptions\Pago\" />
-        <Folder Include="Exceptions\Reserva\" />
+        <Folder Include="Exceptions\Pagos\" />
+        <Folder Include="Exceptions\Reservas\" />
         <Folder Include="Exceptions\Trabajador\" />
         <Folder Include="Exceptions\Vehiculo\" />
         <Folder Include="Middleware\" />
-        <Folder Include="Models\Pago\" />
-        <Folder Include="Models\Reserva\" />
+        <Folder Include="Models\Vehiculo\" />
         <Folder Include="Repositories\Cliente\" />
-        <Folder Include="Repositories\Reserva\" />
+        <Folder Include="Repositories\Vehiculo\" />
+        <Folder Include="Services\Vehiculo\" />
         <Folder Include="Services\Vehiculo\Marca\" />
-        <Folder Include="Controllers\Pago\"/>
-        <Folder Include="Controllers\Reserva\"/>
-        <Folder Include="Controllers\Vehiculo\"/>
-        <Folder Include="Errors\Vehiculo\"/>
-        <Folder Include="Exceptions\Cliente\"/>
-        <Folder Include="Exceptions\Pago\"/>
-        <Folder Include="Exceptions\Reserva\"/>
-        <Folder Include="Exceptions\Trabajador\"/>
-        <Folder Include="Exceptions\Vehiculo\"/>
-        <Folder Include="Middleware\"/>
-        <Folder Include="Models\Vehiculo\"/>
-        <Folder Include="Repositories\Cliente\"/>
-        <Folder Include="Repositories\Vehiculo\"/>
-        <Folder Include="Services\Vehiculo\"/>
     </ItemGroup>
 
 </Project>

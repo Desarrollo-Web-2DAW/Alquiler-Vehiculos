@@ -1,9 +1,10 @@
 using Alquiler_Vehiculos.Dto.Pagos;
+using Alquiler_Vehiculos.Models.Pagos;
 
-namespace Alquiler_Vehiculos.Mappers.Pago;
+namespace Alquiler_Vehiculos.Mappers.Pagos;
 
 public static class PagoMapper {
-    public static PagoResponseDto ToDto(this Models.Pagos.Pago pago) => new(
+    public static PagoResponseDto ToDto(this Pago pago) => new(
         pago.Id,
         pago.ReservaId,
         pago.Importe,

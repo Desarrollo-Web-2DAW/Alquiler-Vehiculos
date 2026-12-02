@@ -1,6 +1,6 @@
-﻿using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Errors.Common;
 
-namespace Alquiler_Vehiculos.Errors.Pago;
+namespace Alquiler_Vehiculos.Errors.Pagos;
 
 /// <summary>
 /// Errores de dominio del módulo de pagos con tarjeta (RF-21, RF-22, CU-11, CU-20).

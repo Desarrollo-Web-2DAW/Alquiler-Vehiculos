@@ -1,10 +1,13 @@
+using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Oficina;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Errors.Reserva;
+using Alquiler_Vehiculos.Errors.Pagos;
+using Alquiler_Vehiculos.Errors.Reservas;
+using Alquiler_Vehiculos.Mappers.Reservas;
 using Alquiler_Vehiculos.Models.Email;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
@@ -13,16 +16,16 @@ using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
 using Alquiler_Vehiculos.Services.Oficina;
-using Alquiler_Vehiculos.Services.Reserva;
+using Alquiler_Vehiculos.Services.Pagos;
 using Alquiler_Vehiculos.Validators.Reservas;
 using CSharpFunctionalExtensions;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Servicio principal de reservas (RF-25 a RF-33, RNF-01).
+/// Servicio principal de reservas (RF-25 a RF-33, RNF-01, RNF-02).
 /// Implementa el enfoque mixto de concurrencia (apuntes 15.3.3): lectura sin bloqueo,
-/// reintento por categoría y garantía declarativa en PostgreSQL (23P01 / 40P01 / xmin).
+/// reintento por categoría, caché Redis con invalidación por etiquetas y garantía en PostgreSQL (23P01 / 40P01 / xmin).
 /// </summary>
 public class ReservaService(
     IReservaRepository reservaRepository,
@@ -30,30 +33,33 @@ public class ReservaService(
     IClienteRepository clienteRepository,
     IOficinaService oficinaService,
     ICatalogoReservaProvider catalogoProvider,
+    IPasarelaPagoService pasarelaService,
     IEmailNotifier emailNotifier,
     ILogger<ReservaService> logger,
+    ICacheService? cacheService = null,
     TimeProvider? timeProvider = null
 ) : IReservaService {
+    private const string TagDisponibilidad = "disponibilidad";
     private readonly TimeProvider _reloj = timeProvider ?? TimeProvider.System;
     private readonly FechasReservaValidator _fechasValidator = new(timeProvider);
 
     public async Task<Result<IReadOnlyList<ReservaResponseDto>, DomainError>> FindAllAsync() {
         var reservas = await reservaRepository.FindAllAsync();
         return Result.Success<IReadOnlyList<ReservaResponseDto>, DomainError>(
-            reservas.Select(MapearDto).ToList());
+            reservas.Select(r => r.ToDto()).ToList());
     }
 
     public async Task<Result<IReadOnlyList<ReservaResponseDto>, DomainError>> FindByClienteIdAsync(Guid clienteId) {
         var reservas = await reservaRepository.FindByClienteIdAsync(clienteId);
         return Result.Success<IReadOnlyList<ReservaResponseDto>, DomainError>(
-            reservas.Select(MapearDto).ToList());
+            reservas.Select(r => r.ToDto()).ToList());
     }
 
     public async Task<Result<ReservaResponseDto, DomainError>> FindByIdAsync(Guid id) {
         var reserva = await reservaRepository.FindByIdAsync(id);
         return reserva is null
             ? Result.Failure<ReservaResponseDto, DomainError>(ReservaError.NotFound(id))
-            : Result.Success<ReservaResponseDto, DomainError>(MapearDto(reserva));
+            : Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
     }
 
     public async Task<Result<ReservaResponseDto, DomainError>> FindByCodigoAsync(string codigo) {
@@ -61,7 +67,7 @@ public class ReservaService(
         return reserva is null
             ? Result.Failure<ReservaResponseDto, DomainError>(
                 new NotFoundError("RESERVA_NO_ENCONTRADA", $"No existe ninguna reserva con código '{codigo}'"))
-            : Result.Success<ReservaResponseDto, DomainError>(MapearDto(reserva));
+            : Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
     }
 
     public async Task<Result<IReadOnlyList<DisponibilidadCategoriaDto>, DomainError>> GetDisponibilidadAsync(
@@ -72,6 +78,12 @@ public class ReservaService(
         var validacion = await ValidarFechasYHorarioAsync(fechaRecogida, fechaDevolucion);
         if (validacion.IsFailure) {
             return Result.Failure<IReadOnlyList<DisponibilidadCategoriaDto>, DomainError>(validacion.Error);
+        }
+
+        var cacheKey = $"disponibilidad:cat:{categoria?.Trim().ToUpperInvariant() ?? "ALL"}:{fechaRecogida:yyyyMMddHHmm}:{fechaDevolucion:yyyyMMddHHmm}:{esAdmin}";
+        var cacheado = await IntentarLeerCacheAsync<List<DisponibilidadCategoriaDto>>(cacheKey);
+        if (cacheado is not null) {
+            return Result.Success<IReadOnlyList<DisponibilidadCategoriaDto>, DomainError>(cacheado);
         }
 
         var dias = FechasReservaValidator.CalcularDias(fechaRecogida, fechaDevolucion);
@@ -96,7 +108,65 @@ public class ReservaService(
             .OrderBy(d => d.TarifaMinimaDia)
             .ToList();
 
+        await IntentarGuardarCacheAsync(cacheKey, resultado);
         return Result.Success<IReadOnlyList<DisponibilidadCategoriaDto>, DomainError>(resultado);
+    }
+
+    public async Task<Result<DisponibilidadVehiculoDto, DomainError>> GetDisponibilidadPorMatriculaAsync(
+        string matricula,
+        DateTime fechaRecogida,
+        DateTime fechaDevolucion) {
+        if (string.IsNullOrWhiteSpace(matricula)) {
+            return Result.Failure<DisponibilidadVehiculoDto, DomainError>(
+                ValidationError.Create("La matrícula es obligatoria"));
+        }
+
+        var validacion = await ValidarFechasYHorarioAsync(fechaRecogida, fechaDevolucion);
+        if (validacion.IsFailure) {
+            return Result.Failure<DisponibilidadVehiculoDto, DomainError>(validacion.Error);
+        }
+
+        var matNorm = matricula.Trim().ToUpperInvariant();
+        var cacheKey = $"disponibilidad:mat:{matNorm}:{fechaRecogida:yyyyMMddHHmm}:{fechaDevolucion:yyyyMMddHHmm}";
+        var cacheado = await IntentarLeerCacheAsync<DisponibilidadVehiculoDto>(cacheKey);
+        if (cacheado is not null) {
+            return Result.Success<DisponibilidadVehiculoDto, DomainError>(cacheado);
+        }
+
+        var vehiculo = await catalogoProvider.FindVehiculoByMatriculaAsync(matNorm);
+        if (vehiculo is null) {
+            return Result.Failure<DisponibilidadVehiculoDto, DomainError>(
+                new NotFoundError("VEHICULO_NO_ENCONTRADO", $"No existe ningún vehículo activo con matrícula '{matNorm}'"));
+        }
+
+        var dias = FechasReservaValidator.CalcularDias(fechaRecogida, fechaDevolucion);
+        var precioEstimado = Math.Round(vehiculo.PrecioBaseDia * dias, 2, MidpointRounding.AwayFromZero);
+
+        bool disponible;
+        string? motivo = null;
+
+        if (vehiculo.Estado is "Mantenimiento" or "Retirado") {
+            disponible = false;
+            motivo = $"El vehículo no está disponible (estado actual: '{vehiculo.Estado}')";
+        } else {
+            disponible = await reservaRepository.EstaVehiculoLibreAsync(vehiculo.Id, fechaRecogida, fechaDevolucion);
+            if (!disponible) {
+                motivo = "El vehículo ya tiene una reserva activa en ese rango de fechas";
+            }
+        }
+
+        var dto = new DisponibilidadVehiculoDto(
+            vehiculo.Id,
+            vehiculo.Matricula,
+            vehiculo.Descripcion,
+            vehiculo.Categoria,
+            disponible,
+            vehiculo.PrecioBaseDia,
+            precioEstimado,
+            motivo);
+
+        await IntentarGuardarCacheAsync(cacheKey, dto);
+        return Result.Success<DisponibilidadVehiculoDto, DomainError>(dto);
     }
 
     public async Task<Result<ReservaResponseDto, DomainError>> CreateAsync(
@@ -124,6 +194,7 @@ public class ReservaService(
         var extras = dto.Extras is { Count: > 0 }
             ? await catalogoProvider.FindExtrasAsync(dto.Extras.Select(e => (e.ExtraId, e.Cantidad)))
             : [];
+        var extraIds = dto.Extras?.Where(e => e.Cantidad > 0).Select(e => (Guid?)e.ExtraId).ToList() ?? [];
 
         // 4. Candidatos: vehículo concreto (Id o Matrícula) o categoría (RF-27)
         var candidatos = await ResolverCandidatosAsync(dto);
@@ -160,7 +231,7 @@ public class ReservaService(
             }
 
             var ahora = _reloj.GetUtcNow().UtcDateTime;
-            var reserva = new Models.Reservas.Reserva {
+            var reserva = new Reserva {
                 Id = Guid.NewGuid(),
                 Codigo = GenerarCodigo(ahora),
                 ClienteId = cliente.Id,
@@ -177,14 +248,6 @@ public class ReservaService(
                 Observaciones = dto.Observaciones,
                 CreatedAt = ahora,
                 UpdatedAt = ahora,
-                Lineas = presupuesto.Value.Lineas.Select(l => new LineaReserva {
-                    Tipo = l.Tipo,
-                    Concepto = l.Concepto,
-                    Cantidad = l.Cantidad,
-                    PrecioUnitario = l.PrecioUnitario,
-                    Subtotal = l.Subtotal,
-                    PolizaId = l.Tipo == TipoLineaReserva.Poliza ? poliza.Id : null
-                }).ToList(),
                 HistorialEstados = [
                     new CambioEstadoReserva {
                         EstadoAnterior = null,
@@ -195,15 +258,17 @@ public class ReservaService(
                     }
                 ]
             };
+            ReemplazarLineas(reserva, presupuesto.Value.Lineas, poliza.Id, extraIds);
 
             var resultado = await reservaRepository.SaveAsync(reserva);
             if (resultado == ResultadoGuardadoReserva.Ok) {
                 await SincronizarEstadoVehiculoAsync(vehiculo.Id, EstadoReserva.Pendiente, vehiculo.Estado, reserva.Id);
+                await InvalidarCacheDisponibilidadAsync();
                 reserva.Cliente = cliente;
                 await NotificarAltaAsync(reserva, vehiculo, dto.CategoriaSolicitada ?? vehiculo.Categoria);
 
                 logger.LogInformation("Reserva {Codigo} creada para vehículo {VehiculoId}", reserva.Codigo, reserva.VehiculoId);
-                return Result.Success<ReservaResponseDto, DomainError>(MapearDto(reserva));
+                return Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
             }
 
             if (!esPorCategoria) {
@@ -238,7 +303,11 @@ public class ReservaService(
                 ReservaError.VehiculoNoDisponible("El vehículo no está libre para las nuevas fechas solicitadas"));
         }
 
-        // Recalcular manteniendo tarifa diaria y póliza congeladas al crear la reserva (RF-25, CU-14)
+        // Recalcular conservando tarifa diaria, póliza y extras congelados (RF-25, CU-14)
+        var totalAnterior = reserva.PrecioTotal;
+        var diasAnteriores = Math.Max(1, FechasReservaValidator.CalcularDias(reserva.FechaRecogida, reserva.FechaDevolucion));
+        var (extrasExistentes, extraIdsExistentes, polizaIdExistente) = ExtraerLineasConservables(reserva, diasAnteriores);
+
         var conceptoVehiculo = reserva.Lineas.FirstOrDefault(l => l.Tipo == TipoLineaReserva.Vehiculo)?.Concepto
             ?? reserva.VehiculoId;
         var presupuesto = ReservaPrecioCalculator.Calcular(
@@ -248,25 +317,42 @@ public class ReservaService(
             conceptoVehiculo,
             reserva.PrecioBaseDiaCongelado,
             reserva.NombrePolizaCongelada,
-            reserva.IncrementoPolizaDiaCongelado);
+            reserva.IncrementoPolizaDiaCongelado,
+            extrasExistentes);
 
         if (presupuesto.IsFailure) return Result.Failure<ReservaResponseDto, DomainError>(presupuesto.Error);
+
+        // CU-14: si ya estaba Confirmada (pagada), gestionamos la diferencia económica
+        var diferencia = Math.Round(presupuesto.Value.PrecioTotal - totalAnterior, 2, MidpointRounding.AwayFromZero);
+        if (reserva.Estado == EstadoReserva.Confirmada && diferencia != 0m) {
+            var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, tracking: true);
+            if (pagoAprobado is not null && diferencia < 0m) {
+                var importeDevolver = Math.Abs(diferencia);
+                var reembolso = await pasarelaService.ReembolsarAsync(pagoAprobado.ReferenciaPasarela, importeDevolver);
+                if (!reembolso.Aprobado) {
+                    logger.LogError("Error al reembolsar diferencia de {Importe} EUR en reserva {ReservaId}: {Motivo}",
+                        importeDevolver, reserva.Id, reembolso.MotivoError);
+                    return Result.Failure<ReservaResponseDto, DomainError>(
+                        PagoError.PagoRechazado(reembolso.MotivoError ?? "No se pudo reembolsar la diferencia en la pasarela"));
+                }
+
+                pagoAprobado.ImporteReembolsado = Math.Round(
+                    (pagoAprobado.ImporteReembolsado ?? 0m) + importeDevolver, 2, MidpointRounding.AwayFromZero);
+            } else if (pagoAprobado is not null && diferencia > 0m) {
+                // RF-22: el CVC nunca se guarda, por lo que el suplemento queda registrado para liquidar con autorización
+                var nota = $"Suplemento por ampliación de fechas: +{diferencia:F2} {reserva.Divisa}";
+                reserva.Observaciones = string.IsNullOrWhiteSpace(reserva.Observaciones)
+                    ? nota
+                    : $"{reserva.Observaciones} | {nota}";
+                logger.LogInformation("Reserva {Codigo} ampliada: suplemento pendiente de {Diferencia} {Divisa}",
+                    reserva.Codigo, diferencia, reserva.Divisa);
+            }
+        }
 
         reserva.FechaRecogida = dto.FechaRecogida;
         reserva.FechaDevolucion = dto.FechaDevolucion;
         reserva.PrecioTotal = presupuesto.Value.PrecioTotal;
-
-        reserva.Lineas.Clear();
-        foreach (var l in presupuesto.Value.Lineas) {
-            reserva.Lineas.Add(new LineaReserva {
-                ReservaId = reserva.Id,
-                Tipo = l.Tipo,
-                Concepto = l.Concepto,
-                Cantidad = l.Cantidad,
-                PrecioUnitario = l.PrecioUnitario,
-                Subtotal = l.Subtotal
-            });
-        }
+        ReemplazarLineas(reserva, presupuesto.Value.Lineas, polizaIdExistente, extraIdsExistentes);
 
         var guardado = await reservaRepository.UpdateAsync(reserva);
         if (guardado == ResultadoGuardadoReserva.ConflictoSolape) {
@@ -278,7 +364,8 @@ public class ReservaService(
                 new ConflictError("CONFLICTO_CONCURRENCIA", "La reserva fue modificada simultáneamente; reinténtelo"));
         }
 
-        return Result.Success<ReservaResponseDto, DomainError>(MapearDto(reserva));
+        await InvalidarCacheDisponibilidadAsync();
+        return Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
     }
 
     public async Task<Result<ReservaResponseDto, DomainError>> RecogerAsync(Guid id, Guid? usuarioId = null) {
@@ -309,10 +396,13 @@ public class ReservaService(
         var fechaReal = dto?.FechaDevolucionReal ?? _reloj.GetUtcNow().UtcDateTime;
         var diasRetraso = Math.Max(0, (fechaReal.Date - reserva.FechaDevolucion.Date).Days);
 
-        // CU-24: +1 día en la línea de vehículo por cada día de retraso al precio congelado
+        // CU-24: +1 día en la línea de vehículo por cada día de retraso al precio congelado, conservando extras y póliza
         if (diasRetraso > 0) {
+            var diasBase = Math.Max(1, FechasReservaValidator.CalcularDias(reserva.FechaRecogida, reserva.FechaDevolucion));
+            var (extrasExistentes, extraIdsExistentes, polizaIdExistente) = ExtraerLineasConservables(reserva, diasBase);
             var conceptoVehiculo = reserva.Lineas.FirstOrDefault(l => l.Tipo == TipoLineaReserva.Vehiculo)?.Concepto
                 ?? reserva.VehiculoId;
+
             var presupuesto = ReservaPrecioCalculator.Calcular(
                 reserva.Cliente.FechaNacimiento,
                 reserva.FechaRecogida,
@@ -321,21 +411,12 @@ public class ReservaService(
                 reserva.PrecioBaseDiaCongelado,
                 reserva.NombrePolizaCongelada,
                 reserva.IncrementoPolizaDiaCongelado,
+                extrasExistentes,
                 diasRetraso: diasRetraso);
 
             if (presupuesto.IsSuccess) {
                 reserva.PrecioTotal = presupuesto.Value.PrecioTotal;
-                reserva.Lineas.Clear();
-                foreach (var l in presupuesto.Value.Lineas) {
-                    reserva.Lineas.Add(new LineaReserva {
-                        ReservaId = reserva.Id,
-                        Tipo = l.Tipo,
-                        Concepto = l.Concepto,
-                        Cantidad = l.Cantidad,
-                        PrecioUnitario = l.PrecioUnitario,
-                        Subtotal = l.Subtotal
-                    });
-                }
+                ReemplazarLineas(reserva, presupuesto.Value.Lineas, polizaIdExistente, extraIdsExistentes);
             }
         }
 
@@ -367,11 +448,23 @@ public class ReservaService(
 
         reserva.MotivoCancelacion = dto?.Motivo ?? "Cancelación solicitada";
 
-        // CU-09: si tenía pago aprobado, reembolso íntegro
+        // CU-09: si tenía pago aprobado, reembolso íntegro a través de la pasarela
         var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, tracking: true);
         if (pagoAprobado is not null) {
-            pagoAprobado.Estado = EstadoPago.Reembolsado;
-            pagoAprobado.ImporteReembolsado = ReservaPrecioCalculator.CalcularReembolsoCancelacion(pagoAprobado.Importe);
+            var importeReembolso = ReservaPrecioCalculator.CalcularReembolsoCancelacion(pagoAprobado.Importe);
+            if (importeReembolso > 0m) {
+                var resultadoReembolso = await pasarelaService.ReembolsarAsync(
+                    pagoAprobado.ReferenciaPasarela, importeReembolso);
+                if (!resultadoReembolso.Aprobado) {
+                    logger.LogError("Fallo al reembolsar reserva cancelada {ReservaId}: {Motivo}",
+                        reserva.Id, resultadoReembolso.MotivoError);
+                    return Result.Failure<ReservaResponseDto, DomainError>(
+                        PagoError.PagoRechazado(resultadoReembolso.MotivoError ?? "No se pudo tramitar el reembolso en la pasarela"));
+                }
+
+                pagoAprobado.Estado = EstadoPago.Reembolsado;
+                pagoAprobado.ImporteReembolsado = importeReembolso;
+            }
         }
 
         var (res, _) = await AplicarYGuardarTransicionAsync(
@@ -379,7 +472,7 @@ public class ReservaService(
         if (res.IsFailure) return res;
 
         await NotificarCancelacionAsync(reserva);
-        if (pagoAprobado is not null) {
+        if (pagoAprobado is not null && pagoAprobado.ImporteReembolsado > 0m) {
             await NotificarReembolsoAsync(reserva, pagoAprobado, TipoReembolso.AnulacionReserva, 0m);
         }
 
@@ -393,15 +486,29 @@ public class ReservaService(
         var validacion = ReservaEstadoServices.ValidarTransicion(reserva.Estado, EstadoReserva.NoPresentado);
         if (validacion.IsFailure) return Result.Failure<ReservaResponseDto, DomainError>(validacion.Error);
 
-        // CU-13: reembolso automático = importe pagado - 1 día de alquiler
+        // CU-13: reembolso automático = importe pagado - 1 día de alquiler vía pasarela
         var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, tracking: true);
         var retenido = 0m;
         if (pagoAprobado is not null) {
             var reembolso = ReservaPrecioCalculator.CalcularReembolsoNoPresentado(
                 pagoAprobado.Importe, reserva.PrecioBaseDiaCongelado);
             retenido = Math.Round(pagoAprobado.Importe - reembolso, 2, MidpointRounding.AwayFromZero);
-            pagoAprobado.Estado = EstadoPago.Reembolsado;
-            pagoAprobado.ImporteReembolsado = reembolso;
+
+            if (reembolso > 0m) {
+                var resultadoReembolso = await pasarelaService.ReembolsarAsync(
+                    pagoAprobado.ReferenciaPasarela, reembolso);
+                if (!resultadoReembolso.Aprobado) {
+                    logger.LogError("Fallo al reembolsar NoPresentado en reserva {ReservaId}: {Motivo}",
+                        reserva.Id, resultadoReembolso.MotivoError);
+                    return Result.Failure<ReservaResponseDto, DomainError>(
+                        PagoError.PagoRechazado(resultadoReembolso.MotivoError ?? "No se pudo tramitar el reembolso en la pasarela"));
+                }
+
+                pagoAprobado.Estado = EstadoPago.Reembolsado;
+                pagoAprobado.ImporteReembolsado = reembolso;
+            } else {
+                pagoAprobado.ImporteReembolsado = 0m;
+            }
         }
 
         var (res, _) = await AplicarYGuardarTransicionAsync(
@@ -415,11 +522,11 @@ public class ReservaService(
         return res;
     }
 
-    // ── Helpers de transición, validación y correos ──────────────────────────
+    // ── Helpers de transición, líneas, caché, validación y correos ───────────
 
     private async Task<(Result<ReservaResponseDto, DomainError> Resultado, VehiculoCatalogoDto? Vehiculo)>
         AplicarYGuardarTransicionAsync(
-            Models.Reservas.Reserva reserva, EstadoReserva destino, string motivo, Guid? usuarioId) {
+            Reserva reserva, EstadoReserva destino, string motivo, Guid? usuarioId) {
         var estadoAnterior = reserva.Estado;
         reserva.Estado = destino;
         reserva.HistorialEstados.Add(new CambioEstadoReserva {
@@ -442,7 +549,85 @@ public class ReservaService(
             await SincronizarEstadoVehiculoAsync(vehiculo.Id, destino, vehiculo.Estado, reserva.Id);
         }
 
-        return (Result.Success<ReservaResponseDto, DomainError>(MapearDto(reserva)), vehiculo);
+        await InvalidarCacheDisponibilidadAsync();
+        return (Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto()), vehiculo);
+    }
+
+    private static (List<ExtraSeleccionado> Extras, List<Guid?> ExtraIds, Guid? PolizaId)
+        ExtraerLineasConservables(Reserva reserva, int diasBase) {
+        var polizaId = reserva.Lineas.FirstOrDefault(l => l.Tipo == TipoLineaReserva.Poliza)?.PolizaId;
+        var extras = new List<ExtraSeleccionado>();
+        var extraIds = new List<Guid?>();
+
+        foreach (var linea in reserva.Lineas.Where(l => l.Tipo == TipoLineaReserva.Extra)) {
+            var unidades = Math.Max(1, linea.Cantidad / diasBase);
+            var nombre = QuitarSufijoUnidades(linea.Concepto);
+            extras.Add(new ExtraSeleccionado(nombre, linea.PrecioUnitario, unidades));
+            extraIds.Add(linea.ExtraId);
+        }
+
+        return (extras, extraIds, polizaId);
+    }
+
+    private static string QuitarSufijoUnidades(string concepto) {
+        var indice = concepto.LastIndexOf(" (x", StringComparison.Ordinal);
+        return indice > 0 && concepto.EndsWith(')') ? concepto[..indice] : concepto;
+    }
+
+    private static void ReemplazarLineas(
+        Reserva reserva,
+        IReadOnlyList<LineaCalculada> lineasCalculadas,
+        Guid? polizaId,
+        IReadOnlyList<Guid?> extraIds) {
+        reserva.Lineas.Clear();
+        var indiceExtra = 0;
+
+        foreach (var l in lineasCalculadas) {
+            Guid? extraId = null;
+            if (l.Tipo == TipoLineaReserva.Extra) {
+                extraId = indiceExtra < extraIds.Count ? extraIds[indiceExtra] : null;
+                indiceExtra++;
+            }
+
+            reserva.Lineas.Add(new LineaReserva {
+                ReservaId = reserva.Id,
+                Tipo = l.Tipo,
+                Concepto = l.Concepto,
+                Cantidad = l.Cantidad,
+                PrecioUnitario = l.PrecioUnitario,
+                Subtotal = l.Subtotal,
+                PolizaId = l.Tipo == TipoLineaReserva.Poliza ? polizaId : null,
+                ExtraId = extraId
+            });
+        }
+    }
+
+    private async Task<T?> IntentarLeerCacheAsync<T>(string key) {
+        if (cacheService is null) return default;
+        try {
+            return await cacheService.GetAsync<T>(key);
+        } catch (Exception ex) {
+            logger.LogWarning(ex, "Caché no disponible al leer '{Key}'; se consulta directamente a BD", key);
+            return default;
+        }
+    }
+
+    private async Task IntentarGuardarCacheAsync<T>(string key, T valor) {
+        if (cacheService is null) return;
+        try {
+            await cacheService.SetAsync(key, valor, tags: [TagDisponibilidad]);
+        } catch (Exception ex) {
+            logger.LogWarning(ex, "Caché no disponible al guardar '{Key}'", key);
+        }
+    }
+
+    private async Task InvalidarCacheDisponibilidadAsync() {
+        if (cacheService is null) return;
+        try {
+            await cacheService.RemoveByTagAsync(TagDisponibilidad);
+        } catch (Exception ex) {
+            logger.LogWarning(ex, "Caché no disponible al invalidar etiqueta '{Tag}'", TagDisponibilidad);
+        }
     }
 
     private async Task<UnitResult<DomainError>> ValidarFechasYHorarioAsync(DateTime recogida, DateTime devolucion) {
@@ -524,7 +709,7 @@ public class ReservaService(
         return res.IsSuccess ? res.Value : null;
     }
 
-    private async Task NotificarAltaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto vehiculo, string categoriaPedida) {
+    private async Task NotificarAltaAsync(Reserva reserva, VehiculoCatalogoDto vehiculo, string categoriaPedida) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReservaCreadaAsync(new ReservaCreadaEmail {
             CodigoReferencia = reserva.Codigo,
@@ -540,12 +725,12 @@ public class ReservaService(
             FechaRecogida = DateOnly.FromDateTime(reserva.FechaRecogida),
             FechaDevolucion = DateOnly.FromDateTime(reserva.FechaDevolucion),
             Dias = FechasReservaValidator.CalcularDias(reserva.FechaRecogida, reserva.FechaDevolucion),
-            Lineas = MapearLineasEmail(reserva),
+            Lineas = reserva.ToEmailDto(),
             PrecioTotal = reserva.PrecioTotal
         });
     }
 
-    private async Task NotificarRecogidaAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto? vehiculo) {
+    private async Task NotificarRecogidaAsync(Reserva reserva, VehiculoCatalogoDto? vehiculo) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReservaRecogidaAsync(new ReservaRecogidaEmail {
             CodigoReferencia = reserva.Codigo,
@@ -563,7 +748,7 @@ public class ReservaService(
         });
     }
 
-    private async Task NotificarDevolucionAsync(Models.Reservas.Reserva reserva, VehiculoCatalogoDto? vehiculo, int diasRetraso) {
+    private async Task NotificarDevolucionAsync(Reserva reserva, VehiculoCatalogoDto? vehiculo, int diasRetraso) {
         var oficina = await ObtenerOficinaAsync();
         var diasTotales = FechasReservaValidator.CalcularDias(reserva.FechaRecogida, reserva.FechaDevolucion) + diasRetraso;
         await emailNotifier.NotificarReservaDevueltaAsync(new ReservaDevueltaEmail {
@@ -577,12 +762,12 @@ public class ReservaService(
             FechaDevolucion = new DateTimeOffset(DateTime.SpecifyKind(reserva.FechaDevolucionReal ?? _reloj.GetUtcNow().UtcDateTime, DateTimeKind.Utc)),
             Dias = diasTotales,
             VehiculoDescripcion = vehiculo is not null ? $"{vehiculo.Descripcion} ({vehiculo.Matricula})" : reserva.VehiculoId,
-            Lineas = MapearLineasEmail(reserva),
+            Lineas = reserva.ToEmailDto(),
             PrecioTotal = reserva.PrecioTotal
         });
     }
 
-    private async Task NotificarCancelacionAsync(Models.Reservas.Reserva reserva) {
+    private async Task NotificarCancelacionAsync(Reserva reserva) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReservaCanceladaAsync(new ReservaCanceladaEmail {
             CodigoReferencia = reserva.Codigo,
@@ -596,13 +781,13 @@ public class ReservaService(
             Motivo = reserva.MotivoCancelacion ?? "Cancelación solicitada",
             FechaRecogida = DateOnly.FromDateTime(reserva.FechaRecogida),
             FechaDevolucion = DateOnly.FromDateTime(reserva.FechaDevolucion),
-            Lineas = MapearLineasEmail(reserva),
+            Lineas = reserva.ToEmailDto(),
             PrecioTotal = reserva.PrecioTotal
         });
     }
 
     private async Task NotificarReembolsoAsync(
-        Models.Reservas.Reserva reserva, Models.Pagos.Pago pago, TipoReembolso tipo, decimal importeRetenido) {
+        Reserva reserva, Pago pago, TipoReembolso tipo, decimal importeRetenido) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReembolsoAsync(new ReembolsoEmail {
             CodigoReferencia = reserva.Codigo,
@@ -620,31 +805,6 @@ public class ReservaService(
         });
     }
 
-    private static IReadOnlyList<LineaEmailDto> MapearLineasEmail(Models.Reservas.Reserva r) =>
-        r.Lineas.Select(l => new LineaEmailDto(l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal)).ToList();
-
     private static string GenerarCodigo(DateTime ahoraUtc) =>
         $"RES-{ahoraUtc:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
-
-    private static ReservaResponseDto MapearDto(Models.Reservas.Reserva r) => new(
-        r.Id,
-        r.Codigo,
-        r.ClienteId,
-        r.Cliente is not null ? $"{r.Cliente.Nombre} {r.Cliente.Apellidos}" : string.Empty,
-        r.VehiculoId,
-        r.TrabajadorId,
-        r.FechaRecogida,
-        r.FechaDevolucion,
-        r.FechaDevolucionReal,
-        r.ExpiraEn,
-        r.Estado,
-        r.PrecioTotal,
-        r.Divisa,
-        r.Observaciones,
-        r.MotivoCancelacion,
-        r.CreatedAt,
-        r.Lineas.Select(l => new LineaReservaResponseDto(l.Id, l.Tipo, l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal)).ToList(),
-        r.HistorialEstados.OrderBy(h => h.FechaCambio)
-            .Select(h => new CambioEstadoResponseDto(h.EstadoAnterior, h.EstadoNuevo, h.RealizadoPorUsuarioId, h.Motivo, h.FechaCambio))
-            .ToList());
 }

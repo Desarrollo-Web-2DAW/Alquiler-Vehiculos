@@ -2,18 +2,15 @@ using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Errors.Pago;
-using Alquiler_Vehiculos.Errors.Reserva;
-using Alquiler_Vehiculos.Mappers;
-using Alquiler_Vehiculos.Mappers.Pago;
+using Alquiler_Vehiculos.Errors.Pagos;
+using Alquiler_Vehiculos.Errors.Reservas;
+using Alquiler_Vehiculos.Mappers.Pagos;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
 using Alquiler_Vehiculos.Services.Oficina;
-using Alquiler_Vehiculos.Services.Pago;
-using Alquiler_Vehiculos.Services.Reserva;
 using Alquiler_Vehiculos.Services.Reservas;
 using Alquiler_Vehiculos.Validators.Pagos;
 using CSharpFunctionalExtensions;
@@ -96,7 +93,7 @@ public class PagoService(
         // 4. Llamada a la pasarela de pago
         var cobro = await pasarelaService.CobrarAsync(dto.NumeroTarjeta, reserva.PrecioTotal, reserva.Divisa);
 
-        var pago = new Models.Pagos.Pago {
+        var pago = new Pago {
             Id = Guid.NewGuid(),
             ReservaId = reserva.Id,
             Importe = reserva.PrecioTotal,
@@ -158,7 +155,7 @@ public class PagoService(
         return Result.Success<PagoResponseDto, DomainError>(pago.ToDto());
     }
 
-    private async Task NotificarPagoAprobadoAsync(Models.Reservas.Reserva reserva, Models.Pagos.Pago pago) {
+    private async Task NotificarPagoAprobadoAsync(Reserva reserva, Pago pago) {
         var oficinaRes = await oficinaService.ObtenerAsync();
         var oficina = oficinaRes.IsSuccess ? oficinaRes.Value : null;
         var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);

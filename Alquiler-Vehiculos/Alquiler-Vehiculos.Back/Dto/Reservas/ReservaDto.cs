@@ -81,6 +81,19 @@ public record DisponibilidadCategoriaDto(
     decimal PrecioEstimado);
 
 /// <summary>
+/// Salida de disponibilidad exacta de un vehículo concreto consultado por matrícula (RF-26).
+/// </summary>
+public record DisponibilidadVehiculoDto(
+    string VehiculoId,
+    string Matricula,
+    string Descripcion,
+    string Categoria,
+    bool Disponible,
+    decimal PrecioBaseDia,
+    decimal PrecioEstimado,
+    string? MotivoNoDisponible = null);
+
+/// <summary>
 /// Salida completa de una reserva para la API (RF-28).
 /// Separa la respuesta pública de la entidad de BD (oculta IsDeleted, DeletedAt, Version/xmin
 /// y evita ciclos de serialización con Cliente/Trabajador/Pagos).

@@ -1,11 +1,11 @@
-﻿using Alquiler_Vehiculos.Config;
+using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Errors.Reserva;
+using Alquiler_Vehiculos.Errors.Reservas;
 using Alquiler_Vehiculos.Validators.Reservas;
 using CSharpFunctionalExtensions;
 
-namespace Alquiler_Vehiculos.Services.Reserva;
+namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>Entrada mínima de un extra para calcular líneas (sin depender de la entidad Extra).</summary>
 public record ExtraSeleccionado(string Nombre, decimal PrecioDiario, int Cantidad);

@@ -1,8 +1,8 @@
-﻿using Alquiler_Vehiculos.Validators.Pagos;
+using Alquiler_Vehiculos.Validators.Pagos;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Alquiler_Vehiculos.Services.Pago;
+namespace Alquiler_Vehiculos.Services.Pagos;
 
 /// <summary>
 /// Implementación AES-256-GCM: la clave vive en configuración (user-secrets / Pagos__EncryptionKey),

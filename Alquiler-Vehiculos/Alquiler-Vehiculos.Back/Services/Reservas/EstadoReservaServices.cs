@@ -1,9 +1,9 @@
-﻿using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Errors.Reserva;
+using Alquiler_Vehiculos.Errors.Reservas;
 using CSharpFunctionalExtensions;
 
-namespace Alquiler_Vehiculos.Services.Reserva;
+namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
 /// Máquina de estados pura de una reserva (RF-31, RF-32, CU-21, RF-29).

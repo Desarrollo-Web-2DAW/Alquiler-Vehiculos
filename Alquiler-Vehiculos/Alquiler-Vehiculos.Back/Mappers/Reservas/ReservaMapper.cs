@@ -1,10 +1,11 @@
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Reservas;
+using Alquiler_Vehiculos.Models.Reservas;
 
-namespace Alquiler_Vehiculos.Mappers.Reserva;
+namespace Alquiler_Vehiculos.Mappers.Reservas;
 
 public static class ReservaMapper {
-    public static ReservaResponseDto ToDto(this Models.Reservas.Reserva reserva) => new(
+    public static ReservaResponseDto ToDto(this Reserva reserva) => new(
         reserva.Id,
         reserva.Codigo,
         reserva.ClienteId,
@@ -28,7 +29,7 @@ public static class ReservaMapper {
             .ToList()
     );
 
-    public static IReadOnlyList<LineaEmailDto> ToEmailDto(this Models.Reservas.Reserva reserva) =>
+    public static IReadOnlyList<LineaEmailDto> ToEmailDto(this Reserva reserva) =>
         reserva.Lineas
             .Select(l => new LineaEmailDto(l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal))
             .ToList();

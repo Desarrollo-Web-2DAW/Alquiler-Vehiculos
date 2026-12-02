@@ -1,7 +1,7 @@
-﻿using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
 
-namespace Alquiler_Vehiculos.Errors.Reserva;
+namespace Alquiler_Vehiculos.Errors.Reservas;
 
 /// <summary>
 /// Errores de dominio del módulo de reservas y valoraciones (RF-11, RF-13, RF-29, RF-30, RF-32, CU-21).

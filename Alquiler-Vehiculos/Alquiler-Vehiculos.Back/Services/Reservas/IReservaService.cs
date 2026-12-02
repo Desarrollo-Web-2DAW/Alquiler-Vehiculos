@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Reservas;
+using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Errors.Common;
 using CSharpFunctionalExtensions;
 
@@ -19,6 +19,12 @@ public interface IReservaService {
         DateTime fechaDevolucion,
         string? categoria = null,
         bool esAdmin = false);
+
+    /// <summary>RF-26: disponibilidad exacta de un vehículo concreto buscado por matrícula.</summary>
+    Task<Result<DisponibilidadVehiculoDto, DomainError>> GetDisponibilidadPorMatriculaAsync(
+        string matricula,
+        DateTime fechaRecogida,
+        DateTime fechaDevolucion);
 
     /// <summary>RF-27, RF-30, RNF-01: alta por vehículo/matrícula o categoría con concurrencia mixta.</summary>
     Task<Result<ReservaResponseDto, DomainError>> CreateAsync(
