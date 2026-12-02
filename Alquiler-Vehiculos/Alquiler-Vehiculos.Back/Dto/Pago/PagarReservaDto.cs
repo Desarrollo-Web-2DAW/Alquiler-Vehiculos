@@ -1,6 +1,6 @@
-﻿using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Enums;
 
-namespace Alquiler_Vehiculos.Dto.Pago;
+namespace Alquiler_Vehiculos.Dto.Pagos;
 
 /// <summary>
 /// Entrada para pagar una reserva (POST /api/reservas/{reservaId}/pagos).
@@ -14,7 +14,6 @@ public record PagarReservaDto(
     string Cvc
 );
 
-
 /// <summary>
 /// Respuesta segura de un pago (RF-22): solo viajan MarcaTarjeta y UltimosCuatroDigitos,
 /// nunca el número de tarjeta ni cifrado ni en claro, ni el CVC.
@@ -23,7 +22,7 @@ public record PagoResponseDto(
     Guid Id,
     Guid ReservaId,
     decimal Importe,
-    decimal ImporteRembolsado,
+    decimal? ImporteReembolsado,
     string Divisa,
     EstadoPago Estado,
     DateTime Fecha,
@@ -32,3 +31,15 @@ public record PagoResponseDto(
     string ReferenciaPasarela,
     string? MotivoRechazo
 );
+
+/// <summary>Resultado devuelto por la pasarela de pago al intentar un cobro (RF-22, CU-11).</summary>
+public record ResultadoCobroPasarelaDto(
+    bool Aprobado,
+    string ReferenciaPasarela,
+    string? MotivoRechazo = null);
+
+/// <summary>Resultado devuelto por la pasarela de pago al tramitar un reembolso (CU-09, CU-13).</summary>
+public record ResultadoReembolsoPasarelaDto(
+    bool Aprobado,
+    string ReferenciaReembolso,
+    string? MotivoError = null);

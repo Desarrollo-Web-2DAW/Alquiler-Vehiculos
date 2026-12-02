@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Pago;
+using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Errors.Common;
 using CSharpFunctionalExtensions;
 

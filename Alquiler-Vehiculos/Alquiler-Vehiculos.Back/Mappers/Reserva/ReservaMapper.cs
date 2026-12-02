@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Email;
+using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Reservas;
 
 namespace Alquiler_Vehiculos.Mappers.Reserva;
@@ -22,14 +22,14 @@ public static class ReservaMapper {
         reserva.MotivoCancelacion,
         reserva.CreatedAt,
         reserva.Lineas.Select(l => new LineaReservaResponseDto(l.Id, l.Tipo, l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal)).ToList(),
-        reserva.HistorialEstados.Select(h => new CambioEstadoResponseDto(h.EstadoAnterior, h.EstadoNuevo, h.RealizadoPorUsuarioId, h.Motivo, h.FechaCambio)).ToList()
+        reserva.HistorialEstados
+            .OrderBy(h => h.FechaCambio)
+            .Select(h => new CambioEstadoResponseDto(h.EstadoAnterior, h.EstadoNuevo, h.RealizadoPorUsuarioId, h.Motivo, h.FechaCambio))
+            .ToList()
     );
-    
-    
+
     public static IReadOnlyList<LineaEmailDto> ToEmailDto(this Models.Reservas.Reserva reserva) =>
-    reserva.Lineas
-        .Select(l => new LineaEmailDto(l.Tipo, l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal))
-        .ToList();
-    
-    
+        reserva.Lineas
+            .Select(l => new LineaEmailDto(l.Concepto, l.Cantidad, l.PrecioUnitario, l.Subtotal))
+            .ToList();
 }

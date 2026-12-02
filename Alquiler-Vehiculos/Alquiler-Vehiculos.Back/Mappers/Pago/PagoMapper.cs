@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Pago;
+using Alquiler_Vehiculos.Dto.Pagos;
 
 namespace Alquiler_Vehiculos.Mappers.Pago;
 
@@ -7,7 +7,7 @@ public static class PagoMapper {
         pago.Id,
         pago.ReservaId,
         pago.Importe,
-        pago.ImporteRembolsado,
+        pago.ImporteReembolsado,
         pago.Divisa,
         pago.Estado,
         pago.Fecha,

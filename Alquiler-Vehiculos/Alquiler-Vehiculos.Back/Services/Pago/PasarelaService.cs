@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Pago;
+using Alquiler_Vehiculos.Dto.Pagos;
 
 namespace Alquiler_Vehiculos.Services.Pagos;
 
