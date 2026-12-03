@@ -8,7 +8,7 @@ namespace Alquiler_Vehiculos.Models.Reservas;
 /// Conserva quién hizo el cambio, cuándo y por qué.
 /// </summary>
 public class CambioEstadoReserva {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; }
     
     public Guid ReservaId { get; set; }
     public Reserva Reserva { get; set; } = null!;
