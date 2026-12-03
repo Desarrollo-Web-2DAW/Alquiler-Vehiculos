@@ -1,6 +1,8 @@
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Reserva.Extra;
 using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Errors.Reserva;
+using Alquiler_Vehiculos.Mappers.Extra;
 using Alquiler_Vehiculos.Repositories.Reserva.Extra;
 using Alquiler_Vehiculos.Validators.Reservas.Extra;
 using CSharpFunctionalExtensions;
@@ -13,8 +15,7 @@ public class ExtraService(
     IExtraRepository repository,
     ICacheService cache,
     CreateExtraValidator createExtraValidator,
-    UpdateExtraValidator updateExtraValidator
-) : IExtraService
+    UpdateExtraValidator updateExtraValidator) : IExtraService
 {
     private const string ExtraKey = "extra:";
 
@@ -52,7 +53,7 @@ public class ExtraService(
     {
         Log.Debug("Consultando histórico de extras");
 
-        var lista = await repository.GetAllHistory();
+        var lista = await repository.GetHistorico();
 
         return Result.Success<IEnumerable<ExtraDto>, DomainError>(
             lista.Select(e => e.ToDto())

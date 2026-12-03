@@ -46,7 +46,6 @@
         <Folder Include="Data\Seed\Vehiculo\" />
         <Folder Include="Errors\Cliente\" />
         <Folder Include="Errors\Pago\" />
-        <Folder Include="Errors\Reserva\" />
         <Folder Include="Errors\Trabajador\" />
         <Folder Include="Exceptions\Cliente\" />
         <Folder Include="Exceptions\Pago\" />
