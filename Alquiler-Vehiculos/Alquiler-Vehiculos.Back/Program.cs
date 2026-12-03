@@ -27,6 +27,7 @@ try {
     builder.Services.AddCache(builder.Configuration);
     builder.Services.AddEmailNotifications(builder.Configuration);
     builder.Services.AddTallerServices();
+    builder.Services.AddRealtimeSignalR();
     builder.Services.AddOficinaServices();
     builder.Services.AddPolizaServices();
     builder.Services.AddCatalogoServices(builder.Configuration);
@@ -44,10 +45,12 @@ try {
         app.UseHttpsRedirection();
     }
 
+    app.UseCors(SignalRExtensions.CorsPolicy);
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapHealthChecks("/health");
     app.MapControllers();
+    app.MapSignalRHubs();
 
     await app.InitializeDatabaseAsync();
     await app.InitializeCatalogoModuleAsync();
