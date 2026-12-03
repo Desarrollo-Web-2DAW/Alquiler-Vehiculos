@@ -31,7 +31,7 @@ namespace Alquiler_Vehiculos.Dto.Reservas.Extra;
 /// Es null si el registro no ha sido eliminado.
 /// </param>
 public record ExtraDto(
-    long Id,
+    Guid Id,
     string Nombre,
     string Descripción,
     decimal PrecioBaseDia,

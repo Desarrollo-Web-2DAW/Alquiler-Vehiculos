@@ -1,12 +1,12 @@
 using Alquiler_Vehiculos.Dto.Reservas.Extra;
 using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
-using Alquiler_Vehiculos.Services.Reserva.Extra;
+using Alquiler_Vehiculos.Services.Reservas.Extra;
 using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Alquiler_Vehiculos.Controllers.Reserva;
+namespace Alquiler_Vehiculos.Controllers.Reservas;
 
 /// <summary>
 /// Gestiona el catálogo de extras, permitiendo su consulta,
@@ -59,13 +59,13 @@ public class ExtraController(IExtraService service) : ControllerBase
     /// <response code="401">No se ha proporcionado autenticación válida.</response>
     /// <response code="403">El usuario no tiene permisos de administrador.</response>
     /// <response code="404">El extra no existe.</response>
-    [HttpGet("{id:long}")]
+    [HttpGet("{id:guid}")]
     [Authorize(Policy = PolicyNames.Admin)]
     [ProducesResponseType(typeof(ExtraDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExtraDto>> GetById(long id)
+    public async Task<ActionResult<ExtraDto>> GetById(Guid id)
     {
         return (await service.GetById(id)).Match(
             response => Ok(response),
@@ -136,7 +136,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     /// <response code="403">El usuario no tiene permisos de administrador.</response>
     /// <response code="404">El extra no existe o está inactivo.</response>
     /// <response code="409">Ya existe otro extra con ese nombre.</response>
-    [HttpPut("{id:long}")]
+    [HttpPut("{id:guid}")]
     [Authorize(Policy = PolicyNames.Admin)]
     [Consumes("application/json")]
     [ProducesResponseType(typeof(ExtraDto), StatusCodes.Status200OK)]
@@ -146,7 +146,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ExtraDto>> Update(
-        long id,
+        Guid id,
         [FromBody] UpdateExtraDto dto)
     {
         return (await service.Update(dto, id)).Match(
@@ -165,14 +165,14 @@ public class ExtraController(IExtraService service) : ControllerBase
     /// <response code="403">El usuario no tiene permisos de administrador.</response>
     /// <response code="404">El extra no existe.</response>
     /// <response code="409">El extra ya está inactivo.</response>
-    [HttpDelete("{id:long}")]
+    [HttpDelete("{id:guid}")]
     [Authorize(Policy = PolicyNames.Admin)]
     [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<bool>> SoftDelete(long id)
+    public async Task<ActionResult<bool>> SoftDelete(Guid id)
     {
         return (await service.SoftDelete(id)).Match(
             response => Ok(response),
@@ -190,14 +190,14 @@ public class ExtraController(IExtraService service) : ControllerBase
     /// <response code="403">El usuario no tiene permisos de administrador.</response>
     /// <response code="404">El extra no existe.</response>
     /// <response code="409">No se puede eliminar debido a restricciones de negocio.</response>
-    [HttpDelete("{id:long}/permanente")]
+    [HttpDelete("{id:guid}/permanente")]
     [Authorize(Policy = PolicyNames.Admin)]
     [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<bool>> HardDelete(long id)
+    public async Task<ActionResult<bool>> HardDelete(Guid id)
     {
         return (await service.HardDelete(id)).Match(
             response => Ok(response),
@@ -215,14 +215,14 @@ public class ExtraController(IExtraService service) : ControllerBase
     /// <response code="403">El usuario no tiene permisos de administrador.</response>
     /// <response code="404">El extra no existe.</response>
     /// <response code="409">El extra ya está activo o existe un conflicto de negocio.</response>
-    [HttpPatch("{id:long}/restaurar")]
+    [HttpPatch("{id:guid}/restaurar")]
     [Authorize(Policy = PolicyNames.Admin)]
     [ProducesResponseType(typeof(ExtraDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<ExtraDto>> Restore(long id)
+    public async Task<ActionResult<ExtraDto>> Restore(Guid id)
     {
         return (await service.Restore(id)).Match(
             response => Ok(response),

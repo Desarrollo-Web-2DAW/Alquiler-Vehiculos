@@ -22,7 +22,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.GetById"/>
-    public async Task<Models.Reservas.Extra?> GetById(long key)
+    public async Task<Models.Reservas.Extra?> GetById(Guid key)
     {
         logger.LogDebug("Obteniendo Extra por ID: {Key}", key);
 
@@ -32,7 +32,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.SoftDelete"/>
-    public async Task<bool> SoftDelete(long key)
+    public async Task<bool> SoftDelete(Guid key)
     {
         logger.LogInformation("Realizando borrado lógico de Extra ID: {Id}", key);
 
@@ -47,7 +47,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.Update"/>
-    public async Task<Models.Reservas.Extra?> Update(long key, Models.Reservas.Extra item)
+    public async Task<Models.Reservas.Extra?> Update(Guid key, Models.Reservas.Extra item)
     {
         logger.LogInformation("Actualizando Extra ID: {Id}", key);
 
@@ -85,7 +85,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.ExistById"/>
-    public async Task<bool> ExistById(long key)
+    public async Task<bool> ExistById(Guid key)
     {
         logger.LogDebug("Verificando existencia de Extra por ID: {Id}", key);
 
@@ -105,7 +105,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.ExistsByNombre"/>
-    public async Task<bool> ExistsByNombre(string nombre, long? key = null)
+    public async Task<bool> ExistsByNombre(string nombre, Guid? key = null)
     {
         logger.LogDebug("Verificando existencia de Extra por Nombre: {Nombre}", nombre);
 
@@ -116,7 +116,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
 
     /// <inheritdoc cref="IExtraRepository.Restore"/>
-    public async Task<Models.Reservas.Extra?> Restore(long key)
+    public async Task<Models.Reservas.Extra?> Restore(Guid key)
     {
         logger.LogInformation("Restaurando Extra ID: {Id}", key);
 
@@ -141,7 +141,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
     }
     
     /// <inheritdoc cref="IExtraRepository.HardDelete"/>
-    public async Task<bool> HardDelete(long key)
+    public async Task<bool> HardDelete(Guid key)
     {
         logger.LogWarning("Realizando borrado físico de Extra ID: {Id}", key);
 

@@ -2,9 +2,8 @@ using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Reservas.Extra;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Reserva;
-using Alquiler_Vehiculos.Mappers.Extra;
+using Alquiler_Vehiculos.Mappers.Reservas.Extra;
 using Alquiler_Vehiculos.Repositories.Reservas.Extra;
-using Alquiler_Vehiculos.Services.Reserva.Extra;
 using Alquiler_Vehiculos.Validators.Reservas.Extra;
 using CSharpFunctionalExtensions;
 using Serilog;
@@ -110,7 +109,7 @@ public class ExtraService(
     }
 
     /// <inheritdoc cref="IExtraService.GetById"/>
-    public async Task<Result<ExtraDto, DomainError>> GetById(long key)
+    public async Task<Result<ExtraDto, DomainError>> GetById(Guid key)
     {
         Log.Debug("Consultando extra por Id: {Id}", key);
 
@@ -140,7 +139,7 @@ public class ExtraService(
     }
 
     /// <inheritdoc cref="IExtraService.Update"/>
-    public async Task<Result<ExtraDto, DomainError>> Update(UpdateExtraDto item, long key)
+    public async Task<Result<ExtraDto, DomainError>> Update(UpdateExtraDto item, Guid key)
     {
         Log.Debug("Iniciando actualización del extra con ID {Id}", key);
 
@@ -215,7 +214,7 @@ public class ExtraService(
     }
 
     /// <inheritdoc cref="IExtraService.SoftDelete"/>
-    public async Task<Result<bool, DomainError>> SoftDelete(long key)
+    public async Task<Result<bool, DomainError>> SoftDelete(Guid key)
     {
         Log.Debug("Iniciando baja lógica del extra con ID {Id}", key);
 
@@ -257,7 +256,7 @@ public class ExtraService(
     }
 
     /// <inheritdoc cref="IExtraService.HardDelete"/>
-    public async Task<Result<bool, DomainError>> HardDelete(long key)
+    public async Task<Result<bool, DomainError>> HardDelete(Guid key)
     {
         Log.Warning("Iniciando eliminación física del extra con ID {Id}", key);
 
@@ -293,7 +292,7 @@ public class ExtraService(
     }
 
     /// <inheritdoc cref="IExtraService.Restore"/>
-    public async Task<Result<ExtraDto, DomainError>> Restore(long key)
+    public async Task<Result<ExtraDto, DomainError>> Restore(Guid key)
     {
         Log.Debug("Iniciando restauración del extra con ID {Id}", key);
 

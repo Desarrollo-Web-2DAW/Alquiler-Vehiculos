@@ -184,6 +184,7 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
         
         modelBuilder.Entity<Extra>(entity => {
             entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id).ValueGeneratedOnAdd();
             entity.Property(c => c.Nombre).IsRequired();
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();

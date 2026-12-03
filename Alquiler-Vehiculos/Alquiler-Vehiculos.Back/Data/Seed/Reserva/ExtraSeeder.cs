@@ -41,7 +41,7 @@ public static class ExtraSeeder
         return
         [
             new Extra(
-                0,
+                Guid.Empty,
                 "GPS",
                 "Sistema de navegación GPS integrado para facilitar los desplazamientos.",
                 8.00m,
@@ -52,7 +52,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "Silla infantil",
                 "Silla infantil homologada para el transporte seguro de niños.",
                 6.50m,
@@ -63,7 +63,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "Elevador infantil",
                 "Elevador homologado para niños que necesitan un sistema de retención adaptado.",
                 4.00m,
@@ -74,7 +74,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "WiFi portátil",
                 "Dispositivo WiFi portátil con conexión a Internet durante el alquiler.",
                 5.00m,
@@ -85,7 +85,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "Portaequipajes",
                 "Portaequipajes adicional para aumentar la capacidad de almacenamiento del vehículo.",
                 7.50m,
@@ -96,7 +96,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "Cadenas de nieve",
                 "Juego de cadenas para mejorar la tracción en condiciones de nieve.",
                 3.50m,
@@ -107,7 +107,7 @@ public static class ExtraSeeder
             ),
 
             new Extra(
-                0,
+                Guid.Empty,
                 "Kit de limpieza",
                 "Kit básico de limpieza para mantener el interior del vehículo.",
                 2.50m,

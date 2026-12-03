@@ -31,7 +31,7 @@ namespace Alquiler_Vehiculos.Models.Reservas;
 /// Es null si el registro no ha sido eliminado.
 /// </param>
 public record Extra(
-    long Id,
+    Guid Id,
     string Nombre,
     string Descripción,
     decimal PrecioBaseDia,

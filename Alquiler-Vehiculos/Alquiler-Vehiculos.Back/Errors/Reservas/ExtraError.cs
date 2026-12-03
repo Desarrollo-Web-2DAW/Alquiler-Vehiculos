@@ -53,7 +53,7 @@ public static class ExtraError
     /// </summary>
     /// <param name="id">Identificador del extra.</param>
     /// <returns>Una instancia de ConflictError (HTTP 409).</returns>
-    public static ConflictError ExtraYaInactivo(long id)
+    public static ConflictError ExtraYaInactivo(Guid id)
     {
         return new ConflictError(
             "EXTRA_YA_INACTIVO",
@@ -67,7 +67,7 @@ public static class ExtraError
     /// </summary>
     /// <param name="id">Identificador del extra.</param>
     /// <returns>Una instancia de ConflictError (HTTP 409).</returns>
-    public static ConflictError ExtraYaActivo(long id)
+    public static ConflictError ExtraYaActivo(Guid id)
     {
         return new ConflictError(
             "EXTRA_YA_ACTIVO",
@@ -106,7 +106,7 @@ public static class ExtraError
     /// </summary>
     /// <param name="id">Identificador del extra.</param>
     /// <returns>Una instancia de ConflictError (HTTP 409).</returns>
-    public static ConflictError ExtraConReservas(long id)
+    public static ConflictError ExtraConReservas(Guid id)
     {
         return new ConflictError(
             "EXTRA_CON_RESERVAS",
