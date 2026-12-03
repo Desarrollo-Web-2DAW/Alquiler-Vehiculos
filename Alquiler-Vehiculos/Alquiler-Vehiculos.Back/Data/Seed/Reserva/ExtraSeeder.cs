@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Models.Reservas;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -15,7 +15,7 @@ public static class ExtraSeeder
     /// sin modificar ni eliminar datos existentes.
     /// El esquema de PostgreSQL debe estar creado antes de llamar a este método.
     /// </summary>
-    public static async Task SeedAsync(PostgreDbContext context)
+    public static async Task SeedAsync(AppDbContextUsuarios context)
     {
         if (await context.Extras.IgnoreQueryFilters().AnyAsync())
         {
