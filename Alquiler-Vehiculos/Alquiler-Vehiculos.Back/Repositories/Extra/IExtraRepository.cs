@@ -1,0 +1,28 @@
+using Alquiler_Vehiculos.Models.Vehiculo;
+using Alquiler_Vehiculos.Repositories.Common;
+
+namespace Alquiler_Vehiculos.Repositories.Extra;
+
+public interface IExtraRepository : ICrud<Models.Reserva.Extra, long>
+{
+    /// <summary>
+    /// Comprueba si un extra existe en base a su Id
+    /// </summary>
+    /// <param name="key">El id</param>
+    /// <returns>True si existe, false si no existe</returns>
+    Task<bool> ExistById(long key);
+
+    /// <summary>
+    /// Comprueba si un extra existe en base a su nombre
+    /// </summary>
+    /// <param name="nombre">El nombre</param>
+    /// <returns>True si existe, false si no existe</returns>
+    Task<bool> ExistsByNombre(string nombre);
+    
+    /// <summary>
+    /// Restaura un extra no activo
+    /// </summary>
+    /// <param name="key">El id</param>
+    /// <returns>El extra restaurado</returns>
+    Task<Models.Reserva.Extra?> Restore(long key);
+}
