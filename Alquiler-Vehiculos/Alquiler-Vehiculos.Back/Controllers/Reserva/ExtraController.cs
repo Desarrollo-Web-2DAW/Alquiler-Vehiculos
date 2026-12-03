@@ -27,21 +27,21 @@ public class ExtraController(IExtraService service) : ControllerBase
     }
 
     /// <summary>
-    /// Consulta un extra activo por su identificador.
+    /// Consulta un extra activo por su nombre.
     /// </summary>
-    [HttpGet("{id:long}")]
+    [HttpGet("{nombre}")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExtraDto>> GetById(long id)
+    public async Task<ActionResult<ExtraDto>> GetByNombre(string nombre)
     {
-        return (await service.GetById(id)).Match(
+        return (await service.GetByNombre(nombre)).Match(
             response => Ok(response),
             error => error.ToHttpResult<ExtraDto>()
         );
     }
 
     /// <summary>
-    /// Consulta todos los extras, incluidos los eliminados lógicamente.
+    /// Consulta todos los extras, incluidos los no activos.
     /// </summary>
     [HttpGet("historico")]
     [Authorize(Policy = PolicyNames.Admin)]
