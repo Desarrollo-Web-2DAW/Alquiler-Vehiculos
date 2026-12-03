@@ -1,0 +1,150 @@
+
+using Alquiler_Vehiculos.Data;
+using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Models.Reserva;
+using Microsoft.EntityFrameworkCore;
+
+namespace Alquiler_Vehiculos.Repositories.Extra;
+
+/// <summary>
+/// Repositorio de Extras que implementa las operaciones CRUD
+/// utilizando Entity Framework Core.
+/// Incluye operaciones de borrado lógico y restauración.
+/// </summary>
+public class ExtraRepository(
+    PostgreDbContext context,
+    ILogger<ExtraRepository> logger
+) : IExtraRepository
+{
+    /// <inheritdoc cref="IExtraRepository.Create"/>
+    public async Task<Models.Reserva.Extra> Create(Models.Reserva.Extra item)
+    {
+        logger.LogInformation("Creando Extra: {Nombre}", item.Nombre);
+
+        await context.Extras.AddAsync(item);
+        await context.SaveChangesAsync();
+
+        return item;
+    }
+
+    /// <inheritdoc cref="IExtraRepository.GetById"/>
+    public async Task<Models.Reserva.Extra?> GetById(long key)
+    {
+        logger.LogDebug("Obteniendo Extra por ID: {Key}", key);
+
+        return await context.Extras
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == key && e.DeletedAt == null);
+    }
+
+    /// <inheritdoc cref="IExtraRepository.SoftDelete"/>
+    public async Task<bool> SoftDelete(long key)
+    {
+        logger.LogInformation("Realizando borrado lógico de Extra ID: {Id}", key);
+
+        var now = DateTime.UtcNow;
+
+        return await context.Extras
+            .Where(e => e.Id == key && e.DeletedAt == null)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(e => e.DeletedAt, now)
+                .SetProperty(e => e.UpdatedAt, now)
+                .SetProperty(e => e.IsActive, false)) > 0;
+    }
+
+    /// <inheritdoc cref="IExtraRepository.Update"/>
+    public async Task<Models.Reserva.Extra?> Update(long key, Models.Reserva.Extra item)
+    {
+        logger.LogInformation("Actualizando Extra ID: {Id}", key);
+
+        Models.Reserva.Extra? existente = await context.Extras
+            .FirstOrDefaultAsync(e => e.Id == key && e.DeletedAt == null);
+
+        if (existente == null)
+            return null;
+
+        var actualizado = existente with
+        {
+            Nombre = item.Nombre,
+            Descripción = item.Descripción,
+            IsActive = item.IsActive,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        context.Entry(existente).CurrentValues.SetValues(actualizado);
+
+        await context.SaveChangesAsync();
+
+        return actualizado;
+    }
+
+    /// <inheritdoc cref="IExtraRepository.GetAll"/>
+    public async Task<IEnumerable<Models.Reserva.Extra>> GetAll()
+    {
+        logger.LogDebug("Obteniendo todos los Extras");
+
+        return await context.Extras
+            .Where(e => e.DeletedAt == null)
+            .OrderBy(e => e.Nombre)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    /// <inheritdoc cref="IExtraRepository.ExistById"/>
+    public async Task<bool> ExistById(long key)
+    {
+        logger.LogDebug("Verificando existencia de Extra por ID: {Id}", key);
+
+        return await context.Extras
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(e => e.Id == key);
+    }
+
+    /// <inheritdoc cref="IExtraRepository.ExistsByNombre"/>
+    public async Task<bool> ExistsByNombre(string nombre)
+    {
+        logger.LogDebug("Verificando existencia de Extra por Nombre: {Nombre}", nombre);
+
+        return await context.Extras
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(e => e.Nombre == nombre);
+    }
+
+    /// <inheritdoc cref="IExtraRepository.Restore"/>
+    public async Task<Models.Reserva.Extra?> Restore(long key)
+    {
+        logger.LogInformation("Restaurando Extra ID: {Id}", key);
+
+        Models.Reserva.Extra? existente = await context.Extras
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(e => e.Id == key && !e.IsActive);
+
+        if (existente == null)
+            return null;
+
+        var restaurado = existente with
+        {
+            DeletedAt = null,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        context.Entry(existente).CurrentValues.SetValues(restaurado);
+
+        await context.SaveChangesAsync();
+
+        return restaurado;
+    }
+    
+    /// <inheritdoc cref="IExtraRepository.HardDelete"/>
+    public async Task<bool> HardDelete(long key)
+    {
+        logger.LogWarning("Realizando borrado físico de Extra ID: {Id}", key);
+
+        return await context.Extras
+            .IgnoreQueryFilters()
+            .Where(e => e.Id == key)
+            .ExecuteDeleteAsync() > 0;
+    }
+}

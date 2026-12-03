@@ -25,4 +25,9 @@ public interface IExtraRepository : ICrud<Models.Reserva.Extra, long>
     /// <param name="key">El id</param>
     /// <returns>El extra restaurado</returns>
     Task<Models.Reserva.Extra?> Restore(long key);
+    
+    /// <summary>
+    /// Elimina físicamente un Extra de la base de datos.
+    /// </summary>
+    Task<bool> HardDelete(long key);
 }
