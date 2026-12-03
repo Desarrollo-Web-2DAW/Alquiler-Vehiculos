@@ -20,6 +20,7 @@ using CSharpFunctionalExtensions;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
 namespace Alquiler_Vehiculos.Tests.Unit.Services.Reservas;
 
@@ -63,7 +64,9 @@ public class ReservaServiceTests {
             .ReturnsAsync(Result.Success<OficinaResponseDto, DomainError>(CrearOficina()));
         _catalogoProvider
             .Setup(c => c.FindPolizaAsync(It.IsAny<Guid?>()))
-            .ReturnsAsync(new PolizaCatalogoDto(Guid.NewGuid(), "Póliza Básica", 0m));
+            .ReturnsAsync(new PolizaModel {
+                Id = Guid.NewGuid(), Nombre = "Póliza Básica", IncrementoDiario = 0m, Activo = true, EsBasica = true
+            });
 
         _service = new ReservaService(
             _reservaRepo.Object,
@@ -124,6 +127,31 @@ public class ReservaServiceTests {
         r2.IsSuccess.Should().BeTrue();
         r2.Value.Disponible.Should().BeFalse();
         r2.Value.MotivoNoDisponible.Should().Contain("Mantenimiento");
+    }
+
+    [Test]
+    public async Task CreateAsync_PolizaNoDisponible_DevuelveValidacionSinGuardar() {
+        // Arrange
+        var cliente = CrearCliente(new DateOnly(1995, 5, 10));
+        var polizaId = Guid.NewGuid();
+        _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
+        _catalogoProvider.Setup(c => c.FindPolizaAsync(polizaId)).ReturnsAsync((PolizaModel?)null);
+        var dto = new CreateReservaDto(cliente.Id, "veh-1", null, null, Inicio, Fin, polizaId);
+
+        // Act
+        var resultado = await _service.CreateAsync(dto);
+
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().BeOfType<ValidationError>();
+        _clienteRepo.Verify(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>()), Times.Once);
+        _oficinaService.Verify(o => o.EstaAbiertaAsync(Inicio, It.IsAny<CancellationToken>()), Times.Once);
+        _oficinaService.Verify(o => o.EstaAbiertaAsync(Fin, It.IsAny<CancellationToken>()), Times.Once);
+        _catalogoProvider.Verify(c => c.FindPolizaAsync(polizaId), Times.Once);
+        _catalogoProvider.Verify(c => c.FindVehiculoByIdAsync(It.IsAny<string>()), Times.Never);
+        _reservaRepo.Verify(r => r.SaveAsync(It.IsAny<Reserva>()), Times.Never);
+        _catalogoProvider.Verify(c => c.ActualizarEstadoVehiculoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _emailNotifier.Verify(e => e.NotificarReservaCreadaAsync(It.IsAny<ReservaCreadaEmail>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]

@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Entities;
+﻿using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Microsoft.EntityFrameworkCore;

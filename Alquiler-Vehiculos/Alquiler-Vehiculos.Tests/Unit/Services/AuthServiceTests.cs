@@ -1,5 +1,5 @@
 using Alquiler_Vehiculos.Config;
-using Alquiler_Vehiculos.Data.Users;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios;

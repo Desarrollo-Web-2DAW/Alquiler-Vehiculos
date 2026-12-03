@@ -1,17 +1,20 @@
-using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Poliza;
 using Microsoft.EntityFrameworkCore;
+using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
 /// Implementación real sobre PostgreDbContext (catálogo de vehículos).
-/// Cuando se mergee el módulo de Pólizas y Extras, solo hay que conectar FindPolizaAsync y FindExtrasAsync.
+/// Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
 /// </summary>
 public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
+    IPolizaRepository polizaRepository,
     ILogger<CatalogoReservaProvider> logger
 ) : ICatalogoReservaProvider {
     public async Task<VehiculoCatalogoDto?> FindVehiculoByIdAsync(string vehiculoId) {
@@ -66,9 +69,17 @@ public class CatalogoReservaProvider(
         await catalogoDb.SaveChangesAsync();
     }
 
-    public Task<PolizaCatalogoDto?> FindPolizaAsync(Guid? polizaId) {
-        // Póliza básica obligatoria por defecto (RF-23: IncrementoDiario = 0) hasta integrar el PR de Pólizas
-        return Task.FromResult<PolizaCatalogoDto?>(new PolizaCatalogoDto(polizaId, "Póliza Básica", 0m));
+    public async Task<PolizaModel?> FindPolizaAsync(Guid? polizaId) {
+        // Una sola cobertura contratada: la ampliada incluye la cobertura mínima.
+        var poliza = polizaId.HasValue
+            ? await polizaRepository.GetById(polizaId.Value)
+            : await polizaRepository.GetBasica();
+
+        if (poliza is null || !poliza.Activo) {
+            return null;
+        }
+
+        return poliza;
     }
 
     public Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(IEnumerable<(Guid ExtraId, int Cantidad)> extras) {

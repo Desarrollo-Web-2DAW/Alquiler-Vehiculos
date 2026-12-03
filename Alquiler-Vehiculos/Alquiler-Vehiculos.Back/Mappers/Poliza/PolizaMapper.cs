@@ -11,11 +11,9 @@ public static class PolizaMapper {
     /// Parte de un <see cref="CreatePolizaDto"/> para crear un modelo de póliza.
     /// </summary>
     /// <param name="dto">Datos proporcionados por el cliente.</param>
-    /// <param name="id">Identificador opcional. Si es cero, PostgreSQL lo genera al insertar.</param>
     /// <returns>Modelo con los datos de creación y los metadatos iniciales.</returns>
-    public static PolizaModel ToPoliza(this CreatePolizaDto dto, long id = 0) {
+    public static PolizaModel ToPoliza(this CreatePolizaDto dto) {
         return new PolizaModel {
-            Id = id,
             Nombre = dto.Nombre,
             Descripcion = dto.Descripcion,
             IncrementoDiario = dto.IncrementoDiario,

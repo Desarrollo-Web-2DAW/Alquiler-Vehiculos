@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Data.Users;
+using Alquiler_Vehiculos.Data.Context;
 using Microsoft.EntityFrameworkCore;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
@@ -7,7 +7,7 @@ namespace Alquiler_Vehiculos.Repositories.Poliza;
 /// <summary>
 /// Repositorio de pólizas mediante Entity Framework Core.
 /// </summary>
-public class PolizaRepository(AppDbContextUsuarios context, ILogger<PolizaRepository> logger) : IPolizaRepository {
+public class PolizaRepository(PostgreDbContext context, ILogger<PolizaRepository> logger) : IPolizaRepository {
     
     /// <inheritdoc cref="IPolizaRepository.Create" />
     public async Task<PolizaModel> Create(PolizaModel item) {
@@ -24,11 +24,19 @@ public class PolizaRepository(AppDbContextUsuarios context, ILogger<PolizaReposi
     }
 
     /// <inheritdoc cref="IPolizaRepository.GetById" />
-    public async Task<PolizaModel?> GetById(long key) {
+    public async Task<PolizaModel?> GetById(Guid key) {
         logger.LogDebug("Obteniendo póliza por ID: {Key}", key);
         return await context.Polizas
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == key && !p.IsDeleted);
+    }
+
+    /// <inheritdoc cref="IPolizaRepository.GetBasica" />
+    public async Task<PolizaModel?> GetBasica() {
+        logger.LogDebug("Obteniendo la póliza básica disponible");
+        return await context.Polizas
+            .AsNoTracking()
+            .SingleOrDefaultAsync(p => p.EsBasica && p.Activo && !p.IsDeleted && p.IncrementoDiario == 0m);
     }
 
     /// <inheritdoc cref="IPolizaRepository.GetAll" />
@@ -42,7 +50,7 @@ public class PolizaRepository(AppDbContextUsuarios context, ILogger<PolizaReposi
     }
 
     /// <inheritdoc cref="IPolizaRepository.Update" />
-    public async Task<PolizaModel?> Update(long key, PolizaModel item) {
+    public async Task<PolizaModel?> Update(Guid key, PolizaModel item) {
         logger.LogInformation("Actualizando póliza ID: {Id}", key);
         var existente = await context.Polizas.FirstOrDefaultAsync(p => p.Id == key);
         if (existente is null || existente.IsDeleted) return null;
@@ -61,7 +69,7 @@ public class PolizaRepository(AppDbContextUsuarios context, ILogger<PolizaReposi
     }
 
     /// <inheritdoc cref="IPolizaRepository.SoftDelete" />
-    public async Task<bool> SoftDelete(long key) {
+    public async Task<bool> SoftDelete(Guid key) {
         logger.LogInformation("Realizando borrado lógico de póliza ID: {Id}", key);
         var fecha = DateTime.UtcNow;
         return await context.Polizas

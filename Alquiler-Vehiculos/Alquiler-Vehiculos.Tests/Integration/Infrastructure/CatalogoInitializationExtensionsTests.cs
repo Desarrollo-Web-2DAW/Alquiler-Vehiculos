@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using FluentAssertions;

@@ -5,8 +5,8 @@ namespace Alquiler_Vehiculos.Models.Poliza;
 /// Póliza de seguro y suplemento diario aplicable al alquiler de un vehículo.
 /// </summary>
 public record Poliza {
-    /// <summary>Identificador de la póliza.</summary>
-    public long Id { get; init; }
+    /// <summary>Identificador GUID de la póliza generado por el servidor.</summary>
+    public Guid Id { get; init; } = Guid.NewGuid();
     
     /// <summary>Nombre de la póliza.</summary>
     public string Nombre { get; init; } = string.Empty;
@@ -16,6 +16,9 @@ public record Poliza {
     
     /// <summary>Importe que se añade al precio del alquiler por cada día.</summary>
     public decimal IncrementoDiario { get; init; }
+
+    /// <summary>Indica si es la póliza básica obligatoria de 0 euros, independientemente de su nombre o GUID.</summary>
+    public bool EsBasica { get; init; }
     
     /// <summary>Indica si la póliza está activa; permite conservarla al darla de baja.</summary>
     public bool Activo { get; init; }

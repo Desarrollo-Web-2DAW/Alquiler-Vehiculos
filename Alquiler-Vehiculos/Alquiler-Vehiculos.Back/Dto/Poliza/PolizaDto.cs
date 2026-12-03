@@ -4,8 +4,8 @@ namespace Alquiler_Vehiculos.Dto.Poliza;
 /// Datos de una póliza devueltos por la API.
 /// </summary>
 public record PolizaDto {
-    /// <summary>Identificador de la póliza.</summary>
-    public long Id { get; set; }
+    /// <summary>Identificador GUID de la póliza.</summary>
+    public Guid Id { get; set; }
     
     /// <summary>Nombre de la póliza.</summary>
     public string Nombre { get; set; } = string.Empty;

@@ -2,7 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Alquiler_Vehiculos.Config;
-using Alquiler_Vehiculos.Data.Users;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Usuarios;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Auth;
