@@ -55,7 +55,7 @@ public class ExtraRepository(
         logger.LogInformation("Actualizando Extra ID: {Id}", key);
 
         Models.Reserva.Extra? existente = await context.Extras
-            .FirstOrDefaultAsync(e => e.Id == key && e.DeletedAt == null);
+            .FirstOrDefaultAsync(e => e.Id == key && !e.IsActive);
 
         if (existente == null)
             return null;
@@ -64,7 +64,7 @@ public class ExtraRepository(
         {
             Nombre = item.Nombre,
             Descripción = item.Descripción,
-            IsActive = item.IsActive,
+            PrecioBaseDia = item.PrecioBaseDia,
             UpdatedAt = DateTime.UtcNow
         };
 

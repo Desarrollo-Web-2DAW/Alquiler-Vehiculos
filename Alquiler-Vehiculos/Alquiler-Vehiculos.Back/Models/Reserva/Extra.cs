@@ -13,6 +13,9 @@ namespace Alquiler_Vehiculos.Models.Reserva;
 /// <param name="Descripción">
 /// Descripción detallada del extra y de sus características.
 /// </param>
+/// <param name="PrecioBaseDia">
+/// Precio por el uso de un día del extra
+/// </param>
 /// <param name="IsActive">
 /// Indica si el extra está activo y disponible para su contratación.
 /// </param>
@@ -31,6 +34,7 @@ public record Extra(
     long Id,
     string Nombre,
     string Descripción,
+    decimal PrecioBaseDia,
     bool IsActive,
     DateTime CreatedAt,
     DateTime? UpdatedAt,

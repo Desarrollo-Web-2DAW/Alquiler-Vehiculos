@@ -9,7 +9,11 @@ namespace Alquiler_Vehiculos.Dto.Reserva.Extra;
 /// <param name="Descripción">
 /// Descripción detallada del extra y sus características.
 /// </param>
+/// <param name="PrecioBaseDia">
+/// Precio por el uso de un día del extra
+/// </param>
 public record UpdateExtraDto(
     string Nombre,
-    string Descripción
+    string Descripción,
+    decimal PrecioBaseDia
 );

@@ -104,6 +104,7 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(c => c.Nombre).IsRequired();
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();
+            entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
         });
     }
 }
