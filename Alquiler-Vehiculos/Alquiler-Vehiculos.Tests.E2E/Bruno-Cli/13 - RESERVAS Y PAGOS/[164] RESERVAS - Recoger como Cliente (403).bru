@@ -1,0 +1,30 @@
+meta {
+  name: [164] RESERVAS - Recoger como Cliente (403)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Recoger como Cliente - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: un cliente no puede registrar la recogida del vehículo (solo personal de Operaciones/Responsable/Admin).
+}

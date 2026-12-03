@@ -1,0 +1,34 @@
+meta {
+  name: [042] CLIENTES - CU-19 Localizar su identificador como Admin (200)
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/api/clientes?texto={{clienteBajaEmail}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  test("CU-19 Localizar su identificador - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  if (res.getStatus() === 200 && res.getBody().data.length > 0) {
+    bru.setVar("clienteBajaId", res.getBody().data[0].id);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Busca al cliente recién creado y guarda clienteBajaId.
+}

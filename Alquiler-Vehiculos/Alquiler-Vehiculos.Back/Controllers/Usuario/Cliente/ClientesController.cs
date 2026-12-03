@@ -2,6 +2,7 @@
 using Alquiler_Vehiculos.Dto.Clientes;
 using Alquiler_Vehiculos.Dto.Common;
 using Alquiler_Vehiculos.Enums.Usuarios;
+using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Services.Usuarios.Clientes;
@@ -22,6 +23,9 @@ public class ClientesController(IClienteService servicio) : ControllerBase {
     /// <param name="filtro">Texto, estado, inclusión de bajas, página y tamaño.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <returns>200 con la página. Solo el administrador puede pedir las bajas.</returns>
+    [ProducesResponseType(typeof(PagedResponse<ClienteResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [Authorize(Policy = PolicyNames.Trabajador)]
     [HttpGet]
     public async Task<ActionResult<PagedResponse<ClienteResponseDto>>> GetAll(
@@ -40,6 +44,10 @@ public class ClientesController(IClienteService servicio) : ControllerBase {
     /// <param name="id">Identificador del cliente.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <returns>200 con el cliente, 403 si no es suyo, o 404 si no existe.</returns>
+    [ProducesResponseType(typeof(ClienteResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     [Authorize]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ClienteResponseDto>> GetById(Guid id, CancellationToken ct) {
@@ -55,6 +63,11 @@ public class ClientesController(IClienteService servicio) : ControllerBase {
     /// <param name="dto">Datos del alta.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <returns>201 con el cliente creado, 400 si los datos no son válidos o 409 si ya existe.</returns>
+    [ProducesResponseType(typeof(ClienteResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status409Conflict)]
     [Authorize(Policy = PolicyNames.Trabajador)]
     [HttpPost]
     public async Task<ActionResult<ClienteResponseDto>> Create(
@@ -70,6 +83,12 @@ public class ClientesController(IClienteService servicio) : ControllerBase {
     /// <param name="dto">Datos nuevos.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <returns>200 con el cliente modificado, o 400, 403, 404 o 409.</returns>
+    [ProducesResponseType(typeof(ClienteResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status409Conflict)]
     [Authorize]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ClienteResponseDto>> Update(
@@ -88,6 +107,10 @@ public class ClientesController(IClienteService servicio) : ControllerBase {
     /// <param name="id">Identificador del cliente.</param>
     /// <param name="ct">Token de cancelación.</param>
     /// <returns>204 si se da de baja, 403 si no es suyo, o 404 si no existe.</returns>
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     [Authorize]
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id, CancellationToken ct) {

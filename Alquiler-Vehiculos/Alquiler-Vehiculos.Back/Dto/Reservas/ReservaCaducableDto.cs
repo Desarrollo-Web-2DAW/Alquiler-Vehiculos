@@ -1,6 +1,6 @@
 ﻿using Alquiler_Vehiculos.Enums;
 
-namespace Alquiler_Vehiculos.Dto.Reserva;
+namespace Alquiler_Vehiculos.Dto.Reservas;
 
 public record ReservaCaducableDto {
     public Guid ReservaId { get; set; }

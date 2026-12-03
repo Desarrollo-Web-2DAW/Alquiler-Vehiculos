@@ -1,0 +1,53 @@
+meta {
+  name: [033] CLIENTES - Modificar propio como Cliente (200)
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{baseUrl}}/api/clientes/{{clienteSemillaId}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "nombre": "Cliente",
+    "apellidos": "Navarro Prieto",
+    "telefono": "611222333",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "{{modDni}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("modDni", dni);
+  bru.setVar("clienteSemillaDni", dni);
+}
+
+script:post-response {
+  test("Modificar propio como Cliente - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: un cliente modifica lo suyo. Guarda clienteSemillaDni, el nuevo DNI del cliente sembrado.
+}

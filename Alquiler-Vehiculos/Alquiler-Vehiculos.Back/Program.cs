@@ -27,8 +27,11 @@ try {
     builder.Services.AddCache(builder.Configuration);
     builder.Services.AddEmailNotifications(builder.Configuration);
     builder.Services.AddTallerServices();
+    builder.Services.AddRealtimeSignalR();
     builder.Services.AddOficinaServices();
+    builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
+    builder.Services.AddReservasServices(builder.Configuration, builder.Environment);
 
     var app = builder.Build();
 
@@ -41,12 +44,15 @@ try {
         app.UseHttpsRedirection();
     }
 
+    app.UseCors(SignalRExtensions.CorsPolicy);
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapHealthChecks("/health");
     app.MapControllers();
+    app.MapSignalRHubs();
 
     await app.InitializeDatabaseAsync();
+    await app.InitializeCatalogoModuleAsync();
 
     await app.RunAsync();
 } catch (HostAbortedException) {

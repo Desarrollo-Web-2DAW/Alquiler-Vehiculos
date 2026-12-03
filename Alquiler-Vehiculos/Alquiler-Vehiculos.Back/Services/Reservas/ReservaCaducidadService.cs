@@ -1,10 +1,10 @@
 ﻿using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Enums;
-using Alquiler_Vehiculos.Repositories.Reserva;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
 
-namespace Alquiler_Vehiculos.Services.Reserva;
+namespace Alquiler_Vehiculos.Services.Reservas;
 
 public class ReservaCaducidadService (
     IReservaCaducadaRepository repo, 

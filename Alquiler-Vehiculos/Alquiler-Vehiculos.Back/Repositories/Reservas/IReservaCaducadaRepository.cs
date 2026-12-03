@@ -1,8 +1,6 @@
-﻿using Alquiler_Vehiculos.Dto.Reserva;
-using Alquiler_Vehiculos.Errors.Common;
-using CSharpFunctionalExtensions;
+﻿using Alquiler_Vehiculos.Dto.Reservas;
 
-namespace Alquiler_Vehiculos.Repositories.Reserva;
+namespace Alquiler_Vehiculos.Repositories.Reservas;
 
 public interface IReservaCaducadaRepository {
     Task<IReadOnlyList<ReservaCaducableDto>> ObtenerPendientesParaCaducarAsync(DateTime corteUtc);

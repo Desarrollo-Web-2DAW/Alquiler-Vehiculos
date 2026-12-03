@@ -9,12 +9,17 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="CSharpFunctionalExtensions" Version="3.7.0"/>
+        <PackageReference Include="CSharpFunctionalExtensions" Version="3.7.0" />
+        <PackageReference Include="FluentValidation" Version="12.2.0" />
+        <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+        <PackageReference Include="MailKit" Version="4.18.2" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+        <PackageReference Include="Microsoft.OpenApi" Version="2.13.0" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.8" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.8" />
         <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1"/>
-        <PackageReference Include="MailKit" Version="4.18.2"/>
-        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4"/>
         <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.4"/>
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.4">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
@@ -25,30 +30,31 @@
         <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
         <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
         <PackageReference Include="StackExchange.Redis" Version="3.4.35"/>
+        <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+        <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
+        <PackageReference Include="MongoDB.EntityFrameworkCore" Version="10.0.2" />
     </ItemGroup>
 
     <ItemGroup>
-      <!-- Plantillas de correo: se copian a la salida para poder renderizarlas en tiempo de ejecución -->
-      <Content Update="Templates\Email\**" CopyToOutputDirectory="PreserveNewest"/>
+        <Content Update="Templates\Email\**" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="Controllers\Pago\"/>
-        <Folder Include="Controllers\Reserva\"/>
-        <Folder Include="Controllers\Vehiculo\"/>
-        <Folder Include="Errors\Vehiculo\"/>
-        <Folder Include="Exceptions\Cliente\"/>
-        <Folder Include="Exceptions\Pago\"/>
-        <Folder Include="Exceptions\Reserva\"/>
-        <Folder Include="Exceptions\Trabajador\"/>
-        <Folder Include="Exceptions\Vehiculo\"/>
-        <Folder Include="Mappers\"/>
-        <Folder Include="Middleware\"/>
-        <Folder Include="Models\Pago\"/>
-        <Folder Include="Models\Vehiculo\"/>
-        <Folder Include="Repositories\Cliente\"/>
-        <Folder Include="Repositories\Vehiculo\"/>
-        <Folder Include="Services\Vehiculo\"/>
+        <Folder Include="Controllers\Vehiculo\" />
+        <Folder Include="Data\Seed\Vehiculo\" />
+        <Folder Include="Errors\Vehiculo\" />
+        <Folder Include="Exceptions\Cliente\" />
+        <Folder Include="Exceptions\Pagos\" />
+        <Folder Include="Exceptions\Reservas\" />
+        <Folder Include="Exceptions\Trabajador\" />
+        <Folder Include="Exceptions\Vehiculo\" />
+        <Folder Include="Middleware\" />
+        <Folder Include="Models\Vehiculo\" />
+        <Folder Include="Repositories\Cliente\" />
+        <Folder Include="Repositories\Vehiculo\" />
+        <Folder Include="Services\Vehiculo\" />
+        <Folder Include="Services\Vehiculo\Marca\" />
     </ItemGroup>
 
 </Project>

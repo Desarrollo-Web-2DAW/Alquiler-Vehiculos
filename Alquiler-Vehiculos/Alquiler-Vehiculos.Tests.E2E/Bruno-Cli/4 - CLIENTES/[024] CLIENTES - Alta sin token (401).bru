@@ -1,0 +1,41 @@
+meta {
+  name: [024] CLIENTES - Alta sin token (401)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/clientes
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombre": "Lucia",
+    "apellidos": "Navarro Prieto",
+    "email": "sin.token@clientes.test",
+    "telefono": "611222333",
+    "fechaNacimiento": "1995-03-21",
+    "dni": "00000000T"
+  }
+}
+
+script:post-response {
+  test("Alta sin token - Status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: sin sesión, el alta de mostrador responde 401.
+}

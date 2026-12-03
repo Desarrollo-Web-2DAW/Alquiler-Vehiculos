@@ -1,6 +1,6 @@
 # Desarrollo y despliegue local con un solo comando (RNF-05).
 # - Solo infraestructura (para dotnet run + bru --env local):
-#     docker compose up -d postgres redis mailpit
+#     docker compose up -d postgres mongodb redis mailpit
 # - Stack completo con la API en http://localhost:8080 (para bru --env desarrollo):
 #     docker compose up -d --build
 services:
@@ -15,8 +15,25 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./scripts/e2e/catalogo.sql:/docker-entrypoint-initdb.d/catalogo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-alquiler}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - alquiler-network
+
+  mongodb:
+    image: mongo:8.0
+    container_name: alquiler-vehiculos-mongo
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -60,6 +77,7 @@ services:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${POSTGRES_DB:-alquiler};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
       - Redis__ConnectionString=redis:6379
       - Jwt__Key=${JWT_KEY:-ClaveDesarrolloDockerSoloPruebasMinimo32Chars!}
+      - Pagos__EncryptionKey=${PAGOS_ENCRYPTION_KEY:-ClaveDesarrolloTarjetasDockerMinimo32Chars!}
       - Email__Host=${EMAIL_HOST:-mailpit}
       - Email__Port=${EMAIL_PORT:-1025}
       - Email__Security=${EMAIL_SECURITY:-None}
@@ -71,8 +89,14 @@ services:
       - "${API_PORT:-8080}:8080"
     volumes:
       - api_logs:/app/logs
+      - api_uploads:/app/uploads
+      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Data/Seed/SeedImages:/app/Data/Seed/SeedImages:ro
+      - api_uploads:/app/uploads
+      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/SeedImages:/app/SeedImages:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      mongodb:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -92,4 +116,6 @@ networks:
 
 volumes:
   postgres_data:
+  mongo_data:
   api_logs:
+  api_uploads:

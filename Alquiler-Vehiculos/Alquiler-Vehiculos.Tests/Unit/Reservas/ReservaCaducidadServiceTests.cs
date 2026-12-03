@@ -1,10 +1,10 @@
 ﻿using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
-using Alquiler_Vehiculos.Dto.Reserva;
+using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
-using Alquiler_Vehiculos.Repositories.Reserva;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
-using Alquiler_Vehiculos.Services.Reserva;
+using Alquiler_Vehiculos.Services.Reservas;
 using Alquiler_Vehiculos.Tests.Unit.Cache;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

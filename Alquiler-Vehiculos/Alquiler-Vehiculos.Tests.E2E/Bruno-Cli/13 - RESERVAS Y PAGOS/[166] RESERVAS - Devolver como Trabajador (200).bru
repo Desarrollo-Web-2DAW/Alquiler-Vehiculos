@@ -1,0 +1,37 @@
+meta {
+  name: [166] RESERVAS - Devolver como Trabajador (200)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaId}}/devolver
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "fechaDevolucionReal": "{{reservaFin}}",
+    "observaciones": "Devolución E2E sin incidencias"
+  }
+}
+
+script:post-response {
+  test("Devolver como Trabajador - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-04, RF-33: devolución del vehículo en oficina por personal de Operaciones (EnCurso -> Finalizada).
+}

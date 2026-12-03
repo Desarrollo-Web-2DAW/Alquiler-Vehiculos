@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Services.Reserva;
+﻿namespace Alquiler_Vehiculos.Services.Reservas;
 
 public class ReservaCaducidadWorker(
     IServiceScopeFactory scopeFactory,
