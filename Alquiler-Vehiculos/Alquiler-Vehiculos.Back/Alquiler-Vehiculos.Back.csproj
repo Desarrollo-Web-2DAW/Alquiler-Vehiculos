@@ -42,7 +42,6 @@
 
     <ItemGroup>
         <Folder Include="Controllers\Pago\" />
-        <Folder Include="Controllers\Reserva\" />
         <Folder Include="Data\Seed\Storage\" />
         <Folder Include="Data\Seed\Vehiculo\" />
         <Folder Include="Errors\Cliente\" />
