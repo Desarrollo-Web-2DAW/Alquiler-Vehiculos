@@ -44,7 +44,7 @@ public static class StorageInitializationExtensions {
                 return;
             }
 
-            var sourceSeedPath = Path.Combine(app.Environment.ContentRootPath, "SeedImages");
+            var sourceSeedPath = Path.Combine(app.Environment.ContentRootPath, "Data", "Seed", "SeedImages");
             if (!Directory.Exists(sourceSeedPath)) {
                 Log.Warning("La carpeta SeedImages no existe; se omite el sembrado inicial de imágenes.");
                 return;

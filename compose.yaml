@@ -93,7 +93,7 @@ services:
     volumes:
       - api_logs:/app/logs
       - api_uploads:/app/uploads
-      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/SeedImages:/app/SeedImages:ro
+      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Data/Seed/SeedImages:/app/Data/Seed/SeedImages:ro
     depends_on:
       postgres:
         condition: service_healthy
