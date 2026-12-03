@@ -4,7 +4,10 @@ using FluentValidation;
 
 namespace Alquiler_Vehiculos.Validators.Extra;
 
-public class CreateExtraValidator : AbstractValidator<UpdateExtraDto>
+/// <summary>
+/// Valida los datos de entrada para crear un extra.
+/// </summary>
+public class CreateExtraValidator : AbstractValidator<CreateExtraDto>
 {
     public CreateExtraValidator()
     {
