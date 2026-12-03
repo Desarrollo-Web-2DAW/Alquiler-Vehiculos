@@ -81,7 +81,7 @@ public class ExtraRepository(
         logger.LogDebug("Obteniendo todos los Extras");
 
         return await context.Extras
-            .Where(e => e.DeletedAt == null)
+            .Where(e => !e.IsActive)
             .OrderBy(e => e.Nombre)
             .AsNoTracking()
             .ToListAsync();
@@ -143,5 +143,16 @@ public class ExtraRepository(
             .IgnoreQueryFilters()
             .Where(e => e.Id == key)
             .ExecuteDeleteAsync() > 0;
+    }
+
+    /// <inheritdoc cref="IExtraRepository.GetHistorico"/>
+    public async Task<IEnumerable<Models.Reserva.Extra>> GetHistorico()
+    {
+        logger.LogDebug("Obteniendo todos los Extras");
+        
+        return await context.Extras
+            .OrderBy(e => e.Nombre)
+            .AsNoTracking()
+            .ToListAsync();
     }
 }

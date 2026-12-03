@@ -29,4 +29,9 @@ public interface IExtraRepository : ICrud<Models.Reserva.Extra, long>
     /// Elimina físicamente un Extra de la base de datos.
     /// </summary>
     Task<bool> HardDelete(long key);
+    
+    /// <summary>
+    /// Obtiene todos los extra incluidos los no activos.
+    /// </summary>
+    Task<IEnumerable<Models.Reserva.Extra>> GetHistorico();
 }
