@@ -1,4 +1,5 @@
 ﻿using Alquiler_Vehiculos.Generators;
+using Alquiler_Vehiculos.Models.Reserva;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,9 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
     public DbSet<Foto> Fotos => Set<Foto>();
     /// <summary>Concesionarios a los que pertenecen los vehículos.</summary>
     public DbSet<ConcesionarioModel> Concesionarios => Set<ConcesionarioModel>();
+    
+    /// <summary>Extras del catálogo (servicios adicionales).</summary>
+    public DbSet<Extra> Extras => Set<Extra>();
 
     /// <summary>
     /// Configura la generación de identificadores, los campos obligatorios, la precisión
@@ -93,6 +97,13 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(c => c.Telefono).IsRequired();
             entity.HasIndex(v => v.Telefono).IsUnique();
             entity.Property(c => c.Email).IsRequired();
+        });
+        
+        modelBuilder.Entity<Extra>(entity => {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Nombre).IsRequired();
+            entity.HasIndex(v => v.Nombre).IsUnique();
+            entity.Property(c => c.Descripción).IsRequired();
         });
     }
 }
