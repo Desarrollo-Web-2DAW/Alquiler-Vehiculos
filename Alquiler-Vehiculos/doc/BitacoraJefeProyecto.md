@@ -284,3 +284,61 @@ sequenceDiagram
 
 
 
+
+**D20 — Captura conjunta de `23P01` (`ExclusionViolation`) y `40P01` (`DeadlockDetected`) en `ReservaRepository` sobre `EXCLUDE USING gist` (`RF-30`, `RNF-01`).**
+
+- *Contexto:* al ejecutar la prueba real de concurrencia (`Task.WhenAll` con dos `DbContext` contra PostgreSQL 17 en Docker) compitiendo por el mismo vehículo y fechas en el mismo microsegundo, PostgreSQL resolvió la carrera dentro del índice GiST (`EX_reservas_vehiculo_solape`) devolviendo en ocasiones `40P01: deadlock detected (while checking exclusion constraint)` envuelto por EF Core en `InvalidOperationException` → `DbUpdateException`, en lugar de `23P01`.
+- *Decisión y justificación:* `ReservaRepository.GuardarControlandoConcurrenciaAsync` recorre la cadena completa de `InnerException` en `EsConflictoExclusionOSolape` y trata tanto `PostgresErrorCodes.ExclusionViolation` (`23P01`) como `PostgresErrorCodes.DeadlockDetected` (`40P01`) como `ResultadoGuardadoReserva.ConflictoSolape` (limpiando `ChangeTracker` para que el servicio responda `409 Conflict` con alternativos o reintente en categoría).
+- *Alternativa descartada:* capturar únicamente `DbUpdateException` con `23P01`, lo que dejaba escapar `40P01` como error `500` bajo carreras simultáneas reales.
+
+**D21 — Carpetas y namespaces en plural (`*.Reservas`, `*.Pagos`) y convención de repositorios alineada con `TiendaDawApi-NetCore`.**
+
+- *Justificación:* usar namespaces en singular (`Models.Reserva`, `Repositories.Reserva`) colisionaba con el nombre de la clase `Reserva` (y `Pago`), obligando a escribir prefijos redundantes (`Models.Reserva.Reserva`, `Pago.Pago`) o alias locales. Unificar carpetas y namespaces a plural elimina toda ambigüedad y mantiene coherencia con `Clientes`, `Trabajadores` y `Usuarios`. Los repositorios siguen la nomenclatura de `IProductoRepository`/`IPedidosRepository` de `joseluisgs/TiendaDawApi-NetCore`.
+- *Alternativa descartada:* mantener namespaces en singular con alias en cada archivo.
+
+**D22 — Adaptador `ICatalogoReservaProvider` como puente entre bases de datos separadas (`alquiler` vs `catalogo`) (`RF-26`, `RF-27`, `RF-33`).**
+
+- *Contexto:* el catálogo de vehículos vive en `PostgreDbContext` (`catalogo`) y las marcas en MongoDB, mientras que Usuarios, Clientes, Trabajadores, Oficina, Reservas y Pagos viven en `AppDbContextUsuarios` (`alquiler`). Al ser bases de datos separadas no es posible hacer `JOIN` ni FK directa.
+- *Decisión y justificación:* aplicar el patrón Puerto y Adaptador: `CatalogoReservaProvider` encapsula el acceso a `PostgreDbContext` (búsqueda por ID/matrícula/categoría, sincronización de `EstadoVehiculo` y punto de enganche limpio para Pólizas y Extras en cuanto se fusionen), mientras `ReservaService` coordina ambos lados sin acoplarse a `PostgreDbContext`.
+- *Alternativa descartada:* inyectar `PostgreDbContext` directamente en `ReservaService`.
+
+**D23 — Unificación del stack completo en `compose.yaml` y permisos no-root para almacenamiento de fotos (`RF-48`, `RNF-03`, `RNF-05`).**
+
+- *Justificación:* tras el PR #9 de Vehículos se actualizó `compose.yaml` (añadiendo `mongodb`, `catalogo.sql`, `SeedImages`, volumen `api_uploads` y `Pagos__EncryptionKey`), `Dockerfile` (`chown -R app:app /app/logs /app/uploads` manteniendo `USER app`), `appsettings.Development.json` (eliminando la clave duplicada `MongoDbSettings:DatabaseName`) y los tests afectados (`ClientesIntegrationTests`, `AuthServiceTests`, `SignupValidatorTests`).
+
+**D24 — Clave `Guid` por defecto (`Guid.Empty`) en entidades hijas (`LineaReserva`, `CambioEstadoReserva`) para detección fiable de `Added` en EF Core.**
+
+- *Contexto:* en las pruebas de integración HTTP reales (`WebApplicationFactory` + PostgreSQL 17), inicializar `Id = Guid.NewGuid()` en entidades hijas con `ValueGeneratedOnAdd` hacía que EF Core las marcara como `Modified` al añadirlas a una `Reserva` rastreada (p. ej. al confirmar el pago o recalcular líneas), provocando un falso `DbUpdateConcurrencyException` (`409`).
+- *Decisión y justificación:* dejar `public Guid Id { get; set; }` con valor por defecto `Guid.Empty` en `CambioEstadoReserva` y `LineaReserva` para que EF Core las clasifique siempre como `Added` y genere su clave automáticamente al insertar, sin tocar migraciones.
+
+### Superficie REST de Reservas y Pagos (`RF-21`–`RF-33`, `RF-46`)
+
+| Método | Ruta | Acceso / Política | Respuestas HTTP |
+|---|---|---|---|
+| `GET` | `/api/reservas/disponibilidad` | Público (`[AllowAnonymous]`) | `200`, `400` |
+| `GET` | `/api/reservas/disponibilidad/{matricula}` | Público (`[AllowAnonymous]`) | `200`, `400`, `404` |
+| `GET` | `/api/reservas` | `Cliente` (solo suyas) · Operaciones/Responsable/Admin (todas) · `Mecanico` `403` | `200`, `401`, `403` |
+| `GET` | `/api/reservas/{id:guid}` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `200`, `401`, `403`, `404` |
+| `GET` | `/api/reservas/codigo/{codigo}` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `200`, `401`, `403`, `404` |
+| `POST` | `/api/reservas` | `Cliente` (para sí mismo) · Operaciones/Responsable/Admin · `Mecanico` `403` | `201`, `400`, `401`, `403`, `404`, `409` |
+| `PUT` | `/api/reservas/{id:guid}/fechas` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `200`, `400`, `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/reservas/{id:guid}/recoger` | Solo Operaciones / Responsable / Admin | `200`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/reservas/{id:guid}/devolver` | Solo Operaciones / Responsable / Admin | `200`, `401`, `403`, `404`, `409` |
+| `POST` | `/api/reservas/{id:guid}/cancelar` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `200`, `401`, `403`, `404`, `409`, `422` |
+| `POST` | `/api/reservas/{id:guid}/no-presentado` | Solo Operaciones / Responsable / Admin | `200`, `401`, `403`, `404`, `409`, `422` |
+| `GET` | `/api/reservas/{reservaId:guid}/pagos` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `200`, `401`, `403`, `404` |
+| `POST` | `/api/reservas/{reservaId:guid}/pagos` | `Cliente` (solo suya) · Operaciones/Responsable/Admin · `Mecanico` `403` | `201`, `400`, `401`, `403`, `404`, `409`, `422` |
+
+### Pruebas del módulo de Reservas y Pagos (`80/80` tests C# en verde + `8` peticiones E2E Bruno)
+
+| Capa | Fichero | Tests | Qué verifica |
+|---|---|---:|---|
+| Unitaria | `Unit/Validators/Reservas/FechasReservaValidatorTests.cs` | 6 | Fechas pasadas, mínimo 1 día, máximo 30 días (`RF-19`, `CU-25`) |
+| Unitaria | `Unit/Pagos/LuhnYTarjetaServiceTests.cs` | 10 | Algoritmo Luhn ISO/IEC 7812-1, rechazo débito/caducada, AES-256-GCM con nonce aleatorio (`RF-21`, `RF-22`) |
+| Unitaria | `Unit/Services/Reservas/ReservasEstadoYPreciosTest.cs` | 18 | Máquina de estados, `409` en saltos prohibidos, menor de 18, recargo `+25 %`, retraso y reembolsos (`RF-13`, `RF-25`, `RF-31`–`RF-33`, `CU-09`, `CU-13`, `CU-24`, `CU-26`) |
+| Unitaria | `Unit/Services/Reservas/ReservaServiceTests.cs` | 11 | Disponibilidad por categoría y matrícula + caché Redis (`RF-26`, `RNF-02`), concurrencia por categoría (`RF-30`), conservación de extras y reembolso parcial (`CU-14`, `CU-24`), reembolsos en pasarela (`CU-09`, `CU-13`) |
+| Unitaria | `Unit/Services/Pagos/PagoServiceTests.cs` | 5 | Validación Luhn, plazo 30 min (`CU-10`), rechazo de pasarela (`CU-11`), cifrado + transacción ACID (`RF-22`), doble cobro `23505` con rollback + reembolso compensatorio (`CU-20`) |
+| Unitaria | `Unit/Controllers/ReservasYPagosControllerTests.cs` | 7 | Matriz de permisos `RF-46` por claims (`Mecanico` `403`, aislamiento por `cliente_id`, acceso `Operaciones`) |
+| Integración (BD) | `Integration/Repositories/ReservaYPagoRepositoryIntegrationTests.cs` | 17 | Testcontainers PostgreSQL 17 + `MigrateAsync()`: `EXCLUDE USING gist` (`23P01`/`40P01`), `xmin`, `UX_pagos_reserva_aprobado` (`23505`), `BeginTransactionAsync`, reservas vivas (`CU-18`, `CU-19`) |
+| Integración (HTTP) | `Integration/Reservas/ReservasYPagosIntegrationTests.cs` | 6 | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL 17 + MongoDB: flujo completo crear → rechazo `0000` → pago válido → doble cobro `409` → recoger → devolver, concurrencia real `Task.WhenAll` (`201`+`409`), fuera de horario `400`, baja cliente con reserva viva `409` (`CU-19`) + cancelación con reembolso (`CU-09`), y permisos `401`/`403` (`RF-46`) |
+| E2E | `Alquiler-Vehiculos.Tests.E2E/Bruno-Cli/13 - RESERVAS Y PAGOS/` | 8 | Flujo repetible completo (`[160]`–`[167]`): disponibilidad, alta, pago seguro, doble cobro `409`, recoger `403`/`200`, devolver `200` y bloqueo `403` a Mecánico |
