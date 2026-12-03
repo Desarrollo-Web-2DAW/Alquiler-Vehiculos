@@ -1,8 +1,7 @@
-using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Dto.Reserva.Extra;
 using FluentValidation;
 
-namespace Alquiler_Vehiculos.Validators.Extra;
+namespace Alquiler_Vehiculos.Validators.Reservas.Extra;
 
 /// <summary>
 /// Valida los datos de entrada para crear un extra.

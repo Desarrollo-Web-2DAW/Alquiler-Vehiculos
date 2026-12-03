@@ -1,7 +1,6 @@
-using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Repositories.Common;
 
-namespace Alquiler_Vehiculos.Repositories.Extra;
+namespace Alquiler_Vehiculos.Repositories.Reserva.Extra;
 
 public interface IExtraRepository : ICrud<Models.Reserva.Extra, long>
 {

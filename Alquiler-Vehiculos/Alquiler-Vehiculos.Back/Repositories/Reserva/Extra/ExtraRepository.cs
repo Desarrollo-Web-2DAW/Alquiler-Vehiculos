@@ -1,10 +1,7 @@
-
-using Alquiler_Vehiculos.Data;
 using Alquiler_Vehiculos.Data.Vehiculo;
-using Alquiler_Vehiculos.Models.Reserva;
 using Microsoft.EntityFrameworkCore;
 
-namespace Alquiler_Vehiculos.Repositories.Extra;
+namespace Alquiler_Vehiculos.Repositories.Reserva.Extra;
 
 /// <summary>
 /// Repositorio de Extras que implementa las operaciones CRUD
