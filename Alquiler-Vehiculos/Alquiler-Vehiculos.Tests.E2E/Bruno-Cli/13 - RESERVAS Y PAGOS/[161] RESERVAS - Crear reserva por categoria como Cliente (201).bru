@@ -1,0 +1,50 @@
+meta {
+  name: [161] RESERVAS - Crear reserva por categoria como Cliente (201)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "categoriaSolicitada": "{{categoriaLibre}}",
+    "fechaRecogida": "{{reservaInicio}}",
+    "fechaDevolucion": "{{reservaFin}}",
+    "observaciones": "Reserva E2E Bruno"
+  }
+}
+
+script:post-response {
+  test("Crear reserva - Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Crear reserva - Nace en Pendiente con líneas y precio > 0", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.codigo).to.match(/^RES-/);
+    expect(body.precioTotal).to.be.greaterThan(0);
+    expect(body.lineas).to.be.an("array").and.not.be.empty;
+    bru.setVar("reservaId", body.id);
+    bru.setVar("reservaCodigo", body.codigo);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-25, RF-27, RF-28: alta de reserva por categoría como Cliente autenticado.
+}

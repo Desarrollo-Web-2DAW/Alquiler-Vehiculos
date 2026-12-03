@@ -80,6 +80,7 @@ services:
       - MongoDbSettings__DatabaseName=${MONGO_DB:-catalogo}
       - Redis__ConnectionString=redis:6379
       - Jwt__Key=${JWT_KEY:-ClaveDesarrolloDockerSoloPruebasMinimo32Chars!}
+      - Pagos__EncryptionKey=${PAGOS_ENCRYPTION_KEY:-ClaveDesarrolloTarjetasDockerMinimo32Chars!}
       - Email__Host=${EMAIL_HOST:-mailpit}
       - Email__Port=${EMAIL_PORT:-1025}
       - Email__Security=${EMAIL_SECURITY:-None}
