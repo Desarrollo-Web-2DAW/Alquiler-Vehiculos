@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Services.Pago;
+using Alquiler_Vehiculos.Services.Pagos;
 using Alquiler_Vehiculos.Validators.Pagos;
 using FluentAssertions;
 

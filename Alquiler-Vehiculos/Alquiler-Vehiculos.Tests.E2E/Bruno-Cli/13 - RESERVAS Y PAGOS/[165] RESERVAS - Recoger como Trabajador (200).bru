@@ -1,0 +1,30 @@
+meta {
+  name: [165] RESERVAS - Recoger como Trabajador (200)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Recoger como Trabajador - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-03, RF-33: recogida del vehículo en oficina por personal de Operaciones (Confirmada -> EnCurso).
+}

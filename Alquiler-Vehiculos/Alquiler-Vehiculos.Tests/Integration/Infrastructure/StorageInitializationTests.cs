@@ -34,7 +34,7 @@ public class StorageInitializationTests {
     }
 
     private static void PrepararSemilla(string raiz, string rutaRelativa, string contenido) {
-        var ruta = Path.Combine(raiz, "SeedImages", rutaRelativa);
+        var ruta = Path.Combine(raiz, "Data", "Seed", "SeedImages", rutaRelativa);
         Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
         File.WriteAllText(ruta, contenido);
     }

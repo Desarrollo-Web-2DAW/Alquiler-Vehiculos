@@ -53,7 +53,7 @@ public class StorageInitializationExtensionsTests : StorageTestBase {
     public async Task InitializeStorage_SeedImages_CopiaRecursivamenteYPreparaCarpetasSinSemillas() {
         // Arrange
         await using var app = CrearAplicacion();
-        var origen = Path.Combine(RootPath, "SeedImages", "vehiculos");
+        var origen = Path.Combine(RootPath, "Data", "Seed", "SeedImages", "vehiculos");
         Directory.CreateDirectory(Path.Combine(origen, "miniaturas"));
         File.WriteAllText(Path.Combine(origen, "coche.jpg"), "imagen");
         File.WriteAllText(Path.Combine(origen, "miniaturas", "coche.jpg"), "miniatura");
@@ -77,8 +77,8 @@ public class StorageInitializationExtensionsTests : StorageTestBase {
     public async Task InitializeStorage_SeedImagesSinConfiguracion_NoCopiaArchivos() {
         // Arrange
         await using var app = CrearAplicacion();
-        Directory.CreateDirectory(Path.Combine(RootPath, "SeedImages"));
-        File.WriteAllText(Path.Combine(RootPath, "SeedImages", "ignorar.jpg"), "imagen");
+        Directory.CreateDirectory(Path.Combine(RootPath, "Data", "Seed", "SeedImages"));
+        File.WriteAllText(Path.Combine(RootPath, "Data", "Seed", "SeedImages", "ignorar.jpg"), "imagen");
         var configuracion = Configuracion();
 
         // Act

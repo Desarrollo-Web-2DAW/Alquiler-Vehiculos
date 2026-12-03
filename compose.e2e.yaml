@@ -66,7 +66,7 @@ services:
       Email__Username: ""
       Email__Password: ""
     volumes:
-      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/SeedImages:/app/SeedImages:ro
+      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Data/Seed/SeedImages:/app/Data/Seed/SeedImages:ro
     tmpfs:
       - /app/uploads:uid=1654,gid=1654,mode=0700
     depends_on:

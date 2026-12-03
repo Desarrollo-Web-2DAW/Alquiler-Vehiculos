@@ -1,0 +1,40 @@
+meta {
+  name: [163] PAGOS - Doble cobro misma reserva (409)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "4242424242424242",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2028,
+    "cvc": "456"
+  }
+}
+
+script:post-response {
+  test("Doble cobro - Status 409 Conflict", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-20: intentar cobrar una reserva ya pagada devuelve 409 Conflict (RESERVA_YA_PAGADA).
+}
