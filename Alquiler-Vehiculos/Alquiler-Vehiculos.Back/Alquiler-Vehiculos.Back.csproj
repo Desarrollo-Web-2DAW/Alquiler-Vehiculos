@@ -42,7 +42,6 @@
 
     <ItemGroup>
         <Folder Include="Controllers\Vehiculo\" />
-        <Folder Include="Data\Seed\Storage\" />
         <Folder Include="Data\Seed\Vehiculo\" />
         <Folder Include="Errors\Vehiculo\" />
         <Folder Include="Exceptions\Cliente\" />
