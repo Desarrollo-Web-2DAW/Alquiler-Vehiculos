@@ -45,8 +45,10 @@
         <Folder Include="Controllers\Reserva\" />
         <Folder Include="Data\Seed\Storage\" />
         <Folder Include="Data\Seed\Vehiculo\" />
+        <Folder Include="Dto\Poliza\" />
         <Folder Include="Errors\Cliente\" />
         <Folder Include="Errors\Pago\" />
+        <Folder Include="Errors\Poliza\" />
         <Folder Include="Errors\Reserva\" />
         <Folder Include="Errors\Trabajador\" />
         <Folder Include="Exceptions\Cliente\" />
@@ -54,6 +56,7 @@
         <Folder Include="Exceptions\Reserva\" />
         <Folder Include="Exceptions\Trabajador\" />
         <Folder Include="Exceptions\Vehiculo\" />
+        <Folder Include="Mappers\Poliza\" />
         <Folder Include="Middleware\" />
         <Folder Include="Models\Pago\" />
         <Folder Include="Models\Reserva\" />
@@ -73,7 +76,6 @@
         <Folder Include="Exceptions\Reserva\"/>
         <Folder Include="Exceptions\Trabajador\"/>
         <Folder Include="Exceptions\Vehiculo\"/>
-        <Folder Include="Mappers\"/>
         <Folder Include="Middleware\"/>
         <Folder Include="Models\Pago\"/>
         <Folder Include="Models\Vehiculo\"/>
@@ -81,6 +83,7 @@
         <Folder Include="Repositories\Reserva\"/>
         <Folder Include="Repositories\Vehiculo\"/>
         <Folder Include="Services\Vehiculo\"/>
+        <Folder Include="Validators\Poliza\" />
     </ItemGroup>
 
 </Project>

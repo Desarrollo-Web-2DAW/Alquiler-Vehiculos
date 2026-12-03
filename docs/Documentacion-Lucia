@@ -1,0 +1,13 @@
+# Decisiones del proyecto
+
+## Persistencia de Póliza: PostgreSQL
+
+**Decisión:** guardar Póliza en PostgreSQL, igual que Reserva, porque ambas entidades están relacionadas.
+
+### Justificación
+
+- PostgreSQL permite representar la relación mediante una **clave foránea**.
+- Permite mantener la **integridad referencial**, evitando que una póliza apunte a una reserva inexistente.
+- Facilita consultar los datos relacionados de la póliza y su reserva.
+
+MongoDB permite referencias entre documentos, pero en este caso se prioriza mantener la relación en el modelo relacional, en lugar de repartirla entre dos motores.
