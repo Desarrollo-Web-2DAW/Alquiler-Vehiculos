@@ -1,0 +1,44 @@
+meta {
+  name: [160] RESERVAS - Disponibilidad publica por categoria (200)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/disponibilidad?fechaRecogida={{reservaInicio}}&fechaDevolucion={{reservaFin}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  // Calcula un rango Lunes-Miércoles laborable a 10:00 UTC (dentro del horario L-V 09:00-20:00)
+  const ahora = new Date();
+  const base = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate() + 21, 10, 0, 0));
+  const diasHastaLunes = (8 - base.getUTCDay()) % 7 || 7;
+  const inicio = new Date(base.getTime() + diasHastaLunes * 86400000);
+  const fin = new Date(inicio.getTime() + 2 * 86400000);
+  bru.setVar("reservaInicio", inicio.toISOString());
+  bru.setVar("reservaFin", fin.toISOString());
+}
+
+script:post-response {
+  test("Disponibilidad pública - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Disponibilidad pública - Devuelve al menos una categoría libre", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array").and.not.be.empty;
+    expect(body[0].unidadesLibres).to.be.greaterThan(0);
+    bru.setVar("categoriaLibre", body[0].categoria);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-26: consulta pública de disponibilidad agrupada por categoría para un rango laborable futuro.
+}

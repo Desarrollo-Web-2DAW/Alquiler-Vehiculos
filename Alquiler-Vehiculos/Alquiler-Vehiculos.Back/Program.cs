@@ -30,6 +30,7 @@ try {
     builder.Services.AddOficinaServices();
     builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
+    builder.Services.AddReservasServices(builder.Configuration, builder.Environment);
 
     var app = builder.Build();
 

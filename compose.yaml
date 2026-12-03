@@ -75,11 +75,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=${POSTGRES_DB:-alquiler};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
-      - ConnectionStrings__Catalogo=Host=postgres;Port=5432;Database=${POSTGRES_CATALOGO_DB:-catalogo};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
-      - MongoDbSettings__ConnectionString=mongodb://mongodb:27017
-      - MongoDbSettings__DatabaseName=${MONGO_DB:-catalogo}
       - Redis__ConnectionString=redis:6379
       - Jwt__Key=${JWT_KEY:-ClaveDesarrolloDockerSoloPruebasMinimo32Chars!}
+      - Pagos__EncryptionKey=${PAGOS_ENCRYPTION_KEY:-ClaveDesarrolloTarjetasDockerMinimo32Chars!}
       - Email__Host=${EMAIL_HOST:-mailpit}
       - Email__Port=${EMAIL_PORT:-1025}
       - Email__Security=${EMAIL_SECURITY:-None}
@@ -91,6 +89,8 @@ services:
       - "${API_PORT:-8080}:8080"
     volumes:
       - api_logs:/app/logs
+      - api_uploads:/app/uploads
+      - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Data/Seed/SeedImages:/app/Data/Seed/SeedImages:ro
       - api_uploads:/app/uploads
       - ./Alquiler-Vehiculos/Alquiler-Vehiculos.Back/SeedImages:/app/SeedImages:ro
     depends_on:
