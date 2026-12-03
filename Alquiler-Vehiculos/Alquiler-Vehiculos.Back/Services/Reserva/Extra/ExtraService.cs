@@ -1,3 +1,4 @@
+
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Reserva.Extra;
 using Alquiler_Vehiculos.Errors.Common;
@@ -6,7 +7,6 @@ using Alquiler_Vehiculos.Mappers.Extra;
 using Alquiler_Vehiculos.Repositories.Reserva.Extra;
 using Alquiler_Vehiculos.Validators.Reservas.Extra;
 using CSharpFunctionalExtensions;
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 namespace Alquiler_Vehiculos.Services.Reserva.Extra;
@@ -26,6 +26,8 @@ public class ExtraService(
 
         var lista = await repository.GetAll();
 
+        Log.Information("Se han obtenido {Count} extras activos", lista.Count());
+
         return Result.Success<IEnumerable<ExtraDto>, DomainError>(
             lista.Select(e => e.ToDto())
         );
@@ -39,21 +41,36 @@ public class ExtraService(
         var existente = await repository.GetByNombre(nombre);
 
         if (existente == null)
+        {
+            Log.Warning("No se ha encontrado ningún extra con nombre {Nombre}", nombre);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.NotFoundExtra(nombre)
             );
+        }
+        
+        if (!existente.IsActive)
+        {
+            Log.Warning("El extra con el nombre: {Nombre} está inactivo", nombre);
 
-        var dto = existente.ToDto();
+            return Result.Failure<ExtraDto, DomainError>(
+                ExtraError.ExtraYaInactivo(existente.Id)
+            );
+        }
 
-        return Result.Success<ExtraDto, DomainError>(dto);
+        Log.Information("Extra encontrado con nombre {Nombre} e ID {Id}", nombre, existente.Id);
+
+        return Result.Success<ExtraDto, DomainError>(existente.ToDto());
     }
 
     /// <inheritdoc cref="IExtraService.GetAllHistory"/>
     public async Task<Result<IEnumerable<ExtraDto>, DomainError>> GetAllHistory()
     {
-        Log.Debug("Consultando histórico de extras");
+        Log.Debug("Consultando histórico completo de extras");
 
         var lista = await repository.GetHistorico();
+
+        Log.Information("Se han obtenido {Count} extras del histórico", lista.Count());
 
         return Result.Success<IEnumerable<ExtraDto>, DomainError>(
             lista.Select(e => e.ToDto())
@@ -63,13 +80,13 @@ public class ExtraService(
     /// <inheritdoc cref="IExtraService.Create"/>
     public async Task<Result<ExtraDto, DomainError>> Create(CreateExtraDto item)
     {
-        Log.Debug("Creando extra con nombre {Nombre}", item.Nombre);
+        Log.Debug("Iniciando creación de extra con nombre {Nombre}", item.Nombre);
 
         var validationResult = await createExtraValidator.ValidateAsync(item);
 
         if (!validationResult.IsValid)
         {
-            Log.Information("El extra contiene datos no válidos");
+            Log.Warning("Validación fallida al crear extra {Nombre}", item.Nombre);
 
             var errorsDictionary = new Dictionary<string, string[]>(
                 validationResult.ToDictionary()
@@ -77,10 +94,11 @@ public class ExtraService(
 
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
-        
+
         if (await repository.ExistsByNombre(item.Nombre))
         {
-            Log.Information("Ya existe un extra con el nombre: {Nombre}", item.Nombre);
+            Log.Warning("No se puede crear el extra porque el nombre {Nombre} ya existe", item.Nombre);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.ExtraYaExiste(item.Nombre)
             );
@@ -88,21 +106,21 @@ public class ExtraService(
 
         var creado = await repository.Create(item.ToModel());
 
-        Log.Information("Extra creado correctamente con ID {Id}", creado.Id);
+        Log.Information("Extra creado correctamente. ID: {Id}, Nombre: {Nombre}", creado.Id, creado.Nombre);
 
         return Result.Success<ExtraDto, DomainError>(creado.ToDto());
     }
 
-    /// <inheritdoc cref="DbLoggerCategory.Update"/>
+    /// <inheritdoc cref="IExtraService.Update"/>
     public async Task<Result<ExtraDto, DomainError>> Update(UpdateExtraDto item, long key)
     {
-        Log.Debug("Actualizando extra con ID {Id}", key);
+        Log.Debug("Iniciando actualización del extra con ID {Id}", key);
 
         var validationResult = await updateExtraValidator.ValidateAsync(item);
 
         if (!validationResult.IsValid)
         {
-            Log.Information("El extra contiene datos no válidos");
+            Log.Warning("Validación fallida al actualizar el extra con ID {Id}", key);
 
             var errorsDictionary = new Dictionary<string, string[]>(
                 validationResult.ToDictionary()
@@ -115,14 +133,27 @@ public class ExtraService(
 
         if (existente == null)
         {
+            Log.Warning("No se puede actualizar el extra {Id}: no existe", key);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
         }
         
+        if (!existente.IsActive)
+        {
+            Log.Warning("No se puede actualizar el extra {Id}: está inactivo", key);
+
+            return Result.Failure<ExtraDto, DomainError>(
+                ExtraError.NotFoundExtra(key)
+            );
+        }
+
         if (!string.Equals(item.Nombre, existente.Nombre, StringComparison.OrdinalIgnoreCase)
             && await repository.ExistsByNombre(item.Nombre, key))
         {
+            Log.Warning("No se puede actualizar el extra {Id}: el nombre {Nombre} ya está registrado", key, item.Nombre);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.ExtraYaExiste(item.Nombre)
             );
@@ -139,16 +170,18 @@ public class ExtraService(
 
         if (actualizado == null)
         {
+            Log.Warning("No se ha podido actualizar el extra {Id}: no se encuentra disponible", key);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
         }
-        
+
         await cache.RemoveAsync(ExtraKey + key);
         await cache.RemoveAsync(ExtraKey + existente.Nombre);
         await cache.RemoveAsync(ExtraKey + actualizado.Nombre);
 
-        Log.Information("Extra {Id} actualizado correctamente", key);
+        Log.Information("Extra actualizado correctamente. ID: {Id}, Nombre: {Nombre}", key, actualizado.Nombre);
 
         return Result.Success<ExtraDto, DomainError>(actualizado.ToDto());
     }
@@ -156,19 +189,32 @@ public class ExtraService(
     /// <inheritdoc cref="IExtraService.SoftDelete"/>
     public async Task<Result<bool, DomainError>> SoftDelete(long key)
     {
-        Log.Debug("Realizando baja lógica del extra con ID {Id}", key);
+        Log.Debug("Iniciando baja lógica del extra con ID {Id}", key);
 
         var existente = await repository.GetById(key);
 
         if (existente == null)
         {
+            Log.Warning("No se puede realizar la baja lógica del extra {Id}: no existe", key);
+
             return Result.Failure<bool, DomainError>(
                 ExtraError.NotFoundExtra(key)
+            );
+        }
+        
+        if (!existente.IsActive)
+        {
+            Log.Warning("No se puede realizar la baja lógica del extra {Id}: ya está inactivo", key);
+
+            return Result.Failure<bool, DomainError>(
+                ExtraError.ExtraYaInactivo(key)
             );
         }
 
         if (!await repository.SoftDelete(key))
         {
+            Log.Error("Error al realizar la baja lógica del extra con ID {Id}", key);
+
             return Result.Failure<bool, DomainError>(
                 ExtraError.BorradoError()
             );
@@ -177,7 +223,7 @@ public class ExtraService(
         await cache.RemoveAsync(ExtraKey + key);
         await cache.RemoveAsync(ExtraKey + existente.Nombre);
 
-        Log.Information("Extra {Id} eliminado lógicamente", key);
+        Log.Information("Extra dado de baja lógicamente. ID: {Id}, Nombre: {Nombre}", key, existente.Nombre);
 
         return Result.Success<bool, DomainError>(true);
     }
@@ -185,19 +231,26 @@ public class ExtraService(
     /// <inheritdoc cref="IExtraService.HardDelete"/>
     public async Task<Result<bool, DomainError>> HardDelete(long key)
     {
-        Log.Warning("Realizando borrado físico del extra con ID {Id}", key);
+        Log.Warning("Iniciando eliminación física del extra con ID {Id}", key);
 
         var existente = await repository.GetById(key);
 
         if (existente == null)
         {
+            Log.Warning("No se puede eliminar físicamente el extra {Id}: no existe o está inactivo", key);
+
             return Result.Failure<bool, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
         }
+        
+        //si esta activo y referencia reservas, se borra de manera logica
+        //si esta inactivo y referencia reservas conflict error y no se puede borrar
 
         if (!await repository.HardDelete(key))
         {
+            Log.Error("Error al realizar la eliminación física del extra con ID {Id}", key);
+
             return Result.Failure<bool, DomainError>(
                 ExtraError.BorradoError()
             );
@@ -206,7 +259,7 @@ public class ExtraService(
         await cache.RemoveAsync(ExtraKey + key);
         await cache.RemoveAsync(ExtraKey + existente.Nombre);
 
-        Log.Warning("Extra {Id} eliminado físicamente", key);
+        Log.Warning("Extra eliminado físicamente. ID: {Id}, Nombre: {Nombre}", key, existente.Nombre);
 
         return Result.Success<bool, DomainError>(true);
     }
@@ -214,12 +267,14 @@ public class ExtraService(
     /// <inheritdoc cref="IExtraService.Restore"/>
     public async Task<Result<ExtraDto, DomainError>> Restore(long key)
     {
-        Log.Debug("Restaurando extra con ID {Id}", key);
+        Log.Debug("Iniciando restauración del extra con ID {Id}", key);
 
         var existente = await repository.GetById(key);
 
         if (existente == null)
         {
+            Log.Warning("No se puede restaurar el extra {Id}: no se encuentra en el histórico", key);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
@@ -227,6 +282,8 @@ public class ExtraService(
 
         if (existente.IsActive)
         {
+            Log.Warning("No se puede restaurar el extra {Id}: ya se encuentra activo", key);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.ExtraYaActivo(key)
             );
@@ -236,6 +293,8 @@ public class ExtraService(
 
         if (restaurado == null)
         {
+            Log.Error("No se ha podido completar la restauración del extra con ID {Id}", key);
+
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
@@ -244,7 +303,7 @@ public class ExtraService(
         await cache.RemoveAsync(ExtraKey + key);
         await cache.RemoveAsync(ExtraKey + restaurado.Nombre);
 
-        Log.Information("Extra {Id} restaurado correctamente", key);
+        Log.Information("Extra restaurado correctamente. ID: {Id}, Nombre: {Nombre}", key, restaurado.Nombre);
 
         return Result.Success<ExtraDto, DomainError>(restaurado.ToDto());
     }

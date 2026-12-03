@@ -48,16 +48,16 @@ public static class ExtraError
     }
 
     /// <summary>
-    /// Crea un error cuando se intenta actualizar un extra
-    /// que ha sido eliminado lógicamente.
+    /// Crea un error cuando se intenta operar (actualizar/borrar) con un extra
+    /// que está marcado como inactivo.
     /// </summary>
     /// <param name="id">Identificador del extra.</param>
     /// <returns>Una instancia de ConflictError (HTTP 409).</returns>
-    public static ConflictError NoActualizable(long id)
+    public static ConflictError ExtraYaInactivo(long id)
     {
         return new ConflictError(
-            "EXTRA_NO_ACTUALIZABLE",
-            $"No se puede actualizar el extra '{id}' porque está dado de baja."
+            "EXTRA_YA_INACTIVO",
+            $"No se puede operar con el extra '{id}' porque está dado de baja."
         );
     }
 
