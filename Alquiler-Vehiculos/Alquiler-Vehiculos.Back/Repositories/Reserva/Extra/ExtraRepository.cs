@@ -8,10 +8,7 @@ namespace Alquiler_Vehiculos.Repositories.Reserva.Extra;
 /// utilizando Entity Framework Core.
 /// Incluye operaciones de borrado lógico y restauración.
 /// </summary>
-public class ExtraRepository(
-    PostgreDbContext context,
-    ILogger<ExtraRepository> logger
-) : IExtraRepository
+public class ExtraRepository(PostgreDbContext context, ILogger<ExtraRepository> logger ) : IExtraRepository
 {
     /// <inheritdoc cref="IExtraRepository.Create"/>
     public async Task<Models.Reserva.Extra> Create(Models.Reserva.Extra item)
@@ -31,7 +28,7 @@ public class ExtraRepository(
 
         return await context.Extras
             .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.Id == key && e.DeletedAt == null);
+            .FirstOrDefaultAsync(e => e.Id == key && e.IsActive);
     }
 
     /// <inheritdoc cref="IExtraRepository.SoftDelete"/>
@@ -55,7 +52,7 @@ public class ExtraRepository(
         logger.LogInformation("Actualizando Extra ID: {Id}", key);
 
         Models.Reserva.Extra? existente = await context.Extras
-            .FirstOrDefaultAsync(e => e.Id == key && !e.IsActive);
+            .FirstOrDefaultAsync(e => e.Id == key && e.IsActive);
 
         if (existente == null)
             return null;
@@ -81,7 +78,7 @@ public class ExtraRepository(
         logger.LogDebug("Obteniendo todos los Extras");
 
         return await context.Extras
-            .Where(e => !e.IsActive)
+            .Where(e => e.IsActive)
             .OrderBy(e => e.Nombre)
             .AsNoTracking()
             .ToListAsync();
@@ -98,15 +95,24 @@ public class ExtraRepository(
             .AnyAsync(e => e.Id == key);
     }
 
+    public async Task<Models.Reserva.Extra?> GetByNombre(string nombre)
+    {
+        logger.LogDebug("Obteniendo Extra por nombre: {Nombre}", nombre);
+
+        return await context.Extras
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Nombre == nombre && e.IsActive);
+    }
+
     /// <inheritdoc cref="IExtraRepository.ExistsByNombre"/>
-    public async Task<bool> ExistsByNombre(string nombre)
+    public async Task<bool> ExistsByNombre(string nombre, long? key = null)
     {
         logger.LogDebug("Verificando existencia de Extra por Nombre: {Nombre}", nombre);
 
         return await context.Extras
             .IgnoreQueryFilters()
             .AsNoTracking()
-            .AnyAsync(e => e.Nombre == nombre);
+            .AnyAsync(e => e.Nombre == nombre && (key == null || e.Id != key));
     }
 
     /// <inheritdoc cref="IExtraRepository.Restore"/>

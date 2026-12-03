@@ -10,13 +10,21 @@ public interface IExtraRepository : ICrud<Models.Reserva.Extra, long>
     /// <param name="key">El id</param>
     /// <returns>True si existe, false si no existe</returns>
     Task<bool> ExistById(long key);
+    
+    /// <summary>
+    /// Obtiene un extra en base a su nombre.
+    /// </summary>
+    /// <param name="nombre">El nombre</param>
+    /// <returns><see cref="Extra"/> si existe, null si no existe</returns>
+    Task<Models.Reserva.Extra?> GetByNombre(string nombre);
 
     /// <summary>
     /// Comprueba si un extra existe en base a su nombre
     /// </summary>
     /// <param name="nombre">El nombre</param>
+    ///<param name="key">El id del mismo Extra</param>
     /// <returns>True si existe, false si no existe</returns>
-    Task<bool> ExistsByNombre(string nombre);
+    Task<bool> ExistsByNombre(string nombre, long? key = null);
     
     /// <summary>
     /// Restaura un extra no activo

@@ -59,7 +59,6 @@
         <Folder Include="Repositories\Reserva\" />
         <Folder Include="Services\Cliente\" />
         <Folder Include="Services\Pago\" />
-        <Folder Include="Services\Reserva\" />
         <Folder Include="Services\Trabajador\" />
         <Folder Include="Services\Vehiculo\Marca\" />
         <Folder Include="Controllers\Pago\"/>
