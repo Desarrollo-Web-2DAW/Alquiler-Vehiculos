@@ -56,7 +56,6 @@
         <Folder Include="Exceptions\Vehiculo\" />
         <Folder Include="Middleware\" />
         <Folder Include="Models\Pago\" />
-        <Folder Include="Models\Reserva\" />
         <Folder Include="Repositories\Cliente\" />
         <Folder Include="Repositories\Reserva\" />
         <Folder Include="Services\Cliente\" />
