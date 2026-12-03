@@ -1,6 +1,6 @@
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
-using Alquiler_Vehiculos.Data.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using CSharpFunctionalExtensions;

@@ -13,6 +13,7 @@ public record ExtraReservaRequestDto(Guid ExtraId, int Cantidad);
 /// Petición de entrada para crear una reserva (POST /api/reservas) (RF-27, RF-28).
 /// Admite las dos vías del enunciado: elegir unidad concreta (VehiculoId o Matricula)
 /// o pedir una categoría (CategoriaSolicitada) para que el sistema asigne un vehículo libre.
+/// PolizaId es único y opcional: null contrata la básica de 0 euros; otra póliza incluye esa cobertura mínima.
 /// </summary>
 public record CreateReservaDto(
     Guid ClienteId,
@@ -129,9 +130,4 @@ public record VehiculoCatalogoDto(
     string Color,
     decimal PrecioBaseDia,
     string Estado);
-
-/// <summary>Datos mínimos de una póliza que necesita Reservas (RF-23).</summary>
-public record PolizaCatalogoDto(
-    Guid? Id,
-    string Nombre,
-    decimal IncrementoDiario);
+    

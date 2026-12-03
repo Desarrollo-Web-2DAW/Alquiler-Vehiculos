@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-﻿using Alquiler_Vehiculos.Data.Users;
-=======
-using Alquiler_Vehiculos.Entities;
+﻿using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Enums;
->>>>>>> dev
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Microsoft.EntityFrameworkCore;
 

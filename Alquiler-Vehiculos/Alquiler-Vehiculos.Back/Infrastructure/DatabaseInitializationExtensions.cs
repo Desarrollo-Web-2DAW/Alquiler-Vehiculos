@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Data.Users;
+using Alquiler_Vehiculos.Data.Context;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -9,8 +9,9 @@ namespace Alquiler_Vehiculos.Infrastructure;
 /// </summary>
 public static class DatabaseInitializationExtensions {
     /// <summary>
-    /// En desarrollo recrea la BD desde cero, aplica migraciones y siembra todos los perfiles.
-    /// En producción aplica solo las migraciones pendientes sin destruir datos.
+    /// En desarrollo borra y recrea la base de usuarios; en producción solo aplica migraciones.
+    /// Después siembra los perfiles.
+    /// Las pólizas se inicializan en el contexto del catálogo.
     /// </summary>
     public static async Task InitializeDatabaseAsync(this WebApplication app) {
         Log.Information("Inicializando base de datos...");
@@ -25,7 +26,6 @@ public static class DatabaseInitializationExtensions {
 
         await db.Database.MigrateAsync();
 
-        // En producción solo crea roles y, si se inyectan credenciales de admin, la cuenta Admin.
         await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
 
         Log.Information("Base de datos inicializada correctamente.");

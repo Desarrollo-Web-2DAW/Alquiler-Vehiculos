@@ -1,4 +1,5 @@
 using Alquiler_Vehiculos.Dto.Reservas;
+using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
@@ -19,7 +20,7 @@ public interface ICatalogoReservaProvider {
     Task ActualizarEstadoVehiculoAsync(string vehiculoId, string nuevoEstado);
 
     /// <summary>Obtiene la póliza solicitada o la póliza básica por defecto (RF-23).</summary>
-    Task<PolizaCatalogoDto?> FindPolizaAsync(Guid? polizaId);
+    Task<PolizaModel?> FindPolizaAsync(Guid? polizaId);
 
     /// <summary>Resuelve los extras seleccionados con sus tarifas diarias (RF-24).</summary>
     Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(IEnumerable<(Guid ExtraId, int Cantidad)> extras);

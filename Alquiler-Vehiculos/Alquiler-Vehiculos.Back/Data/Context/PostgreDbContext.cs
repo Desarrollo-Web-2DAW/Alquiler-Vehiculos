@@ -2,11 +2,12 @@
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Microsoft.EntityFrameworkCore;
+using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
-namespace Alquiler_Vehiculos.Data.Vehiculo;
+namespace Alquiler_Vehiculos.Data.Context;
 
 /// <summary>
-/// Contexto de PostgreSQL del catálogo: vehículos, fotografías y concesionarios.
+/// Contexto de PostgreSQL del catálogo: vehículos, fotografías, concesionarios y pólizas.
 /// Utiliza una base de datos distinta de la del contexto de usuarios.
 /// </summary>
 /// <param name="options">Opciones de conexión y proveedor de Entity Framework Core.</param>
@@ -18,6 +19,8 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
     public DbSet<Foto> Fotos => Set<Foto>();
     /// <summary>Concesionarios a los que pertenecen los vehículos.</summary>
     public DbSet<ConcesionarioModel> Concesionarios => Set<ConcesionarioModel>();
+    /// <summary>Pólizas del catálogo de seguros.</summary>
+    public DbSet<PolizaModel> Polizas => Set<PolizaModel>();
 
     /// <summary>
     /// Configura la generación de identificadores, los campos obligatorios, la precisión
@@ -26,6 +29,15 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
     /// <param name="modelBuilder">Constructor del modelo de persistencia.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder) {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PolizaModel>(entity => {
+            entity.ToTable("poliza");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Id).ValueGeneratedOnAdd();
+            entity.Property(p => p.Nombre).IsRequired().HasMaxLength(100);
+            entity.Property(p => p.Descripcion).IsRequired().HasMaxLength(500);
+            entity.Property(p => p.IncrementoDiario).HasPrecision(10, 2);
+        });
 
         modelBuilder.Entity<VehiculoModel>(entity => {
             entity.Property(v => v.Id)

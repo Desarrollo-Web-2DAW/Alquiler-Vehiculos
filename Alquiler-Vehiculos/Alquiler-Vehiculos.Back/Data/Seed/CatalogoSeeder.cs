@@ -1,6 +1,6 @@
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Data.Seed.Storage;
 using Alquiler_Vehiculos.Data.Seed.Vehiculo;
-using Alquiler_Vehiculos.Data.Vehiculo;
 using Serilog;
 
 namespace Alquiler_Vehiculos.Data.Seed;

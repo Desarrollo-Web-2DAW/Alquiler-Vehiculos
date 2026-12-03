@@ -1,7 +1,7 @@
 ﻿using Alquiler_Vehiculos.Models.Vehiculo;
 using MongoDB.Driver;
 
-namespace Alquiler_Vehiculos.Data.Vehiculo;
+namespace Alquiler_Vehiculos.Data.Context;
 
 /// <summary>
 /// Acceso a las marcas del catálogo mediante el driver nativo de MongoDB.

@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Models.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;

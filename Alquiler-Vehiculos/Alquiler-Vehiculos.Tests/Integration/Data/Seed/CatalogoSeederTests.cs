@@ -1,6 +1,6 @@
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Data.Seed.Storage;
 using Alquiler_Vehiculos.Data.Seed.Vehiculo;
-using Alquiler_Vehiculos.Data.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Tests.Integration.Repositories;
 using FluentAssertions;

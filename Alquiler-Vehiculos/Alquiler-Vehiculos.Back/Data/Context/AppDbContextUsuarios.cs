@@ -1,9 +1,6 @@
 using Alquiler_Vehiculos.Models.Oficina;
-<<<<<<< HEAD
-=======
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
->>>>>>> dev
 using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
@@ -11,11 +8,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace Alquiler_Vehiculos.Data.Users;
+namespace Alquiler_Vehiculos.Data.Context;
 
 /// <summary>
-/// Contexto de PostgreSQL para Identity, clientes y trabajadores.
-/// El catálogo de vehículos utiliza otro contexto y otra base de datos.
+/// Contexto de PostgreSQL para Identity, usuarios, oficina, reservas y pagos.
+/// El catálogo de vehículos y pólizas utiliza otro contexto y otra base de datos.
 /// </summary>
 /// <param name="options">Opciones de conexión y proveedor de Entity Framework Core.</param>
 public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options)
