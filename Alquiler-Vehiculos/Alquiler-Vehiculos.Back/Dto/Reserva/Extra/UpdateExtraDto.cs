@@ -1,4 +1,4 @@
-namespace Alquiler_Vehiculos.Dto.Reserva;
+namespace Alquiler_Vehiculos.Dto.Reserva.Extra;
 
 /// <summary>
 /// DTO utilizado para crear un nuevo extra o servicio adicional.
@@ -9,7 +9,7 @@ namespace Alquiler_Vehiculos.Dto.Reserva;
 /// <param name="Descripción">
 /// Descripción detallada del extra y sus características.
 /// </param>
-public record CreateExtraDto(
+public record UpdateExtraDto(
     string Nombre,
     string Descripción
 );

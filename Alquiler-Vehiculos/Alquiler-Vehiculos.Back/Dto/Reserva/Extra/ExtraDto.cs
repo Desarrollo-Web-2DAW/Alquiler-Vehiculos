@@ -1,4 +1,4 @@
-namespace Alquiler_Vehiculos.Dto.Reserva;
+namespace Alquiler_Vehiculos.Dto.Reserva.Extra;
 
 /// <summary>
 /// DTO que representa un extra o servicio adicional
