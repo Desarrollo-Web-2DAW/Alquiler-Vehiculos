@@ -20,7 +20,7 @@ public class ExtraService(
     private const string ExtraKey = "extra:";
 
     /// <inheritdoc cref="IExtraService.GetAll"/>
-    public async Task<Result<IEnumerable<ExtraDto>, DomainError>> GetAll()
+    public async Task<IEnumerable<ExtraDto>> GetAll()
     {
         Log.Debug("Consultando todos los extras activos");
 
@@ -28,9 +28,7 @@ public class ExtraService(
 
         Log.Information("Se han obtenido {Count} extras activos", lista.Count());
 
-        return Result.Success<IEnumerable<ExtraDto>, DomainError>(
-            lista.Select(e => e.ToDto())
-        );
+        return lista.Select(e => e.ToDto());
     }
 
     /// <inheritdoc cref="IExtraService.GetByNombre"/>
@@ -109,6 +107,36 @@ public class ExtraService(
         Log.Information("Extra creado correctamente. ID: {Id}, Nombre: {Nombre}", creado.Id, creado.Nombre);
 
         return Result.Success<ExtraDto, DomainError>(creado.ToDto());
+    }
+
+    /// <inheritdoc cref="IExtraService.GetById"/>
+    public async Task<Result<ExtraDto, DomainError>> GetById(long key)
+    {
+        Log.Debug("Consultando extra por Id: {Id}", key);
+
+        var existente = await repository.GetById(key);
+
+        if (existente == null)
+        {
+            Log.Warning("No se ha encontrado ningún extra con Id: {Id}", key);
+
+            return Result.Failure<ExtraDto, DomainError>(
+                ExtraError.NotFoundExtra(key)
+            );
+        }
+        
+        if (!existente.IsActive)
+        {
+            Log.Warning("El extra con el Id: {Id} está inactivo", key);
+
+            return Result.Failure<ExtraDto, DomainError>(
+                ExtraError.ExtraYaInactivo(existente.Id)
+            );
+        }
+
+        Log.Information("Extra encontrado con nombre {Nombre} e ID {Id}", existente.Nombre, key);
+
+        return Result.Success<ExtraDto, DomainError>(existente.ToDto());
     }
 
     /// <inheritdoc cref="IExtraService.Update"/>
