@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Entities;
+﻿using Alquiler_Vehiculos.Data.Users;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 

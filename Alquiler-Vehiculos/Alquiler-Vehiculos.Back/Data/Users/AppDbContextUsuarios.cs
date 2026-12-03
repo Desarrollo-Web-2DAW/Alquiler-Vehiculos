@@ -1,12 +1,12 @@
 using Alquiler_Vehiculos.Models.Oficina;
+using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
-using Alquiler_Vehiculos.Models.Usuarios;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace Alquiler_Vehiculos.Entities;
+namespace Alquiler_Vehiculos.Data.Users;
 
 /// <summary>
 /// Contexto de PostgreSQL para Identity, clientes y trabajadores.
