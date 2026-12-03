@@ -42,4 +42,11 @@ public interface IExtraRepository : ICrud<Models.Reservas.Extra, Guid>
     /// Obtiene todos los extra incluidos los no activos.
     /// </summary>
     Task<IEnumerable<Models.Reservas.Extra>> GetHistorico();
+    
+    /// <summary>
+    /// Comprueba si un extra está siendo referenciado por alguna línea de reserva existente.
+    /// </summary>
+    /// <param name="key">Identificador único del extra.</param>
+    /// <returns>True si tiene reservas asociadas, false en caso contrario.</returns>
+    Task<bool> ExtraTieneReservasReferenciadas(Guid key);
 }

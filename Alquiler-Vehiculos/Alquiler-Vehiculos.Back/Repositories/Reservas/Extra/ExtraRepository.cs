@@ -1,4 +1,5 @@
 using Alquiler_Vehiculos.Data.Users;
+using Alquiler_Vehiculos.Enums.Reservas;
 using Microsoft.EntityFrameworkCore;
 
 namespace Alquiler_Vehiculos.Repositories.Reservas.Extra;
@@ -161,4 +162,12 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
             .AsNoTracking()
             .ToListAsync();
     }
+    
+    /// <inheritdoc cref="IExtraRepository.ExtraTieneReservasReferenciadas"/>
+    public async Task<bool> ExtraTieneReservasReferenciadas(Guid key) {
+        logger.LogDebug("Buscando si existe el extra con el Id: {Id} en la tabla LineaDeReserva", key);
+        return await context.LineasReserva.AnyAsync(l => l.ExtraId == key);
+    }
+    
+    
 }
