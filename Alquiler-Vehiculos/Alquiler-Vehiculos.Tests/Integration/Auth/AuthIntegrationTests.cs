@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Dto.Usuarios;
-using Alquiler_Vehiculos.Entities;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Dto.Reserva.Extra;
+using Alquiler_Vehiculos.Dto.Reservas.Extra;
 using FluentValidation;
 
 namespace Alquiler_Vehiculos.Validators.Reservas.Extra;

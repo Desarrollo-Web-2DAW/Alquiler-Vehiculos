@@ -1,5 +1,5 @@
-using Alquiler_Vehiculos.Dto.Reserva.Extra;
-using Alquiler_Vehiculos.Models.Reserva;
+using Alquiler_Vehiculos.Dto.Reservas.Extra;
+using Alquiler_Vehiculos.Models.Reservas;
 
 namespace Alquiler_Vehiculos.Mappers.Extra;
 
@@ -19,9 +19,9 @@ public static class ExtraMapper
     /// Identificador opcional del extra. Por defecto es 0.
     /// </param>
     /// <returns>Una instancia de <see cref="Extra"/>.</returns>
-    public static Models.Reserva.Extra ToModel(this CreateExtraDto dto, long id = 0)
+    public static Models.Reservas.Extra ToModel(this CreateExtraDto dto, long id = 0)
     {
-        return new Models.Reserva.Extra(
+        return new Models.Reservas.Extra(
             Id: id,
             Nombre: dto.Nombre,
             Descripción: dto.Descripción,
@@ -38,7 +38,7 @@ public static class ExtraMapper
     /// </summary>
     /// <param name="extra">Modelo del extra.</param>
     /// <returns>Un <see cref="ExtraDto"/> con todos sus datos y metadatos.</returns>
-    public static ExtraDto ToDto(this Models.Reserva.Extra extra)
+    public static ExtraDto ToDto(this Models.Reservas.Extra extra)
     {
         return new ExtraDto(
             Id: extra.Id,

@@ -1,8 +1,9 @@
-﻿using Alquiler_Vehiculos.Dto.Clientes;
+using Alquiler_Vehiculos.Dto.Clientes;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Usuarios;
 using Alquiler_Vehiculos.Mappers;
 using Alquiler_Vehiculos.Repositories.Clientes;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using FluentValidation.Results;
@@ -10,18 +11,14 @@ using FluentValidation.Results;
 namespace Alquiler_Vehiculos.Services.Usuarios.Clientes;
 
 /// <summary>
-/// Reglas de negocio de los clientes (RF-13, RF-14, RF-15).
+/// Reglas de negocio de los clientes (RF-13, RF-14, RF-15, CU-19).
 /// No conoce los roles: quién puede llamar a cada operación lo decide el controlador.
 /// </summary>
-/// <remarks>
-/// Pendiente (RF-13): la baja debe rechazarse con 409 si el cliente tiene reservas vivas
-/// (<see cref="ClienteError.ConReservasVivas"/>). Depende del módulo de reservas, que todavía
-/// no existe, y se añadirá cuando esté.
-/// </remarks>
 public class ClienteService(
     IClienteRepository repositorio,
     IValidator<ClienteCreateDto> validadorAlta,
-    IValidator<ClienteUpdateDto> validadorModificacion) : IClienteService {
+    IValidator<ClienteUpdateDto> validadorModificacion,
+    IReservaRepository? reservaRepository = null) : IClienteService {
     /// <inheritdoc />
     public async Task<(IEnumerable<ClienteResponseDto> Items, int TotalPages, int TotalItems)> GetPagedAsync(
         ClienteFiltroDto filtro, CancellationToken ct = default) {
@@ -124,6 +121,11 @@ public class ClienteService(
 
     /// <inheritdoc />
     public async Task<UnitResult<DomainError>> DeleteAsync(Guid id, CancellationToken ct = default) {
+        // CU-19 / RF-13: no se puede dar de baja un cliente mientras tenga reservas vivas
+        if (reservaRepository is not null && await reservaRepository.ClienteTieneReservasVivasAsync(id)) {
+            return UnitResult.Failure<DomainError>(ClienteError.ConReservasVivas(id));
+        }
+
         var borrado = await repositorio.DeleteAsync(id, ct);
         if (!borrado) {
             return UnitResult.Failure<DomainError>(ClienteError.NotFound(id));
