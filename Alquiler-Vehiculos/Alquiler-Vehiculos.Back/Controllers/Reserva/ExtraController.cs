@@ -17,7 +17,7 @@ namespace Alquiler_Vehiculos.Controllers.Reserva;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public class ExtrasController(IExtraService service) : ControllerBase
+public class ExtraController(IExtraService service) : ControllerBase
 {
     /// <summary>
     /// Obtiene todos los extras activos disponibles para los usuarios.
