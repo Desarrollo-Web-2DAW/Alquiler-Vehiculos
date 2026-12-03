@@ -1,7 +1,7 @@
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Reservas.Extra;
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Errors.Reserva;
+using Alquiler_Vehiculos.Errors.Reservas;
 using Alquiler_Vehiculos.Mappers.Reservas.Extra;
 using Alquiler_Vehiculos.Repositories.Reservas.Extra;
 using Alquiler_Vehiculos.Validators.Reservas.Extra;
@@ -172,7 +172,7 @@ public class ExtraService(
             Log.Warning("No se puede actualizar el extra {Id}: está inactivo", key);
 
             return Result.Failure<ExtraDto, DomainError>(
-                ExtraError.NotFoundExtra(key)
+                ExtraError.ExtraYaInactivo(key)
             );
         }
 
@@ -255,7 +255,7 @@ public class ExtraService(
         return Result.Success<bool, DomainError>(true);
     }
 
-    /// <inheritdoc cref="IExtraService.HardDelete"/>
+   /// <inheritdoc cref="IExtraService.HardDelete"/>
     public async Task<Result<bool, DomainError>> HardDelete(Guid key)
     {
         Log.Warning("Iniciando eliminación física del extra con ID {Id}", key);
@@ -264,29 +264,43 @@ public class ExtraService(
 
         if (existente == null)
         {
-            Log.Warning("No se puede eliminar físicamente el extra {Id}: no existe o está inactivo", key);
+            Log.Warning("No se puede eliminar físicamente el extra {Id}: no existe", key);
 
             return Result.Failure<bool, DomainError>(
                 ExtraError.NotFoundExtra(key)
             );
         }
-        
-        //si esta activo y referencia reservas, se borra de manera logica
-        //si esta inactivo y referencia reservas conflict error y no se puede borrar
+
+        if ( await repository.ExtraTieneReservasReferenciadas(key))
+        {
+            if (existente.IsActive)
+            {
+                Log.Information("El extra con ID {Id} está activo pero tiene reservas asociadas. Realizando baja lógica en su lugar.", key);
+                return await SoftDelete(key);
+            }
+
+            Log.Warning("No se puede eliminar físicamente el extra con ID {Id}: está inactivo y contiene reservas referenciadas.", key);
+            
+            return Result.Failure<bool, DomainError>(
+                ExtraError.ExtraTieneReservasReferenciadas(key));
+        }
+
+        Log.Information("El extra con ID {Id} no tiene reservas asociadas. Procediendo a eliminación física.", key);
 
         if (!await repository.HardDelete(key))
         {
-            Log.Error("Error al realizar la eliminación física del extra con ID {Id}", key);
+            Log.Error("Error crítico en el repositorio al realizar la eliminación física del extra con ID {Id}", key);
 
             return Result.Failure<bool, DomainError>(
                 ExtraError.BorradoError()
             );
         }
 
+        // Limpieza de caché
         await cache.RemoveAsync(ExtraKey + key);
         await cache.RemoveAsync(ExtraKey + existente.Nombre);
 
-        Log.Warning("Extra eliminado físicamente. ID: {Id}, Nombre: {Nombre}", key, existente.Nombre);
+        Log.Warning("Extra eliminado físicamente con éxito. ID: {Id}, Nombre: {Nombre}", key, existente.Nombre);
 
         return Result.Success<bool, DomainError>(true);
     }

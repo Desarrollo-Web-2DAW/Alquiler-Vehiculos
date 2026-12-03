@@ -1,6 +1,6 @@
 using Alquiler_Vehiculos.Errors.Common;
 
-namespace Alquiler_Vehiculos.Errors.Reserva;
+namespace Alquiler_Vehiculos.Errors.Reservas;
 
 /// <summary>
 /// Contiene los errores de dominio relacionados con la entidad Extra.
@@ -58,6 +58,20 @@ public static class ExtraError
         return new ConflictError(
             "EXTRA_YA_INACTIVO",
             $"No se puede operar con el extra '{id}' porque está dado de baja."
+        );
+    }
+    
+    /// <summary>
+    /// Crea un error cuando se intenta realizar una eliminación física u operación
+    /// restrictiva sobre un extra que está siendo referenciado por una o más reservas.
+    /// </summary>
+    /// <param name="id">Identificador del extra.</param>
+    /// <returns>Una instancia de ConflictError (HTTP 409).</returns>
+    public static ConflictError ExtraTieneReservasReferenciadas(Guid id)
+    {
+        return new ConflictError(
+            "EXTRA_TIENE_RESERVAS_REFERENCIADAS",
+            $"No se puede realizar la operación porque el extra '{id}' está siendo referenciado por una o más reservas."
         );
     }
 
