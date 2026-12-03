@@ -1,6 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Dto.Usuarios;
-using Alquiler_Vehiculos.Entities;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Repositories.Clientes;

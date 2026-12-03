@@ -1,4 +1,4 @@
-using Alquiler_Vehiculos.Entities;
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;

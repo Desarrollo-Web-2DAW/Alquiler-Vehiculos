@@ -1,5 +1,5 @@
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Dto.Usuarios;
-using Alquiler_Vehiculos.Entities;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Usuarios;
