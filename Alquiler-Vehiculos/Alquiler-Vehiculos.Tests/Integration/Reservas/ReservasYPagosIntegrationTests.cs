@@ -3,20 +3,25 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Alquiler_Vehiculos.Data.Users;
 using Alquiler_Vehiculos.Data.Vehiculo;
 using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Dto.Usuarios;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Models.Email;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Services.Email;
+using Alquiler_Vehiculos.Services.Reservas;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 
 namespace Alquiler_Vehiculos.Tests.Integration.Reservas;
@@ -256,6 +261,70 @@ public class ReservasYPagosIntegrationTests {
         (await EnviarAsync(HttpMethod.Post, $"/api/reservas/{Guid.NewGuid()}/recoger", clienteAuth.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await EnviarAsync(HttpMethod.Post, $"/api/reservas/{Guid.NewGuid()}/devolver", clienteAuth.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await EnviarAsync(HttpMethod.Post, $"/api/reservas/{Guid.NewGuid()}/no-presentado", clienteAuth.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+        [Test]
+    public async Task CaducidadReservaSinPago_CU06_RF40_CaducaLiberaVehiculoYEncolaCorreo() {
+        // Arrange
+        var (inicio, fin) = RangoLaborableFuturo(offsetSemanas: 9);
+        var vehiculo = await ObtenerVehiculoDisponibleAsync(0);
+        var clienteAuth = await LoginAsync("cliente@test.local", "Cliente12345!");
+
+        var resCrear = await EnviarAsync(HttpMethod.Post, "/api/reservas", clienteAuth.Token,
+            new CreateReservaDto(Guid.Empty, vehiculo.Id, null, null, inicio, fin));
+        resCrear.StatusCode.Should().Be(HttpStatusCode.Created);
+        var reserva = (await resCrear.Content.ReadFromJsonAsync<ReservaResponseDto>(JsonOptions))!;
+
+        using (var scope = _factory!.Services.CreateScope()) {
+            var catalogoDb = scope.ServiceProvider.GetRequiredService<PostgreDbContext>();
+            var vehiculoTrasAlta = await catalogoDb.Vehiculos
+                .AsNoTracking()
+                .SingleAsync(v => v.Id == vehiculo.Id);
+            vehiculoTrasAlta.Estado.Should().Be(EstadoVehiculo.Reservado);
+
+            // RF-40: simulamos que han pasado más de 30 minutos sin esperar al reloj real
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+            var hace35Min = DateTime.UtcNow.AddMinutes(-35);
+            await db.Reservas
+                .Where(r => r.Id == reserva.Id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.CreatedAt, hace35Min.AddMinutes(-5))
+                    .SetProperty(r => r.ExpiraEn, hace35Min));
+        }
+
+        // Act: lanzamos el worker manualmente sin esperar al intervalo periódico (RF-40)
+        var worker = _factory.Services.GetServices<IHostedService>()
+            .OfType<ReservaCaducidadWorker>()
+            .Single();
+        var procesadas = await worker.EjecutarPasadaAsync();
+
+        // Assert
+        procesadas.Should().Be(1);
+
+        using (var scope = _factory.Services.CreateScope()) {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContextUsuarios>();
+            var reservaBd = await db.Reservas
+                .AsNoTracking()
+                .Include(r => r.HistorialEstados)
+                .SingleAsync(r => r.Id == reserva.Id);
+            reservaBd.Estado.Should().Be(EstadoReserva.Caducada);
+            reservaBd.HistorialEstados.Should().ContainSingle(h =>
+                h.EstadoAnterior == EstadoReserva.Pendiente &&
+                h.EstadoNuevo == EstadoReserva.Caducada);
+
+            var catalogoDb = scope.ServiceProvider.GetRequiredService<PostgreDbContext>();
+            var vehiculoBd = await catalogoDb.Vehiculos
+                .AsNoTracking()
+                .SingleAsync(v => v.Id == vehiculo.Id);
+            vehiculoBd.Estado.Should().Be(EstadoVehiculo.Disponible);
+        }
+
+        var outbox = _factory.Services.GetRequiredService<IEmailOutboxStore>();
+        var claveCorreo = $"{TipoNotificacion.ReservaCaducada}:{reserva.Codigo}";
+        var enPendientes = (await outbox.ObtenerPendientesAsync(50))
+            .Any(m => m.Tipo == TipoNotificacion.ReservaCaducada && m.ClaveIdempotencia == claveCorreo);
+        var enEnviados = MemoryEmailService.Enviados
+            .Any(m => m.Tipo == TipoNotificacion.ReservaCaducada && m.ClaveIdempotencia == claveCorreo);
+        (enPendientes || enEnviados).Should().BeTrue();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
