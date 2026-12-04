@@ -1,5 +1,6 @@
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Data.Seed;
-using Alquiler_Vehiculos.Data.Vehiculo;
+using Alquiler_Vehiculos.Data.Seed.Poliza;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -25,6 +26,9 @@ public static class CatalogoInitializationExtensions {
 
         // Aplica solo las migraciones pendientes, sin borrar los datos existentes.
         await context.Database.MigrateAsync();
+
+        if (isDevelopment) await PolizaSeeder.SeedAsync(context);
+        await PolizaSeeder.EnsureBasicaAsync(context);
 
         if (!isDevelopment) {
             Log.Information("Catálogo: sin semillas fuera de Development.");

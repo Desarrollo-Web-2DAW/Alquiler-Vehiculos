@@ -187,8 +187,12 @@ public class ReservaService(
         // 3. Póliza (básica 0 € por defecto) y extras (RF-23, RF-24)
         var poliza = await catalogoProvider.FindPolizaAsync(dto.PolizaId);
         if (poliza is null) {
-            return Result.Failure<ReservaResponseDto, DomainError>(
-                new NotFoundError("POLIZA_NO_ENCONTRADA", "La póliza indicada no existe o no está activa"));
+            return Result.Failure<ReservaResponseDto, DomainError>(ValidationError.WithFieldErrors(
+                new Dictionary<string, string[]> {
+                    [nameof(dto.PolizaId)] = [dto.PolizaId.HasValue
+                        ? "La póliza seleccionada no existe o no está disponible."
+                        : "No hay una póliza básica activa con incremento diario cero."]
+                }));
         }
 
         var extras = dto.Extras is { Count: > 0 }
