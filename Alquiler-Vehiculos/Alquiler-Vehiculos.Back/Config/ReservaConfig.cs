@@ -27,6 +27,8 @@ public static class ReservasConfig {
         services.AddScoped<ICatalogoReservaProvider, CatalogoReservaProvider>();
         services.AddScoped<IReservaService, ReservaService>();
         services.AddScoped<IPagoService, PagoService>();
+        services.AddScoped<IReservaCaducidadService, ReservaCaducidadService>();
+        services.AddHostedService<ReservaCaducidadWorker>();
         return services;
     }
 }
