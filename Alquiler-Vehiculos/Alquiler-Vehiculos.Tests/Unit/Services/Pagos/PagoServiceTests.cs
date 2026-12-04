@@ -8,6 +8,7 @@ using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
@@ -17,6 +18,7 @@ using Alquiler_Vehiculos.Services.Reservas;
 using Alquiler_Vehiculos.Validators.Pagos;
 using CSharpFunctionalExtensions;
 using FluentAssertions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -24,7 +26,7 @@ using Moq;
 namespace Alquiler_Vehiculos.Tests.Unit.Services.Pagos;
 
 /// <summary>
-/// Pruebas unitarias de <see cref="PagoService"/> (RF-21, RF-22, CU-10, CU-11, CU-20).
+/// Pruebas unitarias de <see cref="PagoService"/> (RF-21, RF-22, RF-37, CU-10, CU-11, CU-20).
 /// </summary>
 [TestFixture]
 [Category("Unit")]
@@ -39,6 +41,9 @@ public class PagoServiceTests {
     private Mock<ICatalogoReservaProvider> _catalogo = null!;
     private Mock<IEmailNotifier> _email = null!;
     private Mock<IDbContextTransaction> _tx = null!;
+    private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
+    private Mock<IHubClients> _hubClients = null!;
+    private Mock<IClientProxy> _clientProxy = null!;
     private ITarjetaService _tarjetaService = null!;
     private PagoService _service = null!;
 
@@ -51,6 +56,12 @@ public class PagoServiceTests {
         _catalogo = new Mock<ICatalogoReservaProvider>();
         _email = new Mock<IEmailNotifier>();
         _tx = new Mock<IDbContextTransaction>();
+        _hubContext = new Mock<IHubContext<NotificacionesHub>>();
+        _hubClients = new Mock<IHubClients>();
+        _clientProxy = new Mock<IClientProxy>();
+
+        _hubContext.Setup(h => h.Clients).Returns(_hubClients.Object);
+        _hubClients.Setup(c => c.Group(NotificacionesHub.GrupoTrabajadoresOficina)).Returns(_clientProxy.Object);
 
         var reloj = new RelojFijoPago(new DateTimeOffset(Ahora));
         _tarjetaService = new TarjetaCryptoService("clave-cifrado-tarjetas-solo-tests-minimo-32-bytes!");
@@ -76,7 +87,8 @@ public class PagoServiceTests {
             _email.Object,
             new LuhnValidator(reloj),
             NullLogger<PagoService>.Instance,
-            reloj);
+            reloj,
+            _hubContext.Object);
     }
 
     [Test]
@@ -153,6 +165,10 @@ public class PagoServiceTests {
 
         _tx.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
         _email.Verify(e => e.NotificarPagoAprobadoAsync(It.IsAny<PagoAprobadoEmail>(), It.IsAny<CancellationToken>()), Times.Once);
+        _clientProxy.Verify(p => p.SendCoreAsync(
+            NotificacionEventos.EstadoReservaCambiado,
+            It.IsAny<object?[]>(),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]

@@ -11,6 +11,7 @@ using Alquiler_Vehiculos.Mappers.Reservas;
 using Alquiler_Vehiculos.Models.Email;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
@@ -19,13 +20,14 @@ using Alquiler_Vehiculos.Services.Oficina;
 using Alquiler_Vehiculos.Services.Pagos;
 using Alquiler_Vehiculos.Validators.Reservas;
 using CSharpFunctionalExtensions;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Servicio principal de reservas (RF-25 a RF-33, RNF-01, RNF-02).
+/// Servicio principal de reservas (RF-25 a RF-33, RF-37, RNF-01, RNF-02).
 /// Implementa el enfoque mixto de concurrencia (apuntes 15.3.3): lectura sin bloqueo,
-/// reintento por categoría, caché Redis con invalidación por etiquetas y garantía en PostgreSQL (23P01 / 40P01 / xmin).
+/// reintento por categoría, caché Redis con invalidación por etiquetas, SignalR en tiempo real y garantía en PostgreSQL (23P01 / 40P01 / xmin).
 /// </summary>
 public class ReservaService(
     IReservaRepository reservaRepository,
@@ -37,7 +39,8 @@ public class ReservaService(
     IEmailNotifier emailNotifier,
     ILogger<ReservaService> logger,
     ICacheService? cacheService = null,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    IHubContext<NotificacionesHub>? hubContext = null
 ) : IReservaService {
     private const string TagDisponibilidad = "disponibilidad";
     private readonly TimeProvider _reloj = timeProvider ?? TimeProvider.System;
@@ -270,6 +273,16 @@ public class ReservaService(
                 await InvalidarCacheDisponibilidadAsync();
                 reserva.Cliente = cliente;
                 await NotificarAltaAsync(reserva, vehiculo, dto.CategoriaSolicitada ?? vehiculo.Categoria);
+                await EnviarNotificacionSignalRAsync(NotificacionEventos.ReservaCreada, new {
+                    reservaId = reserva.Id,
+                    codigo = reserva.Codigo,
+                    vehiculoId = reserva.VehiculoId,
+                    matricula = vehiculo.Matricula,
+                    estado = reserva.Estado.ToString(),
+                    fechaRecogida = reserva.FechaRecogida,
+                    fechaDevolucion = reserva.FechaDevolucion,
+                    fecha = _reloj.GetUtcNow().UtcDateTime
+                });
 
                 logger.LogInformation("Reserva {Codigo} creada para vehículo {VehiculoId}", reserva.Codigo, reserva.VehiculoId);
                 return Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
@@ -554,6 +567,16 @@ public class ReservaService(
         }
 
         await InvalidarCacheDisponibilidadAsync();
+        await EnviarNotificacionSignalRAsync(NotificacionEventos.EstadoReservaCambiado, new {
+            reservaId = reserva.Id,
+            codigo = reserva.Codigo,
+            vehiculoId = reserva.VehiculoId,
+            estadoAnterior = estadoAnterior.ToString(),
+            estadoNuevo = destino.ToString(),
+            motivo,
+            fecha = _reloj.GetUtcNow().UtcDateTime
+        });
+
         return (Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto()), vehiculo);
     }
 
@@ -689,6 +712,22 @@ public class ReservaService(
 
         if (nuevoEstadoVehiculo is not null) {
             await catalogoProvider.ActualizarEstadoVehiculoAsync(vehiculoId, nuevoEstadoVehiculo);
+            if (nuevoEstadoVehiculo == "Disponible") {
+                await EnviarNotificacionSignalRAsync(NotificacionEventos.VehiculoDisponible, new {
+                    vehiculoId,
+                    reservaId,
+                    fecha = _reloj.GetUtcNow().UtcDateTime
+                });
+            }
+        }
+    }
+
+    private async Task EnviarNotificacionSignalRAsync<T>(string nombreEvento, T datos) {
+        if (hubContext is null) return;
+        try {
+            await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, CancellationToken.None);
+        } catch (Exception ex) {
+            logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
         }
     }
 

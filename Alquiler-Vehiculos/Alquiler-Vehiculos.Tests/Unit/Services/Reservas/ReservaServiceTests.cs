@@ -9,6 +9,7 @@ using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
@@ -18,6 +19,7 @@ using Alquiler_Vehiculos.Services.Pagos;
 using Alquiler_Vehiculos.Services.Reservas;
 using CSharpFunctionalExtensions;
 using FluentAssertions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
@@ -26,7 +28,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Services.Reservas;
 
 /// <summary>
 /// Pruebas unitarias de <see cref="ReservaService"/> doblando repositorios, catálogo,
-/// oficina, caché Redis, pasarela y correos con Moq (RF-25 a RF-34, CU-03 a CU-26).
+/// oficina, caché Redis, pasarela, SignalR y correos con Moq (RF-25 a RF-37, CU-03 a CU-26).
 /// </summary>
 [TestFixture]
 [Category("Unit")]
@@ -43,6 +45,9 @@ public class ReservaServiceTests {
     private Mock<IPasarelaPagoService> _pasarelaService = null!;
     private Mock<IEmailNotifier> _emailNotifier = null!;
     private Mock<ICacheService> _cacheService = null!;
+    private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
+    private Mock<IHubClients> _hubClients = null!;
+    private Mock<IClientProxy> _clientProxy = null!;
     private ReservaService _service = null!;
 
     [SetUp]
@@ -55,6 +60,12 @@ public class ReservaServiceTests {
         _pasarelaService = new Mock<IPasarelaPagoService>();
         _emailNotifier = new Mock<IEmailNotifier>();
         _cacheService = new Mock<ICacheService>();
+        _hubContext = new Mock<IHubContext<NotificacionesHub>>();
+        _hubClients = new Mock<IHubClients>();
+        _clientProxy = new Mock<IClientProxy>();
+
+        _hubContext.Setup(h => h.Clients).Returns(_hubClients.Object);
+        _hubClients.Setup(c => c.Group(NotificacionesHub.GrupoTrabajadoresOficina)).Returns(_clientProxy.Object);
 
         _oficinaService
             .Setup(o => o.EstaAbiertaAsync(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
@@ -78,7 +89,8 @@ public class ReservaServiceTests {
             _emailNotifier.Object,
             NullLogger<ReservaService>.Instance,
             _cacheService.Object,
-            new RelojFijoReserva(new DateTimeOffset(Ahora)));
+            new RelojFijoReserva(new DateTimeOffset(Ahora)),
+            _hubContext.Object);
     }
 
     [Test]
@@ -332,6 +344,48 @@ public class ReservaServiceTests {
         reserva.Estado.Should().Be(EstadoReserva.Confirmada);
         pago.Estado.Should().Be(EstadoPago.Aprobado);
         _reservaRepo.Verify(r => r.UpdateAsync(It.IsAny<Reserva>()), Times.Never);
+    }
+
+    [Test]
+    public async Task SignalR_CreateYDevolver_EmitenEventosYNoFallanSiHubLanzaExcepcion() {
+        var cliente = CrearCliente(new DateOnly(1995, 5, 10));
+        var vehiculo = new VehiculoCatalogoDto("veh-1", "1234BCD", "Toyota Corolla", "Sedan", "Blanco", 50m, "Disponible");
+        _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
+        _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync("veh-1")).ReturnsAsync(vehiculo);
+        _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(Inicio, Fin, null)).ReturnsAsync([]);
+        _reservaRepo.Setup(r => r.SaveAsync(It.IsAny<Reserva>())).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _reservaRepo.Setup(r => r.VehiculoTieneReservasVivasAsync("veh-1", It.IsAny<Guid?>())).ReturnsAsync(false);
+
+        // 1. Alta emite ReservaCreada
+        var resCrear = await _service.CreateAsync(new CreateReservaDto(cliente.Id, "veh-1", null, null, Inicio, Fin));
+        resCrear.IsSuccess.Should().BeTrue();
+        _clientProxy.Verify(p => p.SendCoreAsync(
+            NotificacionEventos.ReservaCreada,
+            It.IsAny<object?[]>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+
+        // 2. Devolución emite EstadoReservaCambiado y VehiculoDisponible
+        var reserva = CrearReservaConExtra(EstadoReserva.EnCurso, Guid.NewGuid(), Guid.NewGuid());
+        _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
+        _reservaRepo.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        var resDevolver = await _service.DevolverAsync(reserva.Id, new DevolverReservaDto(Fin));
+        resDevolver.IsSuccess.Should().BeTrue();
+
+        _clientProxy.Verify(p => p.SendCoreAsync(
+            NotificacionEventos.EstadoReservaCambiado,
+            It.IsAny<object?[]>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _clientProxy.Verify(p => p.SendCoreAsync(
+            NotificacionEventos.VehiculoDisponible,
+            It.IsAny<object?[]>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+
+        // 3. Si SignalR falla, el alta sigue devolviendo Success (tolerancia a fallos)
+        _clientProxy
+            .Setup(p => p.SendCoreAsync(It.IsAny<string>(), It.IsAny<object?[]>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("SignalR desconectado"));
+        var resTolerante = await _service.CreateAsync(new CreateReservaDto(cliente.Id, "veh-1", null, null, Inicio, Fin));
+        resTolerante.IsSuccess.Should().BeTrue();
     }
 
     [Test]

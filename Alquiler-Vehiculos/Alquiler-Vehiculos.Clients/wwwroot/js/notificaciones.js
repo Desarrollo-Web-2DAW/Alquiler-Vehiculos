@@ -113,18 +113,40 @@ connection.on("VehiculoSalidaTaller", (data) => {
 });
 
 // Eventos de reservas y disponibilidad.
-// Los datos se muestran de forma genérica hasta que existan
-// los contratos definitivos de sus emisores.
 
 connection.on("ReservaCreada", (data) => {
+    if (data && data.codigo) {
+        addNotification(
+            "Nueva reserva",
+            `Reserva ${data.codigo} creada para el vehículo ${data.matricula ?? data.vehiculoId} (${data.estado ?? "Pendiente"}).`,
+            data.fecha
+        );
+        return;
+    }
     addGenericNotification("Nueva reserva", data);
 });
 
 connection.on("EstadoReservaCambiado", (data) => {
+    if (data && data.codigo) {
+        addNotification(
+            "Estado de reserva actualizado",
+            `Reserva ${data.codigo}: ${data.estadoAnterior} → ${data.estadoNuevo}${data.motivo ? ` (${data.motivo})` : ""}.`,
+            data.fecha
+        );
+        return;
+    }
     addGenericNotification("Estado de reserva actualizado", data);
 });
 
 connection.on("VehiculoDisponible", (data) => {
+    if (data && data.vehiculoId) {
+        addNotification(
+            "Vehículo disponible",
+            `El vehículo ${data.vehiculoId} vuelve a estar disponible para alquilar.`,
+            data.fecha
+        );
+        return;
+    }
     addGenericNotification("Vehículo disponible", data);
 });
 

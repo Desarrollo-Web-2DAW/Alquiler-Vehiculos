@@ -7,6 +7,7 @@ using Alquiler_Vehiculos.Errors.Reservas;
 using Alquiler_Vehiculos.Mappers.Pagos;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
@@ -15,11 +16,12 @@ using Alquiler_Vehiculos.Services.Reservas;
 using Alquiler_Vehiculos.Validators.Pagos;
 using CSharpFunctionalExtensions;
 using FluentValidation;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Pagos;
 
 /// <summary>
-/// Servicio de cobros de reservas (RF-21, RF-22, CU-10, CU-11, CU-20).
+/// Servicio de cobros de reservas (RF-21, RF-22, RF-37, CU-10, CU-11, CU-20).
 /// Valida tarjeta de crédito y Luhn mediante DI, cifra con AES-GCM sin guardar el CVC,
 /// y garantiza como máximo un pago Aprobado por reserva con transacción y UX_pagos_reserva_aprobado (23505).
 /// </summary>
@@ -33,7 +35,8 @@ public class PagoService(
     IEmailNotifier emailNotifier,
     IValidator<DatosTarjetaDto> tarjetaValidator,
     ILogger<PagoService> logger,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    IHubContext<NotificacionesHub>? hubContext = null
 ) : IPagoService {
     private readonly TimeProvider _reloj = timeProvider ?? TimeProvider.System;
 
@@ -151,8 +154,27 @@ public class PagoService(
         }
 
         await NotificarPagoAprobadoAsync(reserva, pago);
+        await EnviarNotificacionSignalRAsync(NotificacionEventos.EstadoReservaCambiado, new {
+            reservaId = reserva.Id,
+            codigo = reserva.Codigo,
+            vehiculoId = reserva.VehiculoId,
+            estadoAnterior = EstadoReserva.Pendiente.ToString(),
+            estadoNuevo = EstadoReserva.Confirmada.ToString(),
+            motivo = $"Pago aprobado ({pago.ReferenciaPasarela})",
+            fecha = ahora
+        });
+
         logger.LogInformation("Pago aprobado {Referencia} y reserva {Codigo} confirmada", pago.ReferenciaPasarela, reserva.Codigo);
         return Result.Success<PagoResponseDto, DomainError>(pago.ToDto());
+    }
+
+    private async Task EnviarNotificacionSignalRAsync<T>(string nombreEvento, T datos) {
+        if (hubContext is null) return;
+        try {
+            await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, CancellationToken.None);
+        } catch (Exception ex) {
+            logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
+        }
     }
 
     private async Task NotificarPagoAprobadoAsync(Reserva reserva, Pago pago) {
