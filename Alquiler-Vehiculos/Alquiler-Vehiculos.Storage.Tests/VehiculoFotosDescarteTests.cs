@@ -2,6 +2,7 @@ using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Vehiculo;
+using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
@@ -59,6 +60,7 @@ public class VehiculoFotosDescarteTests : StorageTestBase {
             concesionario.Object,
             new QueryRequestVehiculoValidator(),
             marcas.Object,
+            new Mock<IValoracionesRepository>().Object,
             new Mock<IParteTallerService>().Object);
 
         using var contenido = new MemoryStream([1, 2, 3, 4]);

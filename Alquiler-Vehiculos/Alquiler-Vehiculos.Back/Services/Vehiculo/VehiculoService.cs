@@ -101,7 +101,9 @@ public class VehiculoService(
         Log.Debug("Consultando vehículo con ID {Id}", key);
 
         var cached = await cache.GetAsync<VehiculoDto>(ClaveVehiculo + key);
-        if (cached is not null) return Result.Success<VehiculoDto, DomainError>(cached);
+        if (cached is not null)
+            return Result.Success<VehiculoDto, DomainError>(
+                await IncluirValoracionesAsync(cached));
 
         var vehiculo = await repository.GetById(key);
         if (vehiculo is null)
@@ -109,14 +111,7 @@ public class VehiculoService(
             return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculo(key));
         }
 
-        
-        var valoraciones = await valoracionesRepository.GetByVehiculoId(
-            vehiculo.Id);
-
-        var dto = vehiculo.ToDto() with
-        {
-            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
-        };
+        var dto = await IncluirValoracionesAsync(vehiculo.ToDto());
         await cache.SetAsync(ClaveVehiculo + key, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
@@ -129,23 +124,27 @@ public class VehiculoService(
         Log.Debug("Consultando vehículo con matricula {Matricula}", matricula);
 
         var cached = await cache.GetAsync<VehiculoDto>(ClaveMatricula + matricula);
-        if (cached is not null) return Result.Success<VehiculoDto, DomainError>(cached);
+        if (cached is not null)
+            return Result.Success<VehiculoDto, DomainError>(
+                await IncluirValoracionesAsync(cached));
 
         var vehiculo = await repository.GetByMatricula(matricula);
         if (vehiculo is null) return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculoMatricula(matricula));
 
-        
-        var valoraciones = await valoracionesRepository.GetByVehiculoId(
-            vehiculo.Id);
-
-        var dto = vehiculo.ToDto() with
-        {
-            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
-        };
+        var dto = await IncluirValoracionesAsync(vehiculo.ToDto());
         await cache.SetAsync(ClaveVehiculo + dto.Id, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
         return Result.Success<VehiculoDto, DomainError>(dto);
+    }
+
+    private async Task<VehiculoDto> IncluirValoracionesAsync(VehiculoDto vehiculo)
+    {
+        var valoraciones = await valoracionesRepository.GetByVehiculoId(vehiculo.Id);
+        return vehiculo with
+        {
+            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+        };
     }
 
     /// <inheritdoc cref="IVehiculoService.GetByFilters" />
