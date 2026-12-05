@@ -21,6 +21,7 @@ script:post-response {
     const mia = valoraciones.find(v => v.id === bru.getVar("valoracionId"));
     expect(mia, "valoración en el vehículo").to.not.be.undefined;
     expect(mia.puntuacion).to.equal(4);
+    bru.setVar("valVehiculoMatricula", res.getBody().matricula);
   });
 }
 

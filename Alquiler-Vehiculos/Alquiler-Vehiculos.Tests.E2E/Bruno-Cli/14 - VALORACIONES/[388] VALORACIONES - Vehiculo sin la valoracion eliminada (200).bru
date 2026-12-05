@@ -1,0 +1,27 @@
+meta {
+  name: [388] VALORACIONES - Vehiculo sin la valoracion eliminada (200)
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/matricula/{{valVehiculoMatricula}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Vehículo tras eliminar - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Vehículo tras eliminar - Ya no muestra la valoración", function () {
+    const ids = res.getBody().valoraciones.map(v => v.id);
+    expect(ids).to.not.include(bru.getVar("valoracionId"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

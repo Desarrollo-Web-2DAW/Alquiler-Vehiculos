@@ -1,7 +1,7 @@
 meta {
-  name: [384] VALORACIONES - Eliminar ya eliminada (404)
+  name: [387] VALORACIONES - Eliminar como Cliente (204)
   type: http
-  seq: 25
+  seq: 28
 }
 
 delete {
@@ -15,8 +15,8 @@ auth:bearer {
 }
 
 script:post-response {
-  test("Eliminar dos veces - Status 404 Not Found", function () {
-    expect(res.getStatus()).to.equal(404);
+  test("Eliminar - Status 204 No Content", function () {
+    expect(res.getStatus()).to.equal(204);
   });
 }
 

@@ -1,0 +1,33 @@
+meta {
+  name: [378] VALORACIONES - Vehiculo por matricula incluye la valoracion (200)
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/matricula/{{valVehiculoMatricula}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Vehículo por matrícula - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Vehículo por matrícula - Incluye la valoración creada", function () {
+    const mia = res.getBody().valoraciones.find(v => v.id === bru.getVar("valoracionId"));
+    expect(mia, "valoración en el vehículo").to.not.be.undefined;
+    expect(mia.puntuacion).to.equal(4);
+    expect(mia.texto).to.equal("Coche limpio y cómodo");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  GET público por matrícula: devuelve las valoraciones del vehículo.
+}

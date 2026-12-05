@@ -18,6 +18,10 @@ tests {
   test("Consultar por matricula sin token - Contenido de la respuesta", function () {
     expect(res.getBody().id).to.equal(bru.getVar("vehiculoDisponibleId"));
   });
+
+  test("Consultar por matricula sin token - Incluye la lista de valoraciones", function () {
+    expect(res.getBody().valoraciones).to.be.an("array");
+  });
 }
 
 settings {

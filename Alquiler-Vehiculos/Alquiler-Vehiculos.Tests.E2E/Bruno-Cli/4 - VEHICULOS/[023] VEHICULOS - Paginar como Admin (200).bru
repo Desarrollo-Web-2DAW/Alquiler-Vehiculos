@@ -18,6 +18,12 @@ tests {
   test("Paginar como Admin - Status 200", function () {
     expect(res.getStatus()).to.equal(200);
   });
+
+  test("Paginar como Admin - Cada vehículo de la página incluye su lista de valoraciones", function () {
+    const items = res.getBody().items;
+    expect(items).to.be.an("array").that.is.not.empty;
+    items.forEach(v => expect(v.valoraciones, v.matricula).to.be.an("array"));
+  });
 }
 
 settings {

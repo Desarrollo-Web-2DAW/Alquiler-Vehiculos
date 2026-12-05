@@ -1,7 +1,7 @@
 meta {
-  name: [383] VALORACIONES - Eliminar como Cliente (204)
+  name: [386] VALORACIONES - Eliminar de otro cliente (403)
   type: http
-  seq: 24
+  seq: 27
 }
 
 delete {
@@ -11,12 +11,12 @@ delete {
 }
 
 auth:bearer {
-  token: {{clienteToken}}
+  token: {{nuevoClienteToken}}
 }
 
 script:post-response {
-  test("Eliminar - Status 204 No Content", function () {
-    expect(res.getStatus()).to.equal(204);
+  test("Eliminar ajena - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
   });
 }
 
