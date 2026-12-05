@@ -226,10 +226,11 @@ public class ValoracionesRepositoryTests {
     // ---------------------------------------------------------------- Update
 
     [Test]
-    public async Task Update_ValoracionExistente_ActualizaPuntuacionTextoYFechaDeModificacion() {
+    public async Task Update_ValoracionExistente_ActualizaPuntuacionTextoFechaYFechaDeModificacion() {
         // Arrange
         var original = await PersistirValoracionAsync(VehiculoA, puntuacion: 2, texto: "Regular");
-        var cambios = original with { Puntuacion = 5, Texto = "Al final, genial" };
+        var nuevaFecha = FechaBase.AddDays(7);
+        var cambios = original with { Puntuacion = 5, Texto = "Al final, genial", Fecha = nuevaFecha };
         var antes = DateTime.UtcNow;
 
         // Act
@@ -242,6 +243,7 @@ public class ValoracionesRepositoryTests {
         actualizada.Should().NotBeNull();
         actualizada!.Puntuacion.Should().Be(5);
         actualizada.Texto.Should().Be("Al final, genial");
+        actualizada.Fecha.Should().Be(nuevaFecha);
         actualizada.UpdatedAt.Should().NotBeNull()
             .And.BeOnOrAfter(antes.AddSeconds(-1))
             .And.BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
@@ -250,6 +252,7 @@ public class ValoracionesRepositoryTests {
         var guardada = await dbRead.Valoraciones.AsNoTracking().SingleAsync(v => v.Id == original.Id);
         guardada.Puntuacion.Should().Be(5);
         guardada.Texto.Should().Be("Al final, genial");
+        guardada.Fecha.Should().Be(nuevaFecha);
         guardada.UpdatedAt.Should().BeCloseTo(actualizada.UpdatedAt!.Value, TimeSpan.FromMilliseconds(1));
     }
 
@@ -263,7 +266,6 @@ public class ValoracionesRepositoryTests {
             ReservaId = Guid.NewGuid(),
             ClienteId = Guid.NewGuid(),
             VehiculoId = VehiculoB,
-            Fecha = FechaBase.AddYears(-1),
             CreatedAt = FechaBase.AddYears(-1)
         };
 
@@ -280,7 +282,6 @@ public class ValoracionesRepositoryTests {
             original.ReservaId,
             original.ClienteId,
             original.VehiculoId,
-            original.Fecha,
             original.CreatedAt
         });
     }

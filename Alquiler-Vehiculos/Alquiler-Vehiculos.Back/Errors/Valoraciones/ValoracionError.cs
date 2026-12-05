@@ -9,6 +9,11 @@ public static class ValoracionError
             "VALORACION_NOT_FOUND",
             $"No se ha encontrado la valoración con ID {id}");
 
+    public static NotFoundError NotFoundValoracionDeReserva(Guid reservaId) =>
+        new NotFoundError(
+            "VALORACION_NOT_FOUND",
+            $"La reserva con ID {reservaId} no tiene ninguna valoración");
+
     public static ConflictError ReservaYaValorada() =>
         new ConflictError(
             "RESERVA_YA_VALORADA",

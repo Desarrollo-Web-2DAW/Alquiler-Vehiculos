@@ -161,7 +161,7 @@ public class ValoracionService(
 
         if (valoracion is null)
             return Result.Failure<ValoracionDto, DomainError>(
-                ValoracionError.ReservaNoEncontrada(reservaId));
+                ValoracionError.NotFoundValoracionDeReserva(reservaId));
 
         return Result.Success<ValoracionDto, DomainError>(
             valoracion.ToDto());

@@ -52,11 +52,13 @@ public class ValoracionesRepository(
         if (existente is null)
             return null;
 
-        // Solo cambian los datos editables; reserva, cliente, vehículo y auditoría de creación se conservan.
+        // Solo cambian los datos editables (puntuación, texto y fecha de la valoración);
+        // reserva, cliente, vehículo y auditoría de creación se conservan.
         var actualizado = existente with
         {
             Puntuacion = item.Puntuacion,
             Texto = item.Texto,
+            Fecha = item.Fecha,
             UpdatedAt = DateTime.UtcNow
         };
 
