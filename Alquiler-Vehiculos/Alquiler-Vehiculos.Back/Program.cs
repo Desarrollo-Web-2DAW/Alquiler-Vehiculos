@@ -30,6 +30,7 @@ try {
     builder.Services.AddRealtimeSignalR();
     builder.Services.AddOficinaServices();
     builder.Services.AddPolizaServices();
+    builder.Services.AddExtraServices();
     builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
     builder.Services.AddReservasServices(builder.Configuration, builder.Environment);
