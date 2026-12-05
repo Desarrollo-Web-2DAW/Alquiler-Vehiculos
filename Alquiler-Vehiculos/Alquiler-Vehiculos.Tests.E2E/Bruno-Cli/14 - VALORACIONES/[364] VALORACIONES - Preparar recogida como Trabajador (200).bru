@@ -1,0 +1,30 @@
+meta {
+  name: [364] VALORACIONES - Preparar recogida como Trabajador (200)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{valReservaId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Recoger - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: recogida del vehículo (Confirmada -> EnCurso).
+}

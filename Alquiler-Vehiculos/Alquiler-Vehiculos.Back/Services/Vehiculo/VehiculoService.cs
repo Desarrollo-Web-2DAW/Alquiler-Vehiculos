@@ -4,10 +4,12 @@ using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
+using Alquiler_Vehiculos.Mappers.Valoraciones;
 using Alquiler_Vehiculos.Mappers.Vehiculo;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
@@ -36,6 +38,7 @@ public class VehiculoService(
     IConcesionarioRepository concesionarioRepository,
     QueryRequestVehiculoValidator queryRequestVehiculoValidator,
     IMarcaRepository marcaRepository,
+    IValoracionesRepository valoracionesRepository,
     IParteTallerService tallerService
     ) : IVehiculoService {
     
@@ -46,16 +49,39 @@ public class VehiculoService(
     public async Task<IEnumerable<VehiculoDto>> GetAll()
     {
         Log.Debug("Consultando todos los vehículos");
+
         var lista = await repository.GetAll();
-        return lista.Select(v => v.ToDto());
+
+        return await MapearConValoracionesAsync(lista);
     }
 
     /// <inheritdoc cref="IVehiculoService.GetPaged" />
-    public async Task<(IEnumerable<VehiculoDto> Items, int TotalItems)> GetPaged(int page, int pageSize)
+    public async Task<(IEnumerable<VehiculoDto> Items, int TotalItems)> GetPaged(
+        int page,
+        int pageSize)
     {
-        Log.Debug("Consultando vehículos página {Page} con tamaño {PageSize}", page, pageSize);
+        Log.Debug(
+            "Consultando vehículos página {Page} con tamaño {PageSize}",
+            page, pageSize);
+
         var (items, totalItems) = await repository.GetPaged(page, pageSize);
-        return (items.Select(v => v.ToDto()), totalItems);
+
+        return (await MapearConValoracionesAsync(items), totalItems);
+    }
+
+    /// <summary>
+    /// Mapea los vehículos a DTO incluyendo sus valoraciones.
+    /// </summary>
+    /// <remarks>
+    /// Las consultas se hacen una tras otra a propósito: el repositorio de valoraciones comparte
+    /// un único DbContext por petición y EF Core no admite operaciones concurrentes sobre él.
+    /// </remarks>
+    private async Task<List<VehiculoDto>> MapearConValoracionesAsync(IEnumerable<VehiculoModel> vehiculos)
+    {
+        var resultado = new List<VehiculoDto>();
+        foreach (var vehiculo in vehiculos)
+            resultado.Add(await IncluirValoracionesAsync(vehiculo.ToDto()));
+        return resultado;
     }
 
     /// <inheritdoc cref="IVehiculoService.GetById" />
@@ -64,7 +90,9 @@ public class VehiculoService(
         Log.Debug("Consultando vehículo con ID {Id}", key);
 
         var cached = await cache.GetAsync<VehiculoDto>(ClaveVehiculo + key);
-        if (cached is not null) return Result.Success<VehiculoDto, DomainError>(cached);
+        if (cached is not null)
+            return Result.Success<VehiculoDto, DomainError>(
+                await IncluirValoracionesAsync(cached));
 
         var vehiculo = await repository.GetById(key);
         if (vehiculo is null)
@@ -72,7 +100,7 @@ public class VehiculoService(
             return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculo(key));
         }
 
-        var dto = vehiculo.ToDto();
+        var dto = await IncluirValoracionesAsync(vehiculo.ToDto());
         await cache.SetAsync(ClaveVehiculo + key, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
@@ -85,16 +113,27 @@ public class VehiculoService(
         Log.Debug("Consultando vehículo con matricula {Matricula}", matricula);
 
         var cached = await cache.GetAsync<VehiculoDto>(ClaveMatricula + matricula);
-        if (cached is not null) return Result.Success<VehiculoDto, DomainError>(cached);
+        if (cached is not null)
+            return Result.Success<VehiculoDto, DomainError>(
+                await IncluirValoracionesAsync(cached));
 
         var vehiculo = await repository.GetByMatricula(matricula);
         if (vehiculo is null) return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculoMatricula(matricula));
 
-        var dto = vehiculo.ToDto();
+        var dto = await IncluirValoracionesAsync(vehiculo.ToDto());
         await cache.SetAsync(ClaveVehiculo + dto.Id, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
         return Result.Success<VehiculoDto, DomainError>(dto);
+    }
+
+    private async Task<VehiculoDto> IncluirValoracionesAsync(VehiculoDto vehiculo)
+    {
+        var valoraciones = await valoracionesRepository.GetByVehiculoId(vehiculo.Id);
+        return vehiculo with
+        {
+            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+        };
     }
 
     /// <inheritdoc cref="IVehiculoService.GetByFilters" />

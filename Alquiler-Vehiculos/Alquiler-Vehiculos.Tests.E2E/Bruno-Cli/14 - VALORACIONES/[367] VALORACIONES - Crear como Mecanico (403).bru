@@ -1,0 +1,38 @@
+meta {
+  name: [367] VALORACIONES - Crear como Mecanico (403)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 5,
+    "texto": "Soy mecánico"
+  }
+}
+
+script:post-response {
+  test("Mecánico - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  El rol Mecánico no está en la política Cliente del controlador.
+}

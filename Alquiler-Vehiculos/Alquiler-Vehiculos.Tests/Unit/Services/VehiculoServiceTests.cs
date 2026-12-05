@@ -4,9 +4,11 @@ using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Storage;
+using Alquiler_Vehiculos.Models.Valoraciones;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Storage;
+using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
@@ -153,6 +155,7 @@ public partial class VehiculoServiceTests
     private Mock<ICacheService> _cache = null!;
     private Mock<IConcesionarioRepository> _concesionarioRepository = null!;
     private Mock<IMarcaRepository> _marcaRepository = null!;
+    private Mock<IValoracionesRepository> _valoracionesRepository = null!;
     private Mock<IParteTallerService> _tallerService = null!;
     private VehiculoService _service = null!;
 
@@ -174,6 +177,10 @@ public partial class VehiculoServiceTests
         _transactionsService = new Mock<IVehiculoTransactionsService>();
         _cache = new Mock<ICacheService>();
         _concesionarioRepository = new Mock<IConcesionarioRepository>();
+        _valoracionesRepository = new Mock<IValoracionesRepository>();
+        _valoracionesRepository
+            .Setup(r => r.GetByVehiculoId(It.IsAny<string>()))
+            .ReturnsAsync(Enumerable.Empty<Valoracion>());
         _concesionarioRepository.Setup(r => r.ExistById(It.IsAny<long>())).ReturnsAsync(true);
         _concesionarioRepository.Setup(r => r.GetById(It.IsAny<long>()))
             .ReturnsAsync(new ConcesionarioModel(1, "Concesionario pruebas", "Leganés", "912345678",
@@ -202,6 +209,7 @@ public partial class VehiculoServiceTests
             _concesionarioRepository.Object,
             new QueryRequestVehiculoValidator(),
             _marcaRepository.Object,
+            _valoracionesRepository.Object,
             _tallerService.Object);
     }
 
@@ -385,6 +393,38 @@ public partial class VehiculoServiceTests
             c => c.SetAsync(It.IsAny<string>(), It.IsAny<VehiculoDto>(), It.IsAny<TimeSpan?>(),
                 It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task GetDetalle_CuandoEstaEnCache_RefrescaValoraciones(bool porMatricula)
+    {
+        var dto = CrearDto();
+        var clave = porMatricula
+            ? ClaveMatricula + Matricula
+            : ClaveVehiculo + VehiculoId;
+        var valoracion = new Valoracion
+        {
+            VehiculoId = VehiculoId,
+            Puntuacion = 5,
+            Texto = "Excelente",
+            Fecha = DateTime.UtcNow
+        };
+        _cache.Setup(c => c.GetAsync<VehiculoDto>(clave, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(dto);
+        _valoracionesRepository
+            .Setup(r => r.GetByVehiculoId(VehiculoId))
+            .ReturnsAsync([valoracion]);
+
+        var resultado = porMatricula
+            ? await _service.GetByMatricula(Matricula)
+            : await _service.GetById(VehiculoId);
+
+        resultado.Value.Valoraciones.Should().ContainSingle()
+            .Which.Puntuacion.Should().Be(5);
+        _valoracionesRepository.Verify(
+            r => r.GetByVehiculoId(VehiculoId),
+            Times.Once);
     }
 
     [Test]

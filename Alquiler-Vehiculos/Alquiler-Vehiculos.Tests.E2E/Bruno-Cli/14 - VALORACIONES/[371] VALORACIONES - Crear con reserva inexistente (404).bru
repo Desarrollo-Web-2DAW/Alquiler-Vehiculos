@@ -1,0 +1,38 @@
+meta {
+  name: [371] VALORACIONES - Crear con reserva inexistente (404)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "11111111-2222-3333-4444-555555555555",
+    "puntuacion": 4,
+    "texto": "Reserva que no existe"
+  }
+}
+
+script:post-response {
+  test("Reserva inexistente - Status 404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("Reserva inexistente - Código RESERVA_NOT_FOUND", function () {
+    expect(res.getBody().code).to.equal("RESERVA_NOT_FOUND");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

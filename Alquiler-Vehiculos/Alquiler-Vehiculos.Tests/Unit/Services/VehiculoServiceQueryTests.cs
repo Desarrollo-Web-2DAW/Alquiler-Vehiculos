@@ -25,7 +25,7 @@ public partial class VehiculoServiceTests {
 
         // Assert
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value.Should().BeSameAs(dto);
+        resultado.Value.Should().BeEquivalentTo(dto);
         _cache.Verify(c => c.GetAsync<VehiculoDto>(ClaveMatricula + Matricula, It.IsAny<CancellationToken>()), Times.Once);
         _cache.Verify(c => c.GetAsync<VehiculoDto>(ClaveVehiculo + Matricula, It.IsAny<CancellationToken>()), Times.Never);
         _repository.Verify(r => r.GetByMatricula(It.IsAny<string>()), Times.Never);

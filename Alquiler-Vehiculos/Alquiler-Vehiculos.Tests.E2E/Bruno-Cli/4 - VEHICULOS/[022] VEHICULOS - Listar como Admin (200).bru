@@ -23,6 +23,10 @@ tests {
     expect(res.getBody()).to.be.an("array").that.is.not.empty;
   });
 
+  test("Listar como Admin - Cada vehículo incluye su lista de valoraciones", function () {
+    res.getBody().forEach(v => expect(v.valoraciones, v.matricula).to.be.an("array"));
+  });
+
   if (res.getStatus() === 200) {
     const lista = res.getBody();
     const disponible = lista.find(v => v.matricula === "1234BCD");

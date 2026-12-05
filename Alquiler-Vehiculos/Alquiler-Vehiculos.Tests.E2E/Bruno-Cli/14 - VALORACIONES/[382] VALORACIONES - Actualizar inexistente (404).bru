@@ -1,0 +1,37 @@
+meta {
+  name: [382] VALORACIONES - Actualizar inexistente (404)
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{baseUrl}}/api/valoraciones/11111111-2222-3333-4444-555555555555
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "puntuacion": 3,
+    "texto": "No existe"
+  }
+}
+
+script:post-response {
+  test("Actualizar inexistente - Status 404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("Actualizar inexistente - Código VALORACION_NOT_FOUND", function () {
+    expect(res.getBody().code).to.equal("VALORACION_NOT_FOUND");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

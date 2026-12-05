@@ -1,0 +1,42 @@
+meta {
+  name: [372] VALORACIONES - Crear sobre reserva de otro cliente (403)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{nuevoClienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 1,
+    "texto": "Esta reserva no es mía"
+  }
+}
+
+script:post-response {
+  test("Reserva ajena - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+
+  test("Reserva ajena - Código VALORACION_FORBIDDEN", function () {
+    expect(res.getBody().code).to.equal("VALORACION_FORBIDDEN");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  El cliente dado de alta en [002] no puede valorar la reserva del cliente semilla.
+}

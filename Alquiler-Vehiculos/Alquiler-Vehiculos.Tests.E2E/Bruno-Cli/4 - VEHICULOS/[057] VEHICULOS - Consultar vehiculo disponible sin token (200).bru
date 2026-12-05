@@ -23,6 +23,10 @@ tests {
     expect(body.estado).to.equal("Disponible");
     expect(body.isActivo).to.equal(true);
   });
+
+  test("Consultar vehiculo disponible sin token - Incluye la lista de valoraciones", function () {
+    expect(res.getBody().valoraciones).to.be.an("array");
+  });
 }
 
 settings {

@@ -1,0 +1,37 @@
+meta {
+  name: [383] VALORACIONES - Actualizar de otro cliente (403)
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{baseUrl}}/api/valoraciones/{{valoracionId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{nuevoClienteToken}}
+}
+
+body:json {
+  {
+    "puntuacion": 1,
+    "texto": "Cambio una valoración ajena"
+  }
+}
+
+script:post-response {
+  test("Actualizar ajena - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+
+  test("Actualizar ajena - Código VALORACION_FORBIDDEN", function () {
+    expect(res.getBody().code).to.equal("VALORACION_FORBIDDEN");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

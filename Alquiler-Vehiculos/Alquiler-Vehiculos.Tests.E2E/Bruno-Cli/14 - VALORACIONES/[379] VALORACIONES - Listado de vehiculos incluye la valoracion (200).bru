@@ -1,0 +1,39 @@
+meta {
+  name: [379] VALORACIONES - Listado de vehiculos incluye la valoracion (200)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Listado de vehículos - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Listado de vehículos - Solo el vehículo valorado tiene la valoración", function () {
+    const lista = res.getBody();
+    const valorado = lista.find(v => v.id === bru.getVar("valVehiculoId"));
+    expect(valorado, "vehículo valorado en el listado").to.not.be.undefined;
+    expect(valorado.valoraciones.map(v => v.id)).to.include(bru.getVar("valoracionId"));
+    lista.filter(v => v.id !== bru.getVar("valVehiculoId")).forEach(v =>
+      expect(v.valoraciones.map(x => x.id), v.matricula).to.not.include(bru.getVar("valoracionId")));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  GET /api/vehiculo (personal): cada vehículo lleva solo sus valoraciones.
+}

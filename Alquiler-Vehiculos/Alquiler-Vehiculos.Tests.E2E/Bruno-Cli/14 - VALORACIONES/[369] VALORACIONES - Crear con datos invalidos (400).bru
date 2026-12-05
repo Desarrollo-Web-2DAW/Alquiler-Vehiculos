@@ -1,0 +1,43 @@
+meta {
+  name: [369] VALORACIONES - Crear con datos invalidos (400)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 6,
+    "texto": "a"
+  }
+}
+
+script:post-response {
+  test("Datos inválidos - Status 400 Bad Request", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("Datos inválidos - Errores en puntuación y texto", function () {
+    const campos = Object.keys(res.getBody().details).map(k => k.toLowerCase());
+    expect(campos).to.include.members(["puntuacion", "texto"]);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Puntuación fuera de 1-5 y texto de menos de 2 caracteres.
+}
