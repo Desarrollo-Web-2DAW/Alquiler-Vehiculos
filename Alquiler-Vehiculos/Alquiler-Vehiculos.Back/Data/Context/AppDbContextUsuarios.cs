@@ -5,7 +5,6 @@ using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Alquiler_Vehiculos.Models.Valoraciones;
-using Alquiler_Vehiculos.Models.Vehiculo;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -203,11 +202,14 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
                 .HasForeignKey<Valoracion>(v => v.ReservaId)
                 .OnDelete(DeleteBehavior.Restrict);
             
-            entity.HasOne<VehiculoModel>()
-                .WithMany()
-                .HasForeignKey(v => v.VehiculoId)
-                .OnDelete(DeleteBehavior.Restrict);
-            
+            // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
+            // igual que en Reserva, se guarda su id sin clave foránea.
+            entity.Property(v => v.VehiculoId)
+                .IsRequired()
+                .HasMaxLength(11);
+
+            entity.HasIndex(v => v.VehiculoId);
+
             entity.HasOne<Cliente>()
                 .WithMany()
                 .HasForeignKey(v => v.ClienteId)

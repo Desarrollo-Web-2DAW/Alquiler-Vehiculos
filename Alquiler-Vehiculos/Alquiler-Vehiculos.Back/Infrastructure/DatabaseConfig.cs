@@ -3,6 +3,8 @@ using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Repositories.Trabajadores;
+using Alquiler_Vehiculos.Repositories.Valoraciones;
+using Alquiler_Vehiculos.Services.Valoraciones;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
@@ -39,6 +41,8 @@ public static class DatabaseConfig {
         services.AddScoped<ITrabajadorRepository, TrabajadorRepository>();
         services.AddScoped<IReservaRepository, ReservaRepository>();
         services.AddScoped<IPagoRepository, PagoRepository>();
+        services.AddScoped<IValoracionesRepository, ValoracionesRepository>();
+        services.AddScoped<IValoracionService, ValoracionService>();
 
         Log.Information("PostgreSQL configurado correctamente.");
         return services;

@@ -23,6 +23,7 @@ public class UpdateValoracionValidator : AbstractValidator<UpdateValoracionDto>
             .WithMessage("La puntuación debe estar comprendida entre 1 y 5.");
 
         RuleFor(v => v.Texto)
+            .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage("El texto no puede estar vacío.")
             .MinimumLength(2)
