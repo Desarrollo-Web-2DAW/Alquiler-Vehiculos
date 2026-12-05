@@ -17,7 +17,6 @@ public static class ValoracionMapper
     /// <param name="dto">DTO con los datos proporcionados por el cliente.</param>
     /// <param name="clienteId">Identificador del cliente que realiza la valoración.</param>
     /// <param name="vehiculoId">Identificador del vehículo asociado a la reserva.</param>
-    /// <param name="id">Identificador opcional de la valoración.</param>
     /// <returns>Entidad <see cref="Valoracion"/>.</returns>
     public static Valoracion ToValoracion(
         this CreateValoracionDto dto,
@@ -31,7 +30,6 @@ public static class ValoracionMapper
             ClienteId = clienteId,
             Puntuacion = dto.Puntuacion,
             Texto = dto.Texto,
-            Fecha = dto.Fecha,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = null
         };

@@ -14,7 +14,7 @@ public record Valoracion
     
     public int Puntuacion { get; set; }
     public string Texto { get; set; } = string.Empty;
-    public DateTime Fecha { get; set; }
+    public DateTime Fecha { get; set; } = DateTime.UtcNow;
     
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
