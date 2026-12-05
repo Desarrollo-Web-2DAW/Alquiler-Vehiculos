@@ -27,6 +27,8 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
     public DbSet<LineaReserva> LineasReserva { get; set; } = null!;
     public DbSet<CambioEstadoReserva> CambiosEstadoReserva { get; set; } = null!;
     public DbSet<Pago> Pagos { get; set; } = null!;
+    /// <summary>Extras del catálogo (servicios adicionales, RF-24).</summary>
+    public DbSet<Extra> Extras { get; set; } = null!;
     
     public DbSet<Valoracion> Valoraciones { get; set; } = null!;
 
@@ -181,6 +183,16 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
                 .HasDatabaseName("UX_pagos_reserva_aprobado")
                 .HasFilter("\"Estado\" = 'Aprobado'");
         });
+        
+        // ── Extras (RF-24) ───────────────────────────────────────────────────
+        modelBuilder.Entity<Extra>(entity => {
+            entity.ToTable("extras");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id).ValueGeneratedOnAdd();
+            entity.Property(c => c.Nombre).IsRequired();
+            entity.HasIndex(v => v.Nombre).IsUnique();
+            entity.Property(c => c.Descripción).IsRequired();
+            entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
         modelBuilder.Entity<Valoracion>(entity =>
         {
             entity.ToTable("valoraciones");

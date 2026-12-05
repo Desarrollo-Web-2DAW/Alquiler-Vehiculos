@@ -190,6 +190,44 @@ namespace Alquiler_Vehiculos.Migrations
                     b.ToTable("cambios_estado_reserva", (string)null);
                 });
 
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Reservas.Extra", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descripción")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("PrecioBaseDia")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("extras", (string)null);
+                });
+
             modelBuilder.Entity("Alquiler_Vehiculos.Models.Reservas.LineaReserva", b =>
                 {
                     b.Property<Guid>("Id")
