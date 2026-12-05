@@ -4,6 +4,8 @@ using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
+using Alquiler_Vehiculos.Models.Valoraciones;
+using Alquiler_Vehiculos.Models.Vehiculo;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +28,8 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
     public DbSet<LineaReserva> LineasReserva { get; set; } = null!;
     public DbSet<CambioEstadoReserva> CambiosEstadoReserva { get; set; } = null!;
     public DbSet<Pago> Pagos { get; set; } = null!;
+    
+    public DbSet<Valoracion> Valoraciones { get; set; } = null!;
 
     /// <summary>
     /// Configura las tablas de Identity y del dominio de usuarios y sus índices únicos.
@@ -177,6 +181,41 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
                 .IsUnique()
                 .HasDatabaseName("UX_pagos_reserva_aprobado")
                 .HasFilter("\"Estado\" = 'Aprobado'");
+        });
+        modelBuilder.Entity<Valoracion>(entity =>
+        {
+            entity.ToTable("valoraciones");
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Puntuacion)
+                .IsRequired();
+            entity.Property(v => v.Texto)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(v => v.Fecha)
+                .IsRequired();
+            entity.Property(v => v.CreatedAt)
+                .IsRequired();
+            entity.Property(v => v.UpdatedAt)
+                .IsRequired(false);
+            
+            entity.HasOne<Reserva>()
+                .WithOne()
+                .HasForeignKey<Valoracion>(v => v.ReservaId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            entity.HasOne<VehiculoModel>()
+                .WithMany()
+                .HasForeignKey(v => v.VehiculoId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            entity.HasOne<Cliente>()
+                .WithMany()
+                .HasForeignKey(v => v.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            entity.HasIndex(v => v.ReservaId)
+                .IsUnique()
+                .HasDatabaseName("UX_valoraciones_reserva");
         });
     }
 }
