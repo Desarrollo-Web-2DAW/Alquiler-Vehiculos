@@ -99,4 +99,18 @@ public class ValoracionesRepository(
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.ReservaId == reservaId);
     }
+    
+    /// <inheritdoc cref="IValoracionesRepository.GetByVehiculoId" />
+    public async Task<IEnumerable<Valoracion>> GetByVehiculoId(string vehiculoId)
+    {
+        logger.LogDebug(
+            "Obteniendo valoraciones del vehículo {VehiculoId}",
+            vehiculoId);
+
+        return await context.Valoraciones
+            .AsNoTracking()
+            .Where(v => v.VehiculoId == vehiculoId)
+            .OrderByDescending(v => v.Fecha)
+            .ToListAsync();
+    }
 }

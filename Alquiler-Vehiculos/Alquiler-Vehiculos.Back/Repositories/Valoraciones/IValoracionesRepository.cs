@@ -47,4 +47,11 @@ public interface IValoracionesRepository
     /// <param name="id">Identificador de la valoración.</param>
     /// <returns>Valoración encontrada o null si no existe.</returns>
     Task<Valoracion?> GetById(Guid id);
+    
+    /// <summary>
+    /// Obtiene todas las valoraciones asociadas a un vehículo.
+    /// </summary>
+    /// <param name="vehiculoId">Identificador del vehículo.</param>
+    /// <returns>Listado de valoraciones del vehículo.</returns>
+    Task<IEnumerable<Valoracion>> GetByVehiculoId(string vehiculoId);
 }

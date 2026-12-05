@@ -4,10 +4,12 @@ using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
+using Alquiler_Vehiculos.Mappers.Valoraciones;
 using Alquiler_Vehiculos.Mappers.Vehiculo;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
@@ -36,6 +38,7 @@ public class VehiculoService(
     IConcesionarioRepository concesionarioRepository,
     QueryRequestVehiculoValidator queryRequestVehiculoValidator,
     IMarcaRepository marcaRepository,
+    IValoracionesRepository valoracionesRepository,
     IParteTallerService tallerService
     ) : IVehiculoService {
     
@@ -43,19 +46,53 @@ public class VehiculoService(
     private const string ClaveMatricula = "vehiculo:matricula:";
 
     /// <inheritdoc cref="IVehiculoService.GetAll" />
+    /// <inheritdoc cref="IVehiculoService.GetAll" />
     public async Task<IEnumerable<VehiculoDto>> GetAll()
     {
         Log.Debug("Consultando todos los vehículos");
+
         var lista = await repository.GetAll();
-        return lista.Select(v => v.ToDto());
+
+        var tareas = lista.Select(async vehiculo =>
+        {
+            var valoraciones = await valoracionesRepository.GetByVehiculoId(
+                vehiculo.Id);
+
+            return vehiculo.ToDto() with
+            {
+                Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+            };
+        });
+
+        var vehiculosDto = await Task.WhenAll(tareas);
+        return vehiculosDto;
     }
 
     /// <inheritdoc cref="IVehiculoService.GetPaged" />
-    public async Task<(IEnumerable<VehiculoDto> Items, int TotalItems)> GetPaged(int page, int pageSize)
+    public async Task<(IEnumerable<VehiculoDto> Items, int TotalItems)> GetPaged(
+        int page,
+        int pageSize)
     {
-        Log.Debug("Consultando vehículos página {Page} con tamaño {PageSize}", page, pageSize);
+        Log.Debug(
+            "Consultando vehículos página {Page} con tamaño {PageSize}",
+            page, pageSize);
+
         var (items, totalItems) = await repository.GetPaged(page, pageSize);
-        return (items.Select(v => v.ToDto()), totalItems);
+
+        var tareas = items.Select(async vehiculo =>
+        {
+            var valoraciones = await valoracionesRepository.GetByVehiculoId(
+                vehiculo.Id);
+
+            return vehiculo.ToDto() with
+            {
+                Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+            };
+        });
+
+        var vehiculosDto = await Task.WhenAll(tareas);
+
+        return (vehiculosDto, totalItems);
     }
 
     /// <inheritdoc cref="IVehiculoService.GetById" />
@@ -72,7 +109,14 @@ public class VehiculoService(
             return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculo(key));
         }
 
-        var dto = vehiculo.ToDto();
+        
+        var valoraciones = await valoracionesRepository.GetByVehiculoId(
+            vehiculo.Id);
+
+        var dto = vehiculo.ToDto() with
+        {
+            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+        };
         await cache.SetAsync(ClaveVehiculo + key, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
@@ -90,7 +134,14 @@ public class VehiculoService(
         var vehiculo = await repository.GetByMatricula(matricula);
         if (vehiculo is null) return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculoMatricula(matricula));
 
-        var dto = vehiculo.ToDto();
+        
+        var valoraciones = await valoracionesRepository.GetByVehiculoId(
+            vehiculo.Id);
+
+        var dto = vehiculo.ToDto() with
+        {
+            Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
+        };
         await cache.SetAsync(ClaveVehiculo + dto.Id, dto);
         await cache.SetAsync(ClaveMatricula + vehiculo.Matrícula, dto);
 
