@@ -589,6 +589,53 @@ namespace Alquiler_Vehiculos.Migrations
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Valoraciones.Valoracion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Puntuacion")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReservaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VehiculoId")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("ReservaId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_valoraciones_reserva");
+
+                    b.HasIndex("VehiculoId");
+
+                    b.ToTable("valoraciones", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")
@@ -801,6 +848,21 @@ namespace Alquiler_Vehiculos.Migrations
                     b.Navigation("Cliente");
 
                     b.Navigation("Trabajador");
+                });
+
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Valoraciones.Valoracion", b =>
+                {
+                    b.HasOne("Alquiler_Vehiculos.Models.Usuarios.Clientes.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Alquiler_Vehiculos.Models.Reservas.Reserva", null)
+                        .WithOne()
+                        .HasForeignKey("Alquiler_Vehiculos.Models.Valoraciones.Valoracion", "ReservaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

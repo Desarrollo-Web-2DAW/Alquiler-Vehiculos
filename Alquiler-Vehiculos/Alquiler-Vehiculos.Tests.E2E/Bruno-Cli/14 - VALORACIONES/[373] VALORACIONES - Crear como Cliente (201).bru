@@ -1,0 +1,47 @@
+meta {
+  name: [373] VALORACIONES - Crear como Cliente (201)
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 4,
+    "texto": "Coche limpio y cómodo"
+  }
+}
+
+script:post-response {
+  test("Crear valoración - Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Crear valoración - Devuelve los datos enviados", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.puntuacion).to.equal(4);
+    expect(body.texto).to.equal("Coche limpio y cómodo");
+    expect(body.fecha).to.be.a("string").and.not.be.empty;
+    bru.setVar("valoracionId", body.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  El cliente valora su reserva finalizada.
+}

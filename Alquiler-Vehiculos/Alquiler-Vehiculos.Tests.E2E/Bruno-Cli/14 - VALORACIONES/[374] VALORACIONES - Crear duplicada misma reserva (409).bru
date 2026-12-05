@@ -1,0 +1,42 @@
+meta {
+  name: [374] VALORACIONES - Crear duplicada misma reserva (409)
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 5,
+    "texto": "Segunda valoración"
+  }
+}
+
+script:post-response {
+  test("Duplicada - Status 409 Conflict", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Duplicada - Código RESERVA_YA_VALORADA", function () {
+    expect(res.getBody().code).to.equal("RESERVA_YA_VALORADA");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Una reserva solo admite una valoración.
+}

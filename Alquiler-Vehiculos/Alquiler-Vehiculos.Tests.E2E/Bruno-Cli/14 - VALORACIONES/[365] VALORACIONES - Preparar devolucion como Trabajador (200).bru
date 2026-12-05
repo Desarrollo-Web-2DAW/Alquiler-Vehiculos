@@ -1,0 +1,37 @@
+meta {
+  name: [365] VALORACIONES - Preparar devolucion como Trabajador (200)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{valReservaId}}/devolver
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "fechaDevolucionReal": "{{valReservaFin}}",
+    "observaciones": "Devolución E2E para valoraciones"
+  }
+}
+
+script:post-response {
+  test("Devolver - Status 200 OK (reserva Finalizada)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: devolución del vehículo (EnCurso -> Finalizada). A partir de aquí la reserva se puede valorar.
+}

@@ -4,6 +4,7 @@ using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
+using Alquiler_Vehiculos.Models.Valoraciones;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,8 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
     public DbSet<Pago> Pagos { get; set; } = null!;
     /// <summary>Extras del catálogo (servicios adicionales, RF-24).</summary>
     public DbSet<Extra> Extras { get; set; } = null!;
+    
+    public DbSet<Valoracion> Valoraciones { get; set; } = null!;
 
     /// <summary>
     /// Configura las tablas de Identity y del dominio de usuarios y sus índices únicos.
@@ -190,6 +193,43 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();
             entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
+        modelBuilder.Entity<Valoracion>(entity =>
+        {
+            entity.ToTable("valoraciones");
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Puntuacion)
+                .IsRequired();
+            entity.Property(v => v.Texto)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(v => v.Fecha)
+                .IsRequired();
+            entity.Property(v => v.CreatedAt)
+                .IsRequired();
+            entity.Property(v => v.UpdatedAt)
+                .IsRequired(false);
+            
+            entity.HasOne<Reserva>()
+                .WithOne()
+                .HasForeignKey<Valoracion>(v => v.ReservaId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
+            // igual que en Reserva, se guarda su id sin clave foránea.
+            entity.Property(v => v.VehiculoId)
+                .IsRequired()
+                .HasMaxLength(11);
+
+            entity.HasIndex(v => v.VehiculoId);
+
+            entity.HasOne<Cliente>()
+                .WithMany()
+                .HasForeignKey(v => v.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            entity.HasIndex(v => v.ReservaId)
+                .IsUnique()
+                .HasDatabaseName("UX_valoraciones_reserva");
         });
     }
 }

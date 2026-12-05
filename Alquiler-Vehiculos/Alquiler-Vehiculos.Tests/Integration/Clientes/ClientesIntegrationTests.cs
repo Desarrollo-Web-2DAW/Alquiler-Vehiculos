@@ -3,11 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Alquiler_Vehiculos.Dto.Clientes;
 using Alquiler_Vehiculos.Dto.Common;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Usuarios;
+using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Validators.Documentos;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Testcontainers.PostgreSql;
 
@@ -465,6 +469,22 @@ public class ClientesIntegrationTests {
         }
 
         [Test]
+        public async Task Delete_ClienteConReservaViva_Devuelve409YNoLoDaDeBaja() {
+            // Arrange
+            var cliente = await CrearClienteAsync();
+            await CrearReservaVivaAsync(cliente.Id);
+
+            // Act
+            var baja = await EnviarAsync(HttpMethod.Delete, $"/api/clientes/{cliente.Id}", _tokenAdmin);
+            var consulta = await EnviarAsync(HttpMethod.Get, $"/api/clientes/{cliente.Id}", _tokenTrabajador);
+
+            // Assert
+            baja.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await baja.Content.ReadAsStringAsync()).Should().Contain("CLIENTE_CON_RESERVAS_VIVAS");
+            consulta.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        [Test]
         public async Task Delete_ClientePideSuPropiaBaja_QuedaDeBajaYNoPuedeEntrar() {
             // Arrange
             var numero = _contador++;
@@ -548,6 +568,26 @@ public class ClientesIntegrationTests {
         var respuesta = await EnviarAsync(HttpMethod.Post, "/api/clientes", _tokenTrabajador, NuevoCliente());
         respuesta.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await respuesta.Content.ReadFromJsonAsync<ClienteResponseDto>())!;
+    }
+
+    private async Task CrearReservaVivaAsync(Guid clienteId) {
+        var opciones = new DbContextOptionsBuilder<AppDbContextUsuarios>()
+            .UseNpgsql(_postgres!.GetConnectionString())
+            .Options;
+        await using var db = new AppDbContextUsuarios(opciones);
+        db.Reservas.Add(new Reserva {
+            Codigo = $"RES-409-{_contador++}",
+            ClienteId = clienteId,
+            VehiculoId = "VEH00000409",
+            FechaRecogida = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc),
+            FechaDevolucion = new DateTime(2026, 12, 23, 10, 0, 0, DateTimeKind.Utc),
+            Estado = EstadoReserva.Confirmada,
+            PrecioBaseDiaCongelado = 40m,
+            NombrePolizaCongelada = "Básica",
+            IncrementoPolizaDiaCongelado = 10m,
+            PrecioTotal = 150m
+        });
+        await db.SaveChangesAsync();
     }
 
     private async Task<Guid> IdDelClienteSemillaAsync() {

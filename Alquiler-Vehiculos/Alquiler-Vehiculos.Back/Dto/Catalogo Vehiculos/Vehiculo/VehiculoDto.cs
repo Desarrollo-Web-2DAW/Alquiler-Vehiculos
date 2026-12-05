@@ -1,4 +1,6 @@
 ﻿
+using Alquiler_Vehiculos.Dto.Valoraciones;
+
 namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 
 /// <summary>
@@ -43,4 +45,6 @@ public record VehiculoDto {
     public long Concesionario { get; set; }
     /// <summary>Indica si el vehículo está activo en el catálogo.</summary>
     public bool IsActivo { get; set; }
+    /// <summary>Las valoraciones de un vehículo.</summary>
+    public IEnumerable<ValoracionDto> Valoraciones { get; set; } = [];
 }

@@ -1,0 +1,26 @@
+meta {
+  name: [387] VALORACIONES - Eliminar como Cliente (204)
+  type: http
+  seq: 28
+}
+
+delete {
+  url: {{baseUrl}}/api/valoraciones/{{valoracionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Eliminar - Status 204 No Content", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

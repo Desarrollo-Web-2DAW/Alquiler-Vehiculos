@@ -1,0 +1,33 @@
+meta {
+  name: [385] VALORACIONES - Vehiculo refleja la valoracion actualizada (200)
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{valVehiculoId}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Vehículo tras actualizar - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Vehículo tras actualizar - Muestra la puntuación y el texto nuevos", function () {
+    const mia = res.getBody().valoraciones.find(v => v.id === bru.getVar("valoracionId"));
+    expect(mia, "valoración en el vehículo").to.not.be.undefined;
+    expect(mia.puntuacion).to.equal(5);
+    expect(mia.texto).to.equal("Mejor de lo que esperaba");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  El detalle del vehículo está en caché desde antes; las valoraciones se refrescan igualmente.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: [390] VALORACIONES - Obtener por reserva tras eliminar (404)
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{baseUrl}}/api/valoraciones/reserva/{{valReservaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Tras eliminar - Status 404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Tras borrarla, la reserva vuelve a quedar sin valoración.
+}
