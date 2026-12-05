@@ -26,6 +26,13 @@ public interface IValoracionesRepository
     /// <param name="valoracion">Nuevos datos de la valoración.</param>
     /// <returns>Valoración actualizada o null si no existe.</returns>
     Task<Valoracion?> Update(Guid id, Valoracion valoracion);
+    
+    /// <summary>
+    /// Obtiene una valoración mediante el identificador de su reserva.
+    /// </summary>
+    /// <param name="reservaId">Identificador de la reserva.</param>
+    /// <returns>Valoración encontrada o null si no existe.</returns>
+    Task<Valoracion?> GetByReservaId(Guid reservaId);
 
     /// <summary>
     /// Elimina una valoración por su identificador.

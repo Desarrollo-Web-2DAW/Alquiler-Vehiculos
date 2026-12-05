@@ -87,4 +87,16 @@ public class ValoracionesRepository(
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.Id == id);
     }
+    
+    /// <inheritdoc cref="IValoracionesRepository.GetByReservaId" />
+    public async Task<Valoracion?> GetByReservaId(Guid reservaId)
+    {
+        logger.LogDebug(
+            "Obteniendo valoración de la reserva {ReservaId}",
+            reservaId);
+
+        return await context.Valoraciones
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.ReservaId == reservaId);
+    }
 }

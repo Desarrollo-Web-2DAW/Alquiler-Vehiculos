@@ -149,4 +149,21 @@ public class ValoracionService(
 
         return Result.Success<bool, DomainError>(true);
     }
+    
+    /// <inheritdoc cref="IValoracionService.GetByReservaId" />
+    public async Task<Result<ValoracionDto, DomainError>> GetByReservaId(Guid reservaId)
+    {
+        Log.Debug(
+            "Consultando valoración de la reserva {ReservaId}",
+            reservaId);
+
+        var valoracion = await repository.GetByReservaId(reservaId);
+
+        if (valoracion is null)
+            return Result.Failure<ValoracionDto, DomainError>(
+                ValoracionError.ReservaNoEncontrada(reservaId));
+
+        return Result.Success<ValoracionDto, DomainError>(
+            valoracion.ToDto());
+    }
 }

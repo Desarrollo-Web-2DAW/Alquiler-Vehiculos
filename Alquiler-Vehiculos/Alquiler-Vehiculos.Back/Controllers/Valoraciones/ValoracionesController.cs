@@ -23,7 +23,7 @@ public class ValoracionesController(
     /// Crea una valoración asociada al usuario autenticado.
     /// </summary>
     [HttpPost]
-    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValoracionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -46,7 +46,7 @@ public class ValoracionesController(
         return resultado.Match(
             creada => CreatedAtAction(
                 nameof(Create),
-                new { id = creada },
+                new { id = creada.Id },
                 creada),
             error => error.ToHttpResult());
     }
@@ -55,13 +55,14 @@ public class ValoracionesController(
     /// Actualiza una valoración propia.
     /// </summary>
     [HttpPut("{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValoracionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(
-        Guid id, [FromBody] UpdateValoracionDto dto) {
+        Guid id,
+        [FromBody] UpdateValoracionDto dto) {
 
         var usuarioId = ObtenerUsuarioId();
 
@@ -99,6 +100,22 @@ public class ValoracionesController(
 
         return resultado.Match(
             _ => NoContent(),
+            error => error.ToHttpResult());
+    }
+
+    /// <summary>
+    /// Obtiene la valoración asociada a una reserva.
+    /// </summary>
+    [HttpGet("reserva/{reservaId:guid}")]
+    [ProducesResponseType(typeof(ValoracionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetByReservaId(Guid reservaId) {
+
+        var resultado = await valoracionService.GetByReservaId(reservaId);
+
+        return resultado.Match(
+            valoracion => Ok(valoracion),
             error => error.ToHttpResult());
     }
 
