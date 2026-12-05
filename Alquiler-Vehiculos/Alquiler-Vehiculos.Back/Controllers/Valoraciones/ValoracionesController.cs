@@ -1,5 +1,6 @@
 
 using System.Security.Claims;
+using Alquiler_Vehiculos.Dto.Valoraciones;
 using Alquiler_Vehiculos.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
