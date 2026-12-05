@@ -46,26 +46,13 @@ public class VehiculoService(
     private const string ClaveMatricula = "vehiculo:matricula:";
 
     /// <inheritdoc cref="IVehiculoService.GetAll" />
-    /// <inheritdoc cref="IVehiculoService.GetAll" />
     public async Task<IEnumerable<VehiculoDto>> GetAll()
     {
         Log.Debug("Consultando todos los vehículos");
 
         var lista = await repository.GetAll();
 
-        var tareas = lista.Select(async vehiculo =>
-        {
-            var valoraciones = await valoracionesRepository.GetByVehiculoId(
-                vehiculo.Id);
-
-            return vehiculo.ToDto() with
-            {
-                Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
-            };
-        });
-
-        var vehiculosDto = await Task.WhenAll(tareas);
-        return vehiculosDto;
+        return await MapearConValoracionesAsync(lista);
     }
 
     /// <inheritdoc cref="IVehiculoService.GetPaged" />
@@ -79,20 +66,22 @@ public class VehiculoService(
 
         var (items, totalItems) = await repository.GetPaged(page, pageSize);
 
-        var tareas = items.Select(async vehiculo =>
-        {
-            var valoraciones = await valoracionesRepository.GetByVehiculoId(
-                vehiculo.Id);
+        return (await MapearConValoracionesAsync(items), totalItems);
+    }
 
-            return vehiculo.ToDto() with
-            {
-                Valoraciones = valoraciones.Select(v => v.ToDto()).ToList()
-            };
-        });
-
-        var vehiculosDto = await Task.WhenAll(tareas);
-
-        return (vehiculosDto, totalItems);
+    /// <summary>
+    /// Mapea los vehículos a DTO incluyendo sus valoraciones.
+    /// </summary>
+    /// <remarks>
+    /// Las consultas se hacen una tras otra a propósito: el repositorio de valoraciones comparte
+    /// un único DbContext por petición y EF Core no admite operaciones concurrentes sobre él.
+    /// </remarks>
+    private async Task<List<VehiculoDto>> MapearConValoracionesAsync(IEnumerable<VehiculoModel> vehiculos)
+    {
+        var resultado = new List<VehiculoDto>();
+        foreach (var vehiculo in vehiculos)
+            resultado.Add(await IncluirValoracionesAsync(vehiculo.ToDto()));
+        return resultado;
     }
 
     /// <inheritdoc cref="IVehiculoService.GetById" />
