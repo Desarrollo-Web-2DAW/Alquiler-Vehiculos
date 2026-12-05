@@ -33,4 +33,11 @@ public interface IValoracionesRepository
     /// <param name="id">Identificador de la valoración.</param>
     /// <returns>True si se ha eliminado correctamente.</returns>
     Task<bool> Delete(Guid id);
+    
+    /// <summary>
+    /// Obtiene una valoración por su identificador.
+    /// </summary>
+    /// <param name="id">Identificador de la valoración.</param>
+    /// <returns>Valoración encontrada o null si no existe.</returns>
+    Task<Valoracion?> GetById(Guid id);
 }

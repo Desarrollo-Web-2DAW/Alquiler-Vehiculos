@@ -1,7 +1,10 @@
 
 using System.Security.Claims;
 using Alquiler_Vehiculos.Dto.Valoraciones;
+using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
+using Alquiler_Vehiculos.Services.Valoraciones;
+using CSharpFunctionalExtensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -36,16 +39,16 @@ public class ValoracionesController(
             "Creación de valoración solicitada por el usuario {UsuarioId}",
             usuarioId);
 
-        var resultado = await valoracionService.CreateAsync(
+        var resultado = await valoracionService.Create(
             dto,
             usuarioId.Value);
 
         return resultado.Match(
             creada => CreatedAtAction(
                 nameof(Create),
-                new { id = creada.Id },
+                new { id = creada },
                 creada),
-            error => error.ToHttpResult<object>());
+            error => error.ToHttpResult());
     }
 
     /// <summary>
@@ -58,22 +61,21 @@ public class ValoracionesController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(
-        Guid id,
-        [FromBody] UpdateValoracionDto dto) {
+        Guid id, [FromBody] UpdateValoracionDto dto) {
 
         var usuarioId = ObtenerUsuarioId();
 
         if (usuarioId is null)
             return Unauthorized();
 
-        var resultado = await valoracionService.UpdateAsync(
-            id,
+        var resultado = await valoracionService.Update(
             dto,
+            id,
             usuarioId.Value);
 
         return resultado.Match(
             actualizada => Ok(actualizada),
-            error => error.ToHttpResult<object>());
+            error => error.ToHttpResult());
     }
 
     /// <summary>
@@ -91,13 +93,13 @@ public class ValoracionesController(
         if (usuarioId is null)
             return Unauthorized();
 
-        var resultado = await valoracionService.DeleteAsync(
+        var resultado = await valoracionService.Delete(
             id,
             usuarioId.Value);
 
         return resultado.Match(
             _ => NoContent(),
-            error => error.ToHttpResult<object>());
+            error => error.ToHttpResult());
     }
 
     // ── Helper para obtener el usuario del JWT ─────────────────

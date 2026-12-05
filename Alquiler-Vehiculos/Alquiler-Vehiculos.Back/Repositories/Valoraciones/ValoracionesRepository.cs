@@ -54,9 +54,6 @@ public class ValoracionesRepository(
 
         var actualizado = existente with
         {
-            Puntuacion = item.Puntuacion,
-            Texto = item.Texto,
-            Fecha = item.Fecha,
             UpdatedAt = DateTime.UtcNow
         };
 
@@ -77,5 +74,17 @@ public class ValoracionesRepository(
         return await context.Valoraciones
             .Where(v => v.Id == id)
             .ExecuteDeleteAsync() > 0;
+    }
+    
+    /// <inheritdoc cref="IValoracionesRepository.GetById" />
+    public async Task<Valoracion?> GetById(Guid id)
+    {
+        logger.LogDebug(
+            "Obteniendo valoración por ID: {Id}",
+            id);
+
+        return await context.Valoraciones
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.Id == id);
     }
 }

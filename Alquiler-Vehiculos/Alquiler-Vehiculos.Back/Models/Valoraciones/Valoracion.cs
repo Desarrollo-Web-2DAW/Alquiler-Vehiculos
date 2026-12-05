@@ -9,7 +9,7 @@ public record Valoracion
     public Guid Id { get; set; } = Guid.NewGuid();
     
     public Guid ReservaId { get; set; }
-    public Guid VehiculoId { get; set; }
+    public string VehiculoId { get; set; } = string.Empty;
     public Guid ClienteId { get; set; }
     
     public int Puntuacion { get; set; }

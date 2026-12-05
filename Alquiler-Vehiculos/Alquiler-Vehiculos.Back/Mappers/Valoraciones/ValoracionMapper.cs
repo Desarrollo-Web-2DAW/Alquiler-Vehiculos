@@ -18,10 +18,10 @@ public static class ValoracionMapper
     /// <param name="clienteId">Identificador del cliente que realiza la valoración.</param>
     /// <param name="vehiculoId">Identificador del vehículo asociado a la reserva.</param>
     /// <returns>Entidad <see cref="Valoracion"/>.</returns>
-    public static Valoracion ToValoracion(
+    public static Valoracion ToModel(
         this CreateValoracionDto dto,
         Guid clienteId,
-        Guid vehiculoId)
+        string vehiculoId)
     {
         return new Valoracion
         {
@@ -44,6 +44,7 @@ public static class ValoracionMapper
     public static ValoracionDto ToDto(this Valoracion valoracion)
     {
         return new ValoracionDto(
+            Id: valoracion.Id,
             Puntuacion: valoracion.Puntuacion,
             Texto: valoracion.Texto,
             Fecha: valoracion.Fecha
