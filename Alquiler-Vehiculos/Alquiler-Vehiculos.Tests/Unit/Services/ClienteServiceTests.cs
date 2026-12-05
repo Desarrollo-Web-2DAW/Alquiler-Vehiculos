@@ -2,6 +2,7 @@
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Repositories.Clientes;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Usuarios.Clientes;
 using Alquiler_Vehiculos.Validators.Clientes;
 using FluentAssertions;
@@ -506,6 +507,77 @@ public class ClienteServiceTests {
 
             // Act
             var resultado = await Servicio.DeleteAsync(id);
+
+            // Assert
+            resultado.IsFailure.Should().BeTrue();
+            resultado.Error.Should().BeOfType<NotFoundError>();
+        }
+    }
+
+    /// <summary>
+    /// Baja con el repositorio de reservas conectado (CU-19, RF-13):
+    /// un cliente con reservas vivas no puede darse de baja.
+    /// </summary>
+    [TestFixture]
+    public class DeleteConReservas : ClienteServiceTests {
+        private Mock<IReservaRepository> _reservasMock = null!;
+        private ClienteService _servicioConReservas = null!;
+
+        [SetUp]
+        public void SetUpReservas() {
+            _reservasMock = new Mock<IReservaRepository>();
+            _servicioConReservas = new ClienteService(
+                RepositorioMock.Object,
+                new ClienteCreateValidator(),
+                new ClienteUpdateValidator(),
+                _reservasMock.Object);
+        }
+
+        [Test]
+        public async Task DeleteAsync_ConReservasVivas_Devuelve409YNoLoDaDeBaja() {
+            // Arrange
+            var id = Guid.NewGuid();
+            _reservasMock.Setup(r => r.ClienteTieneReservasVivasAsync(id)).ReturnsAsync(true);
+
+            // Act
+            var resultado = await _servicioConReservas.DeleteAsync(id);
+
+            // Assert
+            resultado.IsFailure.Should().BeTrue();
+            resultado.Error.Should().BeOfType<ConflictError>();
+            resultado.Error.Code.Should().Be("CLIENTE_CON_RESERVAS_VIVAS");
+            RepositorioMock.Verify(r => r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Test]
+        public async Task DeleteAsync_SinReservasVivas_LoDaDeBaja() {
+            // Arrange
+            var id = Guid.NewGuid();
+            _reservasMock.Setup(r => r.ClienteTieneReservasVivasAsync(id)).ReturnsAsync(false);
+            RepositorioMock
+                .Setup(r => r.DeleteAsync(id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+
+            // Act
+            var resultado = await _servicioConReservas.DeleteAsync(id);
+
+            // Assert
+            resultado.IsSuccess.Should().BeTrue();
+            _reservasMock.Verify(r => r.ClienteTieneReservasVivasAsync(id), Times.Once);
+            RepositorioMock.Verify(r => r.DeleteAsync(id, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Test]
+        public async Task DeleteAsync_SinReservasVivasYNoExiste_DevuelveNotFound() {
+            // Arrange
+            var id = Guid.NewGuid();
+            _reservasMock.Setup(r => r.ClienteTieneReservasVivasAsync(id)).ReturnsAsync(false);
+            RepositorioMock
+                .Setup(r => r.DeleteAsync(id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+
+            // Act
+            var resultado = await _servicioConReservas.DeleteAsync(id);
 
             // Assert
             resultado.IsFailure.Should().BeTrue();
