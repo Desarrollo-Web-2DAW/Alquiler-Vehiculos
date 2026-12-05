@@ -1,0 +1,26 @@
+meta {
+  name: [384] VALORACIONES - Eliminar ya eliminada (404)
+  type: http
+  seq: 25
+}
+
+delete {
+  url: {{baseUrl}}/api/valoraciones/{{valoracionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Eliminar dos veces - Status 404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

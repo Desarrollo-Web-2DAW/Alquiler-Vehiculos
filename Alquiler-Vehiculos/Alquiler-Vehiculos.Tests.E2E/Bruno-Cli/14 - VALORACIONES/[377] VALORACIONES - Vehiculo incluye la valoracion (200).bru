@@ -1,0 +1,34 @@
+meta {
+  name: [377] VALORACIONES - Vehiculo incluye la valoracion (200)
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{valVehiculoId}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Detalle de vehículo - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Detalle de vehículo - Incluye la valoración creada", function () {
+    const valoraciones = res.getBody().valoraciones;
+    expect(valoraciones).to.be.an("array");
+    const mia = valoraciones.find(v => v.id === bru.getVar("valoracionId"));
+    expect(mia, "valoración en el vehículo").to.not.be.undefined;
+    expect(mia.puntuacion).to.equal(4);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  GET público del vehículo: devuelve sus valoraciones aunque el detalle esté en caché.
+}

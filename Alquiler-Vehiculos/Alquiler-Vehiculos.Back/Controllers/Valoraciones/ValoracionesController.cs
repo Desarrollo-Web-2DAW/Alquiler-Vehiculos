@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Alquiler_Vehiculos.Dto.Valoraciones;
 using Alquiler_Vehiculos.Extensions;
@@ -20,28 +19,30 @@ public class ValoracionesController(
 ) : ControllerBase {
 
     /// <summary>
-    /// Crea una valoración asociada al usuario autenticado.
+    /// Crea una valoración del cliente autenticado sobre una reserva suya finalizada.
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(ValoracionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(
         [FromBody] CreateValoracionDto dto) {
 
-        var usuarioId = ObtenerUsuarioId();
+        var clienteId = ObtenerClienteId();
 
-        if (usuarioId is null)
-            return Unauthorized();
+        if (clienteId is null)
+            return Forbid();
 
         logger.LogInformation(
-            "Creación de valoración solicitada por el usuario {UsuarioId}",
-            usuarioId);
+            "Creación de valoración solicitada por el cliente {ClienteId}",
+            clienteId);
 
         var resultado = await valoracionService.Create(
             dto,
-            usuarioId.Value);
+            clienteId.Value);
 
         return resultado.Match(
             creada => CreatedAtAction(
@@ -64,15 +65,15 @@ public class ValoracionesController(
         Guid id,
         [FromBody] UpdateValoracionDto dto) {
 
-        var usuarioId = ObtenerUsuarioId();
+        var clienteId = ObtenerClienteId();
 
-        if (usuarioId is null)
-            return Unauthorized();
+        if (clienteId is null)
+            return Forbid();
 
         var resultado = await valoracionService.Update(
             dto,
             id,
-            usuarioId.Value);
+            clienteId.Value);
 
         return resultado.Match(
             actualizada => Ok(actualizada),
@@ -89,14 +90,14 @@ public class ValoracionesController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id) {
 
-        var usuarioId = ObtenerUsuarioId();
+        var clienteId = ObtenerClienteId();
 
-        if (usuarioId is null)
-            return Unauthorized();
+        if (clienteId is null)
+            return Forbid();
 
         var resultado = await valoracionService.Delete(
             id,
-            usuarioId.Value);
+            clienteId.Value);
 
         return resultado.Match(
             _ => NoContent(),
@@ -119,11 +120,16 @@ public class ValoracionesController(
             error => error.ToHttpResult());
     }
 
-    // ── Helper para obtener el usuario del JWT ─────────────────
+    // ── Helper para obtener el cliente del JWT ─────────────────
 
-    private Guid? ObtenerUsuarioId() =>
+    /// <summary>
+    /// Id del perfil de cliente (claim <c>cliente_id</c>), que es el que se guarda en
+    /// <c>Reserva.ClienteId</c>. No es el id del usuario de Identity (<c>NameIdentifier</c>).
+    /// Es null para el personal, que no tiene perfil de cliente.
+    /// </summary>
+    private Guid? ObtenerClienteId() =>
         Guid.TryParse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.FindFirstValue("cliente_id"),
             out var id)
                 ? id
                 : null;

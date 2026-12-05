@@ -1,0 +1,26 @@
+meta {
+  name: [382] VALORACIONES - Eliminar de otro cliente (403)
+  type: http
+  seq: 23
+}
+
+delete {
+  url: {{baseUrl}}/api/valoraciones/{{valoracionId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{nuevoClienteToken}}
+}
+
+script:post-response {
+  test("Eliminar ajena - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

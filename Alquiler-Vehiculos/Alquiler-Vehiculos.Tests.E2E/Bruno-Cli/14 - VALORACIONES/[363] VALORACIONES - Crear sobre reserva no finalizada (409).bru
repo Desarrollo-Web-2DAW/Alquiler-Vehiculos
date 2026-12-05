@@ -1,0 +1,42 @@
+meta {
+  name: [363] VALORACIONES - Crear sobre reserva no finalizada (409)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 4,
+    "texto": "Todavía no he usado el coche"
+  }
+}
+
+script:post-response {
+  test("Reserva no finalizada - Status 409 Conflict", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Reserva no finalizada - Código RESERVA_NO_FINALIZADA", function () {
+    expect(res.getBody().code).to.equal("RESERVA_NO_FINALIZADA");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Solo se pueden valorar reservas en estado Finalizada; esta está Confirmada.
+}
