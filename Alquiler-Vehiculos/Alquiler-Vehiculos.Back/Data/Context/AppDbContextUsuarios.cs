@@ -183,6 +183,7 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
         
         // ── Extras (RF-24) ───────────────────────────────────────────────────
         modelBuilder.Entity<Extra>(entity => {
+            entity.ToTable("extras");
             entity.HasKey(c => c.Id);
             entity.Property(c => c.Id).ValueGeneratedOnAdd();
             entity.Property(c => c.Nombre).IsRequired();
