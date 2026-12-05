@@ -130,6 +130,7 @@ public class ExtraRepository(AppDbContextUsuarios context, ILogger<ExtraReposito
 
         var restaurado = existente with
         {
+            IsActive = true,
             DeletedAt = null,
             UpdatedAt = DateTime.UtcNow
         };

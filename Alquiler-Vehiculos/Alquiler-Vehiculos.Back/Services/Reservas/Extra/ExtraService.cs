@@ -310,9 +310,7 @@ public class ExtraService(
     {
         Log.Debug("Iniciando restauración del extra con ID {Id}", key);
 
-        var existente = await repository.GetById(key);
-
-        if (existente == null)
+        if (!await repository.ExistById(key))
         {
             Log.Warning("No se puede restaurar el extra {Id}: no se encuentra en el histórico", key);
 
@@ -321,23 +319,14 @@ public class ExtraService(
             );
         }
 
-        if (existente.IsActive)
+        var restaurado = await repository.Restore(key);
+
+        if (restaurado == null)
         {
             Log.Warning("No se puede restaurar el extra {Id}: ya se encuentra activo", key);
 
             return Result.Failure<ExtraDto, DomainError>(
                 ExtraError.ExtraYaActivo(key)
-            );
-        }
-
-        var restaurado = await repository.Restore(key);
-
-        if (restaurado == null)
-        {
-            Log.Error("No se ha podido completar la restauración del extra con ID {Id}", key);
-
-            return Result.Failure<ExtraDto, DomainError>(
-                ExtraError.NotFoundExtra(key)
             );
         }
 

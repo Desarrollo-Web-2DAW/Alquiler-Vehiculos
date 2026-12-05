@@ -659,7 +659,7 @@ public class ExtraServiceTests {
         public async Task Restore_ExtraDeBaja_LoReactivaYLimpiaLaCache() {
             // Arrange
             var existente = NuevoExtra(activo: false);
-            RepositorioMock.Setup(r => r.GetById(existente.Id)).ReturnsAsync(existente);
+            RepositorioMock.Setup(r => r.ExistById(existente.Id)).ReturnsAsync(true);
             RepositorioMock
                 .Setup(r => r.Restore(existente.Id))
                 .ReturnsAsync(existente with { IsActive = true, DeletedAt = null });
@@ -675,13 +675,33 @@ public class ExtraServiceTests {
         }
 
         /// <summary>
+        /// Dado un extra de baja, cuando se restaura,
+        /// entonces no lo busca con GetById, que solo ve los extras activos.
+        /// </summary>
+        [Test]
+        public async Task Restore_ExtraDeBaja_NoUsaLaBusquedaDeActivos() {
+            // Arrange
+            var existente = NuevoExtra(activo: false);
+            RepositorioMock.Setup(r => r.ExistById(existente.Id)).ReturnsAsync(true);
+            RepositorioMock
+                .Setup(r => r.Restore(existente.Id))
+                .ReturnsAsync(existente with { IsActive = true, DeletedAt = null });
+
+            // Act
+            await Servicio.Restore(existente.Id);
+
+            // Assert
+            RepositorioMock.Verify(r => r.GetById(It.IsAny<Guid>()), Times.Never);
+        }
+
+        /// <summary>
         /// Dado un identificador que no existe, cuando se restaura,
         /// entonces devuelve no encontrado y no restaura nada.
         /// </summary>
         [Test]
         public async Task Restore_NoExiste_DevuelveNotFoundYNoRestaura() {
             // Arrange
-            RepositorioMock.Setup(r => r.GetById(It.IsAny<Guid>())).ReturnsAsync((Extra?)null);
+            RepositorioMock.Setup(r => r.ExistById(It.IsAny<Guid>())).ReturnsAsync(false);
 
             // Act
             var resultado = await Servicio.Restore(Guid.NewGuid());
@@ -694,13 +714,14 @@ public class ExtraServiceTests {
 
         /// <summary>
         /// Dado un extra que ya está activo, cuando se restaura,
-        /// entonces devuelve un conflicto de extra ya activo y no restaura nada.
+        /// entonces devuelve un conflicto de extra ya activo y no limpia la caché.
         /// </summary>
         [Test]
-        public async Task Restore_YaActivo_DevuelveConflictYNoRestaura() {
+        public async Task Restore_YaActivo_DevuelveConflictYNoLimpiaCache() {
             // Arrange
             var existente = NuevoExtra();
-            RepositorioMock.Setup(r => r.GetById(existente.Id)).ReturnsAsync(existente);
+            RepositorioMock.Setup(r => r.ExistById(existente.Id)).ReturnsAsync(true);
+            RepositorioMock.Setup(r => r.Restore(existente.Id)).ReturnsAsync((Extra?)null);
 
             // Act
             var resultado = await Servicio.Restore(existente.Id);
@@ -709,26 +730,6 @@ public class ExtraServiceTests {
             resultado.IsFailure.Should().BeTrue();
             resultado.Error.Should().BeOfType<ConflictError>();
             resultado.Error.Code.Should().Be("EXTRA_YA_ACTIVO");
-            RepositorioMock.Verify(r => r.Restore(It.IsAny<Guid>()), Times.Never);
-        }
-
-        /// <summary>
-        /// Dado que el repositorio no consigue restaurar, cuando se restaura,
-        /// entonces devuelve no encontrado y no limpia la caché.
-        /// </summary>
-        [Test]
-        public async Task Restore_RepositorioFalla_DevuelveNotFoundYNoLimpiaCache() {
-            // Arrange
-            var existente = NuevoExtra(activo: false);
-            RepositorioMock.Setup(r => r.GetById(existente.Id)).ReturnsAsync(existente);
-            RepositorioMock.Setup(r => r.Restore(existente.Id)).ReturnsAsync((Extra?)null);
-
-            // Act
-            var resultado = await Servicio.Restore(existente.Id);
-
-            // Assert
-            resultado.IsFailure.Should().BeTrue();
-            resultado.Error.Should().BeOfType<NotFoundError>();
             CacheMock.Verify(c => c.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
     }
