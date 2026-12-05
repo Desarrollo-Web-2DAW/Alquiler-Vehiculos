@@ -2,8 +2,8 @@
 
 > Bloque **Clientes y documentos (RF-13 a RF-18, RF-20)** más los permisos de sus endpoints (RF-46) y **CU-19**.
 > Este documento está listo para volcarse en la *Memoria de diseño*.
-> Autor: Cristian. Estado a 29/11/2026: fusionado en `dev` (PR #6), con las pruebas del controlador y la
-> verificación de extremo a extremo hechas. Solo falta la baja con reservas vivas, que depende del módulo de reservas.
+> Autor: Cristian. Estado a 05/12/2026: fusionado en `dev` (PR #6), con las pruebas del controlador, la
+> verificación de extremo a extremo y la baja con reservas vivas (409) conectada y probada.
 
 ---
 
@@ -70,6 +70,7 @@ devuelven valores planos (`null`, `false`) y es el servicio quien los convierte 
   el recargo se aplica igual a todo el alquiler.
 - **Baja (RF-13, CU-19):** siempre lógica. Se conserva la fila con `IsDeleted`, `DeletedAt` y `Activo = false`.
   Un cliente de baja no puede iniciar sesión (lo comprueba `AuthService`) y solo lo ve el administrador.
+  Si el cliente tiene reservas vivas, la baja se rechaza con 409 (`CLIENTE_CON_RESERVAS_VIVAS`).
   No existe el borrado duro.
 
 ## 4. Matriz de permisos
@@ -95,7 +96,7 @@ El alta de un cliente con su propia cuenta ya existe en `/api/auth/signup`. Para
 | `GET /api/clientes/{id}` | 200 | 401, 403, 404 |
 | `POST /api/clientes` | 201 con `Location` | 400 (detalle por campo), 401, 403, 409 |
 | `PUT /api/clientes/{id}` | 200 | 400, 401, 403, 404, 409 |
-| `DELETE /api/clientes/{id}` | 204 | 401, 403, 404 |
+| `DELETE /api/clientes/{id}` | 204 | 401, 403, 404, 409 (reservas vivas) |
 
 Página mínima 1 y tamaño entre 1 y 100. La búsqueda no distingue mayúsculas y mira nombre, apellidos, correo y los
 tres documentos.
@@ -115,10 +116,10 @@ Algoritmo de la MRZ: cada carácter vale su número si es dígito, 0 si es `<`, 
 se multiplica por el peso cíclico 7, 3, 1, se suma todo y el resto de dividir entre 10 es la clave. Ejemplo del
 enunciado: `800101` suma 64 y su clave es 4.
 
-**Fuente (por comprobar antes de entregar):** OACI, Doc 9303, documentos de viaje legibles por máquina de tamaño
-TD3 (pasaportes): en la segunda línea de la MRZ, las posiciones 1 a 9 son el número de documento y la 10 su dígito
-de control. El enunciado pide verificar la estructura en la fuente y citarla: hay que abrirla y confirmar las
-posiciones antes de poner la cita definitiva.
+**Fuente:** OACI, Doc 9303 *Machine Readable Travel Documents*, 8.ª edición (2021). La parte 3 define el dígito de
+control (pesos 7, 3, 1 y resto entre 10). La parte 4 define los pasaportes de tamaño TD3: en la segunda línea de la
+MRZ, las posiciones 1 a 9 son el número de documento (con `<` de relleno si es más corto) y la 10, su dígito de
+control.
 
 ## 7. Decisiones de diseño
 
@@ -149,7 +150,7 @@ son decisiones nuestras que se salen del material del profesor y se declaran aqu
 **D4 — Pasaporte: nueve caracteres más un dígito de control.**
 - *Justificación:* RF-18 dice que el número de documento ocupa nueve caracteres de la MRZ.
 - *Alternativa descartada:* validar solo el formato (longitud y caracteres), por no cumplir RF-18.
-- *Declarado:* hay que citar la fuente (apartado 6).
+- *Fuente:* OACI, Doc 9303, citada en el apartado 6.
 
 **D5 — Listado filtrado y paginado en el servicio.**
 - *Justificación:* como el `GetPaged` del profesor: el repositorio devuelve la lista y el servicio corta la página.
@@ -189,8 +190,14 @@ son decisiones nuestras que se salen del material del profesor y se declaran aqu
 - *Justificación:* RF-46 dice que el trabajador no toca usuarios; CU-19 dice que el propio cliente pide su baja.
 - *Alternativa descartada:* que el trabajador pueda dar de baja, y que un cliente pueda listar (vería a otros).
 
-**D13 — La baja con reservas vivas queda pendiente, sin abstracción provisional.**
-- *Justificación:* depende del módulo de reservas, que no existe. `ClienteError.ConReservasVivas` ya está preparado.
+**D13 — La baja con reservas vivas se comprueba con el repositorio de reservas.**
+- *Justificación:* mientras no existía el módulo de reservas se dejó pendiente, con `ClienteError.ConReservasVivas`
+  preparado. Al llegar ese módulo, `ClienteService` recibe `IReservaRepository` y `DeleteAsync` pregunta
+  `ClienteTieneReservasVivasAsync` antes de dar de baja: si hay reservas vivas devuelve 409
+  (`CLIENTE_CON_RESERVAS_VIVAS`) y no llega al repositorio de clientes.
+- *Declarado (★):* la conexión la hizo el líder del equipo con una dependencia opcional
+  (`IReservaRepository? reservaRepository = null`), para no romper las pruebas que crean el servicio sin ella. El
+  profesor no usa dependencias opcionales en sus servicios.
 - *Alternativa descartada:* una interfaz con una implementación provisional que siempre dijera "no hay reservas",
   que ocultaría la regla incumplida y no existe en el material.
 
@@ -232,11 +239,20 @@ son decisiones nuestras que se salen del material del profesor y se declaran aqu
 | `ClienteCreateValidator` | RF-13, RF-14, RF-15 | 34 | Unitarias |
 | `ClienteUpdateValidator` | RF-13, RF-14, RF-15 | 30 | Unitarias |
 | `ClienteMapper` | RF-13 | 8 | Unitarias |
-| `ClienteService` (repositorio simulado con Moq) | RF-13 | 24 | Unitarias |
+| `ClienteService` (repositorios simulados con Moq) | RF-13, CU-19 | 25 | Unitarias |
 | Reglas de edad de `Cliente` | RF-13 | 14 | Unitarias |
-| `ClienteRepository` contra PostgreSQL real (Testcontainers) | RF-13, CU-19 | 28 | Integración |
-| `ClientesController` con `WebApplicationFactory` y PostgreSQL real | RF-13, RF-14, RF-46, CU-19 | 26 | Integración |
-| **Total** | | **237** | 183 unitarias y 54 de integración |
+| `ClienteRepository` contra PostgreSQL real (Testcontainers) | RF-13, CU-19 | 25 | Integración |
+| `ClientesController` con `WebApplicationFactory` y PostgreSQL real | RF-13, RF-14, RF-46, CU-19 | 27 | Integración |
+| **Total** | | **236** | 184 unitarias y 52 de integración |
+
+Recuento sacado de una ejecución real (05/12/2026), todas en verde.
+
+**Baja con reservas vivas (409).** En el servicio, la clase `DeleteConReservas` comprueba tres casos: con reservas
+vivas devuelve `ConflictError` y no llama a `DeleteAsync` del repositorio (`Times.Never`); sin reservas da de baja;
+y sin reservas pero con un cliente inexistente devuelve 404. En el controlador,
+`Delete_ClienteConReservaViva_Devuelve409YNoLoDaDeBaja` guarda una reserva confirmada en el PostgreSQL de
+Testcontainers, pide la baja como administrador (409 con `CLIENTE_CON_RESERVAS_VIVAS`) y comprueba que el cliente
+sigue activo.
 
 Estilo del profesor: NUnit, FluentAssertions y Moq, patrón Arrange, Act y Assert, y clases anidadas de casos
 positivos y negativos. Donde un fallo debe cortar el camino se comprueba con `Times.Never`.
@@ -262,15 +278,20 @@ histórico y CU-19. Todas dieron el resultado esperado, y las pruebas del contro
 **Colección de Bruno.** La carpeta `4 - CLIENTES` de `Tests.E2E/Bruno-Cli` tiene 25 peticiones (`[020]` a `[044]`)
 con el mismo formato que las demás: sin sesión, permisos por rol, alta y validación, consulta propia y ajena,
 modificación, baja lógica y CU-19. Reutiliza los tokens que guardan los inicios de sesión de `1 - AUTHENTICATION`, así
-que se ejecuta con la colección entera (`bru run --env local`).
+que se ejecuta junto con esa carpeta.
+
+Se ejecuta con el script de E2E del equipo, que levanta en Docker una API y unas bases de datos desechables:
+
+```powershell
+.\scripts\bruno-e2e.ps1 -Carpetas "1 - AUTHENTICATION","4 - CLIENTES"
+```
+
+Resultado (05/12/2026): 36 peticiones y 56 comprobaciones, todas en verde. La primera ejecución destapó un fallo
+de la propia colección, no de la API: `[031]` leía el correo del entorno con `bru.getVar`, que solo ve las variables
+guardadas durante la ejecución, y se cambió por `bru.getEnvVar`.
 
 ## 9. Pendientes del módulo
 
-- **Baja con reservas vivas (409, RF-13 y CU-19):** depende del módulo de reservas (D13). Hoy solo existe el
-  modelo `Reserva` y el cálculo de precios; falta su repositorio y su servicio. `ClienteError.ConReservasVivas` ya
-  está preparado: cuando exista la consulta "¿este cliente tiene reservas vivas?", se llama desde `DeleteAsync`.
-- **La colección de Bruno de clientes no se ha ejecutado con `bru run`:** hay que lanzarla con la API arrancada
-  antes de darla por buena. Las mismas comprobaciones sí están automatizadas en las pruebas del controlador.
 - **El teléfono no es único:** `ClienteError.TelefonoExistente` existe pero no se usa; el enunciado no lo pide y la
   base de datos no tiene ese índice.
 
@@ -300,4 +321,5 @@ autorización los registra la base.
 1. Los algoritmos de DNI, NIE y pasaporte no aparecen en su material: ¿es válida su implementación con
    construcciones básicas (D3)?
 2. ¿Se puede usar `DateOnly` para la fecha de nacimiento, o prefiere `DateTime` (D14)?
-3. ¿Cómo prefiere que se pruebe la baja con reservas vivas mientras no exista el módulo de reservas (D13)?
+3. ¿Es aceptable que el repositorio de reservas llegue al servicio de clientes como dependencia opcional
+   (`IReservaRepository? = null`), o prefiere que sea obligatoria (D13)?
