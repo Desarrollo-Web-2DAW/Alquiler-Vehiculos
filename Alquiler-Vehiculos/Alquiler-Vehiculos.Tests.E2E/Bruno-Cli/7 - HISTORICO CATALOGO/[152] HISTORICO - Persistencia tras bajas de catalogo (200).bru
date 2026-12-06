@@ -20,7 +20,7 @@ tests {
     expect(vehiculo).to.not.be.undefined;
     expect(vehiculo.marca).to.equal(bru.getVar("marcaHistoricoNombre"));
     expect(vehiculo.concesionario).to.equal(bru.getVar("concesionarioHistoricoId"));
-    expect(vehiculo.foto).to.equal(bru.getVar("fotoActualHistorico"));
+    expect(vehiculo.fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoActualHistorico"));
     expect(vehiculo.estado).to.equal("Disponible");
     expect(vehiculo.isActivo).to.equal(true);
   });

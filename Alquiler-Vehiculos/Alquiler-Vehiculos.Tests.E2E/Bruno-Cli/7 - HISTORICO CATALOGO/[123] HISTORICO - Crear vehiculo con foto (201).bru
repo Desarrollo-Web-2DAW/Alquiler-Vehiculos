@@ -36,8 +36,8 @@ tests {
     expect(vehiculo.isActivo).to.equal(true);
     expect(vehiculo.marca).to.equal(bru.getVar("marcaHistoricoNombre"));
     expect(vehiculo.concesionario).to.equal(bru.getVar("concesionarioHistoricoId"));
-    expect(vehiculo.foto).to.be.a("string").that.is.not.empty;
+    expect(vehiculo.fotoRuta).to.be.a("string").and.include("/vehiculos/");
     bru.setVar("vehiculoHistoricoId", vehiculo.id);
-    bru.setVar("fotoAnteriorHistorico", vehiculo.foto);
+    bru.setVar("fotoAnteriorHistorico", vehiculo.fotoRuta.split("/").pop());
   });
 }

@@ -31,9 +31,9 @@ tests {
   test("Vehículo propio y foto inicial", function () {
     expect(res.getStatus()).to.equal(201);
     expect(res.getBody().id).to.match(/^[A-Za-z0-9_-]{11}$/);
-    expect(res.getBody().foto).to.be.a("string").that.is.not.empty;
+    expect(res.getBody().fotoRuta).to.be.a("string").and.include("/vehiculos/");
     bru.setVar("vehiculoValidacionId", res.getBody().id);
     bru.setVar("vehiculoValidacionOriginal", res.getBody());
-    bru.setVar("fotoValidacionOriginal", res.getBody().foto);
+    bru.setVar("fotoValidacionOriginal", res.getBody().fotoRuta.split("/").pop());
   });
 }

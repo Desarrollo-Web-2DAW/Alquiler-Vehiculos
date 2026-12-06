@@ -106,7 +106,7 @@ public class FotosController(IFotoService service, IStorageService storage) : Co
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<Foto>> Create([FromForm] IFormFile? archivo) {
-        if (archivo is null) return BadRequest();
+        // El servicio valida también la ausencia del fichero (400 con detalle en «archivo»).
         return (await service.Create(archivo, "vehiculos")).Match(
             response => CreatedAtAction(nameof(GetById), new { nombre = response.Nombre }, response),
             error => error.ToHttpResult<Foto>()

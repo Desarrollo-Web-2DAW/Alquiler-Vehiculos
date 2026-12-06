@@ -1,0 +1,22 @@
+meta {
+  name: [138] HISTORICO - Metadatos de foto conservada tras rechazo (200)
+  type: http
+  seq: 19
+}
+get {
+  url: {{baseUrl}}/api/fotos/historico/{{fotoActualHistorico}}
+  body: none
+  auth: bearer
+}
+auth:bearer {
+  token: {{adminToken}}
+}
+tests {
+  // Assert: el rechazo de [136] no modifica la foto: sigue activa y sin fecha de baja.
+  test("RF-48: la foto del vehículo retirado se conserva intacta", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nombre).to.equal(bru.getVar("fotoActualHistorico"));
+    expect(res.getBody().activo).to.equal(true);
+    expect(res.getBody().deletedAt).to.equal(null);
+  });
+}
