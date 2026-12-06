@@ -3,6 +3,7 @@ using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 using FluentValidation;
 using Alquiler_Vehiculos.Mappers.Vehiculo;
+using Alquiler_Vehiculos.Errors.Vehiculo;
 
 namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Vehiculo;
 
@@ -43,6 +44,11 @@ public class CreateVehiculoValidator : AbstractValidator<CreateVehiculoDto>
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("El código ACRISS no puede estar vacío.")
             .Matches(_patronAcriss).WithMessage("El código ACRISS debe constar exactamente de 4 letras.")
+            // Combustible (4ª letra): sin especificar e hidrógeno se rechazan con un mensaje propio.
+            .Must(acriss => acriss[3] is not ('R' or 'N'))
+            .WithMessage(_ => VehiculoError.CombustibleSinEspecificar().Message)
+            .Must(acriss => acriss[3] is not ('A' or 'B'))
+            .WithMessage(_ => VehiculoError.CombustibleNoContemplado().Message)
             .Must(ValidarCodigoAcriss).WithMessage("El código ACRISS contiene valores no válidos en sus letras.");
 
         RuleFor(v => v.Color)

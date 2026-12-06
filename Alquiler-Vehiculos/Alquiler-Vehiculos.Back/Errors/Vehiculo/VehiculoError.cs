@@ -60,6 +60,26 @@ public static class VehiculoError
     {
         return ValidationError.Create("El Acriss dado no es correcto respecto al catálogo, tipo de Combustible no válido");
     }
+
+    /// <summary>
+    /// Crea un error de validación cuando la cuarta letra del código ACRISS indica un combustible
+    /// sin especificar (R o N): el combustible es un dato obligatorio del vehículo (RF-04).
+    /// </summary>
+    /// <returns>Una instancia de <see cref="ValidationError"/> (HTTP 400).</returns>
+    public static ValidationError CombustibleSinEspecificar()
+    {
+        return ValidationError.Create("El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.");
+    }
+
+    /// <summary>
+    /// Crea un error de validación cuando la cuarta letra del código ACRISS indica hidrógeno (A o B):
+    /// la flota trabaja con un esquema cerrado de cuatro combustibles (RF-04) que no lo contempla.
+    /// </summary>
+    /// <returns>Una instancia de <see cref="ValidationError"/> (HTTP 400).</returns>
+    public static ValidationError CombustibleNoContemplado()
+    {
+        return ValidationError.Create("El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.");
+    }
     
     /// <summary>
     /// Crea un error de tipo <see cref="BadRequestError"/> cuando la cuarta letra del código ACRISS no corresponde a una transmisión válida.
