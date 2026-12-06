@@ -1,5 +1,7 @@
-﻿using Alquiler_Vehiculos.Generators;
+﻿using Alquiler_Vehiculos.Enums.Taller;
+using Alquiler_Vehiculos.Generators;
 using Alquiler_Vehiculos.Models.Storage;
+using Alquiler_Vehiculos.Models.Taller;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Microsoft.EntityFrameworkCore;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
@@ -7,7 +9,7 @@ using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 namespace Alquiler_Vehiculos.Data.Context;
 
 /// <summary>
-/// Contexto de PostgreSQL del catálogo: vehículos, fotografías, concesionarios y pólizas.
+/// Contexto de PostgreSQL del catálogo: vehículos, fotografías, concesionarios, pólizas y partes de taller.
 /// Utiliza una base de datos distinta de la del contexto de usuarios.
 /// </summary>
 /// <param name="options">Opciones de conexión y proveedor de Entity Framework Core.</param>
@@ -21,6 +23,14 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
     public DbSet<ConcesionarioModel> Concesionarios => Set<ConcesionarioModel>();
     /// <summary>Pólizas del catálogo de seguros.</summary>
     public DbSet<PolizaModel> Polizas => Set<PolizaModel>();
+    /// <summary>
+    /// Partes de taller (RF-08). Viven junto a los vehículos para que abrir o cerrar un parte
+    /// y cambiar el estado del vehículo puedan ir en la misma transacción (RF-05).
+    /// </summary>
+    public DbSet<ParteTaller> PartesTaller => Set<ParteTaller>();
+
+    /// <summary>Nombre del índice único parcial «un solo parte abierto por vehículo» (RF-08).</summary>
+    public const string IndiceParteAbiertoPorVehiculo = "UX_partes_taller_vehiculo_abierto";
 
     /// <summary>
     /// Configura la generación de identificadores, los campos obligatorios, la precisión
@@ -105,6 +115,35 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(c => c.Telefono).IsRequired();
             entity.HasIndex(v => v.Telefono).IsUnique();
             entity.Property(c => c.Email).IsRequired();
+        });
+
+        modelBuilder.Entity<ParteTaller>(entity => {
+            entity.ToTable("partes_taller");
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Id).ValueGeneratedNever();
+            entity.Property(p => p.Fecha).IsRequired();
+            // El trabajador vive en la base de usuarios: se guarda su Id sin clave foránea.
+            entity.Property(p => p.QuienLoTramita).IsRequired();
+            entity.Property(p => p.Descripcion).IsRequired().HasMaxLength(1000);
+            entity.Property(p => p.VehiculoId).IsRequired().HasMaxLength(11);
+            entity.Property(p => p.Estado).IsRequired();
+
+            // Mismo contexto que el vehículo: la referencia se garantiza con clave foránea.
+            // Restrict conserva el historial de partes aunque el vehículo se dé de baja (es lógica).
+            entity.HasOne<VehiculoModel>()
+                .WithMany()
+                .HasForeignKey(p => p.VehiculoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Historial por vehículo y listado de partes abiertos (CU-08).
+            entity.HasIndex(p => p.VehiculoId, "IX_partes_taller_VehiculoId");
+            entity.HasIndex(p => p.Estado);
+
+            // RF-08: un solo parte abierto por vehículo, garantizado por la base de datos
+            // aunque dos peticiones lleguen a la vez. Abierto se guarda como 0.
+            entity.HasIndex(p => p.VehiculoId, IndiceParteAbiertoPorVehiculo)
+                .IsUnique()
+                .HasFilter($"\"Estado\" = {(int)EstadoParte.Abierto}");
         });
     }
 }

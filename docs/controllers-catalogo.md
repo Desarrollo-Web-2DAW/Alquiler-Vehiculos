@@ -83,7 +83,11 @@ por perfil bajo una clave de caché compartida.
 
 En búsquedas agrupadas se mantiene RF-06: solo Admin ve grupos sin unidades libres;
 el resto no recibe esos grupos. El recuento total incluye unidades ocupadas, sin
-convertirlas en unidades disponibles. La disponibilidad por fechas sigue pendiente.
+convertirlas en unidades disponibles. Con `fechaRecogida` y `fechaDevolucion`, las
+unidades libres se calculan con las reservas vivas que se solapan con la franja
+(`IReservaRepository.FindVehiculosOcupadosAsync`), igual que la disponibilidad del módulo
+de reservas: el estado actual Reservado o EnAlquiler no impide estar libre en otra franja,
+y Mantenimiento y Retirado excluyen siempre. No se comprueba el horario de oficina.
 
 Guía para la comprobación dentro de la acción: [UD02 §17.7, autorización basada en recursos](https://github.com/joseluisgs/DesarrolloWebEntornosServidor-02-2026-2027/blob/main/17-autorizacion.md#177-autorización-basada-en-recursos).
 Se adapta la comprobación de rol y del recurso a la visibilidad de vehículos de

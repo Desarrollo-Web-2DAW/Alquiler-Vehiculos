@@ -1,24 +1,29 @@
 meta {
-  name: [273] BUSQUEDAS - Tras retirar toda la flota propia sin token (200)
+  name: [279] BUSQUEDAS - Momento actual tras cancelar como Admin (200)
   type: http
-  seq: 73
+  seq: 79
 }
 
 get {
   url: {{baseUrl}}/api/vehiculo/search?marca={{bqMarca}}
   body: none
-  auth: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
 }
 
 tests {
-  test("RF-06: recuento exacto (Tras retirar toda la flota propia)", function () {
+  test("RF-06: al cancelar, las unidades vuelven a estar libres ahora", function () {
     expect(res.getStatus()).to.equal(200);
     const grupos = res.getBody();
     expect(grupos).to.be.an("array");
     grupos.forEach(g => expect(g.marca).to.equal(bru.getVar("bqMarca")));
     const firma = g => [g.modelo, g.categoria, g.unidadesTotales, g.unidadesLibres].join("|");
     const esperado = [
-      
+      [bru.getVar("bqAlfa"), "Hatchback", 2, 2],
+      [bru.getVar("bqBeta"), "Suv", 2, 2]
     ].map(e => e.join("|")).sort();
     expect(grupos.map(firma).sort()).to.deep.equal(esperado);
   });

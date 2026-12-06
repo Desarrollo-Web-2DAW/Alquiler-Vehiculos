@@ -193,6 +193,8 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();
             entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
+        });
+
         modelBuilder.Entity<Valoracion>(entity =>
         {
             entity.ToTable("valoraciones");

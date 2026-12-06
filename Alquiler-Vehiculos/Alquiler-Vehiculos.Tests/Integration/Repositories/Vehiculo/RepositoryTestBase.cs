@@ -28,6 +28,8 @@ public abstract class RepositoryTestBase {
     [SetUp]
     public async Task LimpiarDatos() {
         await using var db = CrearContexto();
+        // Los partes referencian vehículos con borrado restringido: se borran antes.
+        await db.PartesTaller.ExecuteDeleteAsync();
         await db.Vehiculos.ExecuteDeleteAsync();
         await db.Fotos.ExecuteDeleteAsync();
         await db.Concesionarios.ExecuteDeleteAsync();

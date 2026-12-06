@@ -1,0 +1,38 @@
+meta {
+  name: [271] BUSQUEDAS - Arrange reserva de V5 en la franja A como Cliente (201)
+  type: http
+  seq: 71
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "vehiculoId": "{{bqV5Id}}",
+    "fechaRecogida": "{{bqFranjaAInicio}}",
+    "fechaDevolucion": "{{bqFranjaAFin}}",
+    "observaciones": "E2E RF-06 disponibilidad por franja"
+  }
+}
+
+tests {
+  test("Arrange: reserva viva (Pendiente) de la unidad concreta en la franja A", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().vehiculoId).to.equal(bru.getVar("bqV5Id"));
+    bru.setVar("bqReservaV5Id", res.getBody().id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

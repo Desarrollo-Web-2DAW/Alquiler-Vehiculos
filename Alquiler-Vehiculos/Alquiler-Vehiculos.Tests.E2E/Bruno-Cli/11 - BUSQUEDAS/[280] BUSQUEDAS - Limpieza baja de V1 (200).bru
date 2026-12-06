@@ -1,11 +1,11 @@
 meta {
-  name: [270] BUSQUEDAS - Limpieza baja de V4 (200)
+  name: [280] BUSQUEDAS - Limpieza baja de V1 (200)
   type: http
-  seq: 70
+  seq: 80
 }
 
 delete {
-  url: {{baseUrl}}/api/vehiculo/{{bqV4Id}}
+  url: {{baseUrl}}/api/vehiculo/{{bqV1Id}}
   body: none
   auth: bearer
 }
@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 tests {
-  test("Limpieza: V4 retirado", function () {
+  test("Limpieza: V1 retirado", function () {
     expect(res.getStatus()).to.equal(200);
   });
 }

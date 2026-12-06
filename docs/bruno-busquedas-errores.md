@@ -2,7 +2,7 @@
 
 Parte del reparto: búsquedas, permisos y errores de catálogos (RF-06, RF-09, RF-10, RF-46).
 No se modifican las carpetas 4–8, ni la 9/10 del compañero, ni `scripts/bruno-e2e.ps1`.
-Numeración propia para no colisionar: 11 usa `[201]–[275]` y 12 usa `[301]–[357]`.
+Numeración propia para no colisionar: 11 usa `[201]–[287]` y 12 usa `[301]–[357]`.
 
 ## Comando ejecutado
 

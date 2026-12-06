@@ -25,9 +25,10 @@ public interface IVehiculoService : ICrudService<CreateVehiculoDto, UpdateVehicu
     /// </param>
     /// <returns>Los grupos con sus unidades totales y libres, o un error de dominio si la petición no es válida.</returns>
     /// <remarks>
-    /// Actualmente cuenta la disponibilidad según el estado del vehículo.
-    /// Las búsquedas con fechas devuelven un error explícito mientras no esté integrado
-    /// el contrato de disponibilidad del módulo de reservas; no se calcula un recuento ficticio.
+    /// Sin fechas, una unidad cuenta como libre si está activa y <c>Disponible</c> en este momento.
+    /// Con <c>FechaRecogida</c> y <c>FechaDevolucion</c>, cuenta como libre si está activa, no está en
+    /// Mantenimiento ni Retirada y no tiene reservas vivas que se solapen con la franja
+    /// (misma consulta que la disponibilidad del módulo de reservas).
     /// </remarks>
     Task<Result<IEnumerable<QueryResponseVehiculoDto>, DomainError>> GetByFilters(QueryRequestVehiculoDto request, bool esAdmin = false);
 

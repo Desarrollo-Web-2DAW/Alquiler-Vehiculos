@@ -22,6 +22,10 @@ public class VehiculoErrorTests {
             ValidationError.Create("El Acriss dado no es correcto respecto al catálogo, tipo de Categoría no válido"), "TipoCarroceria");
         yield return Caso(() => VehiculoError.TipoCombustible(),
             ValidationError.Create("El Acriss dado no es correcto respecto al catálogo, tipo de Combustible no válido"), "TipoCombustible");
+        yield return Caso(() => VehiculoError.CombustibleSinEspecificar(),
+            ValidationError.Create("El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos."), "CombustibleSinEspecificar");
+        yield return Caso(() => VehiculoError.CombustibleNoContemplado(),
+            ValidationError.Create("El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos."), "CombustibleNoContemplado");
         yield return Caso(() => VehiculoError.TipoDeTransmision(),
             ValidationError.Create("El Acriss dado no es correcto respecto al catálogo, tipo de Transmision no válido"), "TipoTransmision");
         yield return Caso(() => VehiculoError.TipoColorInvalido(),
@@ -35,6 +39,9 @@ public class VehiculoErrorTests {
         yield return Caso(() => VehiculoError.VehiculoConPartesAbiertos(Id),
             new ConflictError("VEHICULO_CON_PARTE_ABIERTO",
                 $"No se puede dar de baja el vehículo '{Id}' porque tiene un parte de taller abierto."), "PartesAbiertos");
+        yield return Caso(() => VehiculoError.VehiculoConReservasVivas(Id),
+            new ConflictError("VEHICULO_CON_RESERVAS_VIVAS",
+                $"No se puede dar de baja el vehículo '{Id}' porque tiene reservas vivas."), "ReservasVivas");
         yield return Caso(() => VehiculoError.BorradoError(),
             new BusinessRuleError("BORRADO_VEHICULO", "No se ha podido completar la operación de borrado del vehículo."), "Borrado");
     }
