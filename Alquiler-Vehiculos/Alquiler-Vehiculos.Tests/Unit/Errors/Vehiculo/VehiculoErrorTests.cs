@@ -35,6 +35,9 @@ public class VehiculoErrorTests {
         yield return Caso(() => VehiculoError.VehiculoConPartesAbiertos(Id),
             new ConflictError("VEHICULO_CON_PARTE_ABIERTO",
                 $"No se puede dar de baja el vehículo '{Id}' porque tiene un parte de taller abierto."), "PartesAbiertos");
+        yield return Caso(() => VehiculoError.VehiculoConReservasVivas(Id),
+            new ConflictError("VEHICULO_CON_RESERVAS_VIVAS",
+                $"No se puede dar de baja el vehículo '{Id}' porque tiene reservas vivas."), "ReservasVivas");
         yield return Caso(() => VehiculoError.BorradoError(),
             new BusinessRuleError("BORRADO_VEHICULO", "No se ha podido completar la operación de borrado del vehículo."), "Borrado");
     }

@@ -7,6 +7,7 @@ using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Valoraciones;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
@@ -157,6 +158,7 @@ public partial class VehiculoServiceTests
     private Mock<IMarcaRepository> _marcaRepository = null!;
     private Mock<IValoracionesRepository> _valoracionesRepository = null!;
     private Mock<IParteTallerService> _tallerService = null!;
+    private Mock<IReservaRepository> _reservaRepository = null!;
     private VehiculoService _service = null!;
 
     [SetUp]
@@ -190,6 +192,9 @@ public partial class VehiculoServiceTests
         _tallerService.Setup(s => s.TienePartesAbiertosAsync(
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<bool, DomainError>(false));
+        _reservaRepository = new Mock<IReservaRepository>();
+        _reservaRepository.Setup(r => r.VehiculoTieneReservasVivasAsync(It.IsAny<string>(), It.IsAny<Guid?>()))
+            .ReturnsAsync(false);
         _marcaRepository.Setup(r => r.GetAll()).ReturnsAsync([
             new MarcaModel(MongoDB.Bson.ObjectId.Empty, "Toyota", "Japón", "https://toyota.example", ["Corolla"], false, new DateTime(2026, 1, 1), null, null),
             new MarcaModel(MongoDB.Bson.ObjectId.Empty, "Renault", "Francia", "https://renault.example", ["Megane"], false, new DateTime(2026, 1, 1), null, null)
@@ -210,7 +215,8 @@ public partial class VehiculoServiceTests
             new QueryRequestVehiculoValidator(),
             _marcaRepository.Object,
             _valoracionesRepository.Object,
-            _tallerService.Object);
+            _tallerService.Object,
+            _reservaRepository.Object);
     }
 
     private static CreateVehiculoDto CrearCreateValido() => new()
@@ -882,6 +888,44 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
+    public async Task SoftDelete_ConReservasVivas_Devuelve409SinBorrarNiTocarLaCache()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        _reservaRepository.Setup(r => r.VehiculoTieneReservasVivasAsync(VehiculoId, null)).ReturnsAsync(true);
+
+        // Act
+        var resultado = await _service.SoftDelete(VehiculoId);
+
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().Be(VehiculoError.VehiculoConReservasVivas(VehiculoId));
+        Alquiler_Vehiculos.Extensions.DomainErrorExtensions.ToHttpResult(resultado.Error)
+            .Should().BeOfType<Microsoft.AspNetCore.Mvc.ConflictObjectResult>();
+        _reservaRepository.Verify(r => r.VehiculoTieneReservasVivasAsync(VehiculoId, null), Times.Once);
+        _repository.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
+        _cache.Verify(c => c.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task SoftDelete_ConPartesAbiertos_Devuelve409SinConsultarReservas()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        _tallerService.Setup(s => s.TienePartesAbiertosAsync(VehiculoId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<bool, DomainError>(true));
+
+        // Act
+        var resultado = await _service.SoftDelete(VehiculoId);
+
+        // Assert
+        resultado.Error.Should().Be(VehiculoError.VehiculoConPartesAbiertos(VehiculoId));
+        _reservaRepository.Verify(r => r.VehiculoTieneReservasVivasAsync(It.IsAny<string>(), It.IsAny<Guid?>()), Times.Never);
+        _repository.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
+        _cache.Verify(c => c.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
     public async Task SoftDelete_CuandoSeBorra_InvalidaLaCachePorIdYMatricula()
     {
         // Arrange
@@ -893,6 +937,7 @@ public partial class VehiculoServiceTests
 
         // Assert
         resultado.Value.Should().BeTrue();
+        _reservaRepository.Verify(r => r.VehiculoTieneReservasVivasAsync(VehiculoId, null), Times.Once);
         _repository.Verify(r => r.SoftDelete(VehiculoId), Times.Once);
 
         _cache.Verify(c => c.RemoveAsync(ClaveVehiculo + VehiculoId, It.IsAny<CancellationToken>()), Times.Once);

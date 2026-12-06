@@ -302,7 +302,7 @@ public class VehiculoService(
         if (partesAbiertos.Value)  return VehiculoError.VehiculoConPartesAbiertos(key);
 
         var tieneReserva = await reservaRepository.VehiculoTieneReservasVivasAsync(key);
-        if (tieneReserva) return VehiculoError.NoDisponibleParaBaja(vehiculo.Estado);
+        if (tieneReserva) return VehiculoError.VehiculoConReservasVivas(key);
 
         var result = await repository.SoftDelete(key);
 
