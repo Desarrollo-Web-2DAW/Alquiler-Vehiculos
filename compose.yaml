@@ -55,6 +55,28 @@ services:
     networks:
       - alquiler-network
 
+  cassandra:
+    image: cassandra:5.0
+    container_name: alquiler-vehiculos-cassandra
+    environment:
+      CASSANDRA_CLUSTER_NAME: alquiler-vehiculos
+      CASSANDRA_DC: datacenter1
+      CASSANDRA_RACK: rack1
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+    ports:
+      - "${CASSANDRA_PORT:-9042}:9042"
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local'"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - alquiler-network
+
   mailpit:
     image: axllent/mailpit:latest
     container_name: alquiler-vehiculos-mailpit
@@ -85,6 +107,9 @@ services:
       - Email__Password=${EMAIL_PASSWORD:-}
       - Email__From=${EMAIL_FROM:-no-reply@alquilervehiculos.local}
       - Email__UseSmtp=${EMAIL_USE_SMTP:-true}
+      - Cassandra__Hosts=cassandra
+      - Cassandra__Port=9042
+      - Cassandra__Keyspace=alquiler_vehiculos
     ports:
       - "${API_PORT:-8080}:8080"
     volumes:
@@ -99,6 +124,8 @@ services:
       mongodb:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      cassandra:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
@@ -119,3 +146,4 @@ volumes:
   mongo_data:
   api_logs:
   api_uploads:
+  cassandra_data:

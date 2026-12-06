@@ -1,3 +1,4 @@
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Oficina;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
@@ -12,29 +13,35 @@ using Microsoft.EntityFrameworkCore;
 namespace Alquiler_Vehiculos.Data.Context;
 
 /// <summary>
-/// Contexto de PostgreSQL para Identity, usuarios, oficina, reservas y pagos.
-/// El catálogo de vehículos y pólizas utiliza otro contexto y otra base de datos.
+///     Contexto de PostgreSQL para Identity, usuarios, oficina, reservas y pagos.
+///     El catálogo de vehículos y pólizas utiliza otro contexto y otra base de datos.
 /// </summary>
 /// <param name="options">Opciones de conexión y proveedor de Entity Framework Core.</param>
 public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options) {
     /// <summary>Clientes asociados a las cuentas de usuario.</summary>
     public DbSet<Cliente> Clientes { get; set; } = null!;
+
     /// <summary>Trabajadores asociados a las cuentas de usuario.</summary>
     public DbSet<Trabajador> Trabajadores { get; set; } = null!;
+
     public DbSet<Oficina> Oficinas { get; set; } = null!;
     public DbSet<Reserva> Reservas { get; set; } = null!;
     public DbSet<LineaReserva> LineasReserva { get; set; } = null!;
     public DbSet<CambioEstadoReserva> CambiosEstadoReserva { get; set; } = null!;
     public DbSet<Pago> Pagos { get; set; } = null!;
+
     /// <summary>Extras del catálogo (servicios adicionales, RF-24).</summary>
     public DbSet<Extra> Extras { get; set; } = null!;
-    
+
     public DbSet<Valoracion> Valoraciones { get; set; } = null!;
 
+    /// <summary>Eventos de negocio pendientes de exportación a Cassandra.</summary>
+    public DbSet<Evento> Eventos { get; set; } = null!;
+
     /// <summary>
-    /// Configura las tablas de Identity y del dominio de usuarios y sus índices únicos.
-    /// Conserva la configuración base de Identity antes de aplicar la propia.
+    ///     Configura las tablas de Identity y del dominio de usuarios y sus índices únicos.
+    ///     Conserva la configuración base de Identity antes de aplicar la propia.
     /// </summary>
     /// <param name="modelBuilder">Constructor del modelo de persistencia.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder) {
@@ -183,7 +190,7 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
                 .HasDatabaseName("UX_pagos_reserva_aprobado")
                 .HasFilter("\"Estado\" = 'Aprobado'");
         });
-        
+
         // ── Extras (RF-24) ───────────────────────────────────────────────────
         modelBuilder.Entity<Extra>(entity => {
             entity.ToTable("extras");
@@ -193,43 +200,86 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();
             entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
-        modelBuilder.Entity<Valoracion>(entity =>
-        {
-            entity.ToTable("valoraciones");
-            entity.HasKey(v => v.Id);
-            entity.Property(v => v.Puntuacion)
-                .IsRequired();
-            entity.Property(v => v.Texto)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(v => v.Fecha)
-                .IsRequired();
-            entity.Property(v => v.CreatedAt)
-                .IsRequired();
-            entity.Property(v => v.UpdatedAt)
-                .IsRequired(false);
-            
-            entity.HasOne<Reserva>()
-                .WithOne()
-                .HasForeignKey<Valoracion>(v => v.ReservaId)
-                .OnDelete(DeleteBehavior.Restrict);
-            
-            // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
-            // igual que en Reserva, se guarda su id sin clave foránea.
-            entity.Property(v => v.VehiculoId)
+            modelBuilder.Entity<Valoracion>(entity => {
+                entity.ToTable("valoraciones");
+                entity.HasKey(v => v.Id);
+                entity.Property(v => v.Puntuacion)
+                    .IsRequired();
+                entity.Property(v => v.Texto)
+                    .IsRequired()
+                    .HasMaxLength(500);
+                entity.Property(v => v.Fecha)
+                    .IsRequired();
+                entity.Property(v => v.CreatedAt)
+                    .IsRequired();
+                entity.Property(v => v.UpdatedAt)
+                    .IsRequired(false);
+
+                entity.HasOne<Reserva>()
+                    .WithOne()
+                    .HasForeignKey<Valoracion>(v => v.ReservaId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
+                // igual que en Reserva, se guarda su id sin clave foránea.
+                entity.Property(v => v.VehiculoId)
+                    .IsRequired()
+                    .HasMaxLength(11);
+
+                entity.HasIndex(v => v.VehiculoId);
+
+                entity.HasOne<Cliente>()
+                    .WithMany()
+                    .HasForeignKey(v => v.ClienteId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(v => v.ReservaId)
+                    .IsUnique()
+                    .HasDatabaseName("UX_valoraciones_reserva");
+            });
+        });
+
+        // ── Eventos de negocio y exportación a Cassandra (RF-39, RF-43) ──
+        modelBuilder.Entity<Evento>(entity => {
+            entity.ToTable("eventos");
+            entity.HasKey(e => e.Id);
+
+            entity.Property(e => e.Tipo)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            entity.Property(e => e.EstadoExportacion)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            entity.Property(e => e.VehiculoId)
                 .IsRequired()
                 .HasMaxLength(11);
 
-            entity.HasIndex(v => v.VehiculoId);
+            entity.Property(e => e.Marca).IsRequired();
+            entity.Property(e => e.Modelo).IsRequired();
+            entity.Property(e => e.TipoCategoria).IsRequired();
 
-            entity.HasOne<Cliente>()
+            entity.Property(e => e.NombrePoliza)
+                .HasMaxLength(100);
+
+            entity.Property(e => e.Importe)
+                .HasPrecision(10, 2);
+
+            entity.Property(e => e.UltimoError)
+                .HasMaxLength(2000);
+
+            // Facilita localizar los eventos pendientes para exportarlos.
+            entity.HasIndex(e => new {
+                e.EstadoExportacion,
+                e.Fecha
+            });
+
+            // La reserva es opcional: los eventos de taller no tienen reserva.
+            entity.HasOne(e => e.Reserva)
                 .WithMany()
-                .HasForeignKey(v => v.ClienteId)
+                .HasForeignKey(e => e.ReservaId)
                 .OnDelete(DeleteBehavior.Restrict);
-            
-            entity.HasIndex(v => v.ReservaId)
-                .IsUnique()
-                .HasDatabaseName("UX_valoraciones_reserva");
         });
     }
 }
