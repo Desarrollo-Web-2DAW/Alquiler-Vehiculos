@@ -4,12 +4,14 @@ using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Taller;
 using Alquiler_Vehiculos.Errors.Usuarios;
+using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Taller;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Alquiler_Vehiculos.Repositories.Taller;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using Alquiler_Vehiculos.Realtime;
+using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Taller;
@@ -24,6 +26,7 @@ namespace Alquiler_Vehiculos.Services.Taller;
 /// <param name="logger">Registro de operaciones del taller.</param>
 public class ParteTallerService(
     IParteTallerRepository repository,
+    IVehiculoRepository vehiculoRepository,
     IValidator<AbrirParteDto> abrirParteValidator,
     ILogger<ParteTallerService> logger,
     IHubContext<NotificacionesHub> hubContext
@@ -42,6 +45,10 @@ public class ParteTallerService(
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
             return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.ValidacionConCampos(errores));
         }
+        
+        var vehiculo = await vehiculoRepository.GetByIdForUpdate(dto.VehiculoId);
+        if(vehiculo == null)
+            return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NotFoundVehiculo(dto.VehiculoId));
 
         var parte = new ParteTaller {
             QuienLoTramita = tramitador.Id,
@@ -55,6 +62,13 @@ public class ParteTallerService(
                 dto.VehiculoId);
             return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.ParteAbiertaExistente(dto.VehiculoId));
         }
+
+        var isEstadoValid = vehiculo.MeterVehiculoTaller();
+        if (isEstadoValid.IsFailure) return isEstadoValid.Error;
+
+        var vehiculoActualizdo = await vehiculoRepository.Update(dto.VehiculoId, vehiculo);
+        
+        if(vehiculoActualizdo == null) return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NoActualizable(dto.VehiculoId));
         
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoEntradaTaller,
@@ -91,6 +105,17 @@ public class ParteTallerService(
 
         parte.Estado = EstadoParte.Cerrado;
         await repository.ActualizarAsync(parte, ct);
+        
+        var vehiculo = await vehiculoRepository.GetByIdForUpdate(parte.VehiculoId);
+        if(vehiculo == null)
+            return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NotFoundVehiculo(parte.VehiculoId));
+
+        var isEstadoValid = vehiculo.MarcarVehiculoDisponible();
+        if (isEstadoValid.IsFailure) return isEstadoValid.Error;
+
+        var vehiculoActualizdo = await vehiculoRepository.Update(parte.VehiculoId, vehiculo);
+        
+        if(vehiculoActualizdo == null) return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NoActualizable(parte.VehiculoId));
         
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoSalidaTaller,

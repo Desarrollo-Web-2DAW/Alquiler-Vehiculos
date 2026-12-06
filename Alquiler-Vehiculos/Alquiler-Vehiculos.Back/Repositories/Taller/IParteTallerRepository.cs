@@ -4,9 +4,9 @@ namespace Alquiler_Vehiculos.Repositories.Taller;
 
 /// <summary>
 /// Acceso a datos de los partes de taller (RF-08).
-/// La implementación actual vive en memoria; la de EF Core llega cuando se fije
-/// la base de datos transaccional junto al módulo de vehículos, y allí la regla
-/// «un solo parte abierto por vehículo» se garantizará con un índice único parcial.
+/// La implementación de la aplicación es <see cref="ParteTallerRepository"/> (EF Core sobre el
+/// contexto del catálogo), donde la regla «un solo parte abierto por vehículo» la garantiza un
+/// índice único parcial. <see cref="InMemoryParteTallerRepository"/> queda como doble de pruebas.
 /// </summary>
 public interface IParteTallerRepository {
     /// <summary>
@@ -44,7 +44,7 @@ public interface IParteTallerRepository {
     /// <returns>Partes del vehículo ordenados por fecha de entrada.</returns>
     Task<IReadOnlyList<ParteTaller>> ObtenerPorVehiculoAsync(string vehiculoId, CancellationToken ct = default);
 
-    /// <summary>Guarda los cambios de un parte existente (por ejemplo, al cerrarlo).</summary>
+    /// <summary>Guarda los cambios de un parte existente (por ejemplo, al cerrarlo). El parte debe existir.</summary>
     /// <param name="parte">Parte con los cambios.</param>
     /// <param name="ct">Token de cancelación.</param>
     Task ActualizarAsync(ParteTaller parte, CancellationToken ct = default);

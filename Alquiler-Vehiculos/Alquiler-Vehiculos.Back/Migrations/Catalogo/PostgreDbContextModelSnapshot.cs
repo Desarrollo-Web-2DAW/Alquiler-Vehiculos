@@ -101,6 +101,43 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     b.ToTable("Fotos");
                 });
 
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Taller.ParteTaller", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("QuienLoTramita")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VehiculoId")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Estado");
+
+                    b.HasIndex(new[] { "VehiculoId" }, "IX_partes_taller_VehiculoId");
+
+                    b.HasIndex(new[] { "VehiculoId" }, "UX_partes_taller_vehiculo_abierto")
+                        .IsUnique()
+                        .HasFilter("\"Estado\" = 0");
+
+                    b.ToTable("partes_taller", (string)null);
+                });
+
             modelBuilder.Entity("Alquiler_Vehiculos.Models.Vehiculo.ConcesionarioModel", b =>
                 {
                     b.Property<long>("Id")
@@ -242,6 +279,15 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     b.HasIndex("Modelo");
 
                     b.ToTable("Vehiculos");
+                });
+
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Taller.ParteTaller", b =>
+                {
+                    b.HasOne("Alquiler_Vehiculos.Models.Vehiculo.VehiculoModel", null)
+                        .WithMany()
+                        .HasForeignKey("VehiculoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Alquiler_Vehiculos.Models.Vehiculo.VehiculoModel", b =>

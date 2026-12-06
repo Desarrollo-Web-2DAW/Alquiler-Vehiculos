@@ -13,13 +13,13 @@ namespace Alquiler_Vehiculos.Infrastructure;
 public static class TallerConfig {
     /// <summary>
     /// Registra el repositorio, el servicio y el validador del taller.
-    /// El repositorio en memoria se sustituirá por el de EF Core cuando el grupo
-    /// fije la base de datos transaccional junto al módulo de vehículos.
+    /// El repositorio usa EF Core sobre el contexto del catálogo (<c>PostgreDbContext</c>),
+    /// el mismo de los vehículos, y por eso tiene ámbito por petición.
     /// </summary>
     /// <param name="services">Colección de servicios.</param>
     /// <returns>La misma colección, para encadenar.</returns>
     public static IServiceCollection AddTallerServices(this IServiceCollection services) {
-        services.TryAddSingleton<IParteTallerRepository, InMemoryParteTallerRepository>();
+        services.TryAddScoped<IParteTallerRepository, ParteTallerRepository>();
         services.TryAddScoped<IParteTallerService, ParteTallerService>();
         services.TryAddSingleton<IValidator<AbrirParteDto>, AbrirParteValidator>();
         return services;

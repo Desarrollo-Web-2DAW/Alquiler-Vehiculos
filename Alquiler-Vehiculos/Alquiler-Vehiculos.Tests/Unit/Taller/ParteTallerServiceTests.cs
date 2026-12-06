@@ -3,6 +3,8 @@ using Alquiler_Vehiculos.Enums.Taller;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
+using Alquiler_Vehiculos.Models.Vehiculo;
+using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Taller;
 using Alquiler_Vehiculos.Services.Taller;
@@ -24,6 +26,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Taller;
 [Category("Unit")]
 public class ParteTallerServiceTests {
     private InMemoryParteTallerRepository _repositorio = null!;
+    private Mock<IVehiculoRepository> _vehiculos = null!;
     private ParteTallerService _servicio = null!;
     private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
     private Mock<IHubClients> _hubClients = null!;
@@ -46,8 +49,19 @@ public class ParteTallerServiceTests {
             .Setup(h => h.Clients)
             .Returns(_hubClients.Object);
 
+        // El servicio cambia el estado del vehículo al abrir y cerrar partes (RF-05):
+        // cada consulta devuelve una unidad Disponible con ese id y la actualización la acepta.
+        _vehiculos = new Mock<IVehiculoRepository>();
+        _vehiculos
+            .Setup(r => r.GetByIdForUpdate(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => new VehiculoModel { Id = id });
+        _vehiculos
+            .Setup(r => r.Update(It.IsAny<string>(), It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((string _, VehiculoModel v) => v);
+
         _servicio = new ParteTallerService(
             _repositorio,
+            _vehiculos.Object,
             new AbrirParteValidator(),
             NullLogger<ParteTallerService>.Instance,
             _hubContext.Object);

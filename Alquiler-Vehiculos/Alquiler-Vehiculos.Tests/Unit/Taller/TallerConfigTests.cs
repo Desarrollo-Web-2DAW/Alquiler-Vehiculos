@@ -16,23 +16,28 @@ namespace Alquiler_Vehiculos.Tests.Unit.Taller;
 [Category("Unit")]
 public class TallerConfigTests {
     /// <summary>
-    /// Dado que se registra el módulo, cuando se resuelven sus servicios,
-    /// entonces quedan el repositorio, el servicio y el validador.
+    /// Dado que se registra el módulo, cuando se revisan sus registros, entonces el
+    /// repositorio es el de EF Core con ámbito por petición (comparte el contexto del
+    /// vehículo), el servicio también es por petición y el validador es único.
+    /// No se resuelven: repositorio y servicio necesitan el contexto del catálogo, que
+    /// registra su propio módulo; la persistencia se prueba en integración.
     /// </summary>
     [Test]
-    public void AddTallerServices_RegistraRepositorioServicioYValidador() {
+    public void AddTallerServices_RegistraRepositorioEfServicioYValidadorConSuCicloDeVida() {
         // Arrange
         var servicios = new ServiceCollection();
-        servicios.AddLogging();
-        servicios.AddRealtimeSignalR();
-        servicios.AddTallerServices();
 
         // Act
-        using var provider = servicios.BuildServiceProvider();
+        servicios.AddTallerServices();
 
         // Assert
-        provider.GetRequiredService<IParteTallerRepository>().Should().BeOfType<InMemoryParteTallerRepository>();
-        provider.GetRequiredService<IParteTallerService>().Should().BeOfType<ParteTallerService>();
-        provider.GetRequiredService<IValidator<AbrirParteDto>>().Should().BeOfType<AbrirParteValidator>();
+        Registro<IParteTallerRepository>(servicios).Should().Be((typeof(ParteTallerRepository), ServiceLifetime.Scoped));
+        Registro<IParteTallerService>(servicios).Should().Be((typeof(ParteTallerService), ServiceLifetime.Scoped));
+        Registro<IValidator<AbrirParteDto>>(servicios).Should().Be((typeof(AbrirParteValidator), ServiceLifetime.Singleton));
+    }
+
+    private static (Type? Implementacion, ServiceLifetime Vida) Registro<T>(IServiceCollection servicios) {
+        var descriptor = servicios.Single(d => d.ServiceType == typeof(T));
+        return (descriptor.ImplementationType, descriptor.Lifetime);
     }
 }
