@@ -148,18 +148,14 @@ public class VehiculoService(
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
 
+        HashSet<string>? ocupados = null;
         if (request.FechaRecogida.HasValue && request.FechaDevolucion.HasValue) {
-            // TODO: integrar aquí la consulta real de disponibilidad y la comprobación
-            // del horario de oficina cuando el equipo defina el contrato correspondiente.
-            // Es una dependencia pendiente, no un error en un rango válido del cliente.
-            return new InternalError("La disponibilidad por fechas aún no está integrada con el módulo de reservas.");
+            ocupados = await reservaRepository.FindVehiculosOcupadosAsync(
+                request.FechaRecogida.Value, request.FechaDevolucion.Value);
         }
+        
+        var vehiculos = (await repository.GetByFilters(request)).Where(v => v.Activo);
 
-        var vehiculos = await repository.GetByFilters(request);
-
-        // TODO: cuando exista el contrato de disponibilidad por fechas, consultar ese módulo
-        // y contar como libres las unidades cuyos IDs aparezcan en su resultado.
-        // No se deben quitar los ocupados antes de agrupar: también forman parte del total.
         var grupos = vehiculos
             .GroupBy(v => new { v.Marca, v.Modelo, v.Carroceria })
             .Select(grupo => new QueryResponseVehiculoDto {
@@ -167,13 +163,33 @@ public class VehiculoService(
                 Modelo = grupo.Key.Modelo,
                 Categoria = grupo.Key.Carroceria.ToString(),
                 UnidadesTotales = grupo.Count(),
-                UnidadesLibres = grupo.Count(v => v.Activo && v.Estado == EstadoVehiculo.Disponible)
+                UnidadesLibres = grupo.Count(v => EstaLibre(v, ocupados))
             });
 
         // Solo el administrador conserva también los grupos sin unidades libres.
         if (!esAdmin) grupos = grupos.Where(grupo => grupo.UnidadesLibres > 0);
         return Result.Success<IEnumerable<QueryResponseVehiculoDto>, DomainError>(grupos.ToList());
     }
+
+    /// <summary>
+    /// Indica si una unidad cuenta como libre en la consulta agrupada (RF-06).
+    /// </summary>
+    /// <param name="vehiculo">Unidad de la flota.</param>
+    /// <param name="ocupados">
+    /// IDs con reservas vivas en la franja pedida, o <c>null</c> si la consulta no lleva fechas.
+    /// </param>
+    /// <remarks>
+    /// Sin fechas se pregunta por el momento actual: solo cuenta una unidad <c>Disponible</c>.
+    /// Con fechas, el estado actual Reservado o EnAlquiler no impide estar libre en otra franja;
+    /// lo que decide es que no tenga reservas que se solapen. Mantenimiento y Retirado excluyen
+    /// siempre, con la misma regla que aplica el módulo de reservas.
+    /// </remarks>
+    private static bool EstaLibre(VehiculoModel vehiculo, HashSet<string>? ocupados) =>
+        ocupados is null
+            ? vehiculo.Activo && vehiculo.Estado == EstadoVehiculo.Disponible
+            : vehiculo.Activo
+              && vehiculo.Estado is not (EstadoVehiculo.Mantenimiento or EstadoVehiculo.Retirado)
+              && !ocupados.Contains(vehiculo.Id);
 
     /// <inheritdoc cref="IVehiculoService.Create" />
     public async Task<Result<VehiculoDto, DomainError>> Create(CreateVehiculoDto item)

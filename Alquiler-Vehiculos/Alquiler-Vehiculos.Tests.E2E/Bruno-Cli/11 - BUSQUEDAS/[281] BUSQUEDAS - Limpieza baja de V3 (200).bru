@@ -1,11 +1,11 @@
 meta {
-  name: [275] BUSQUEDAS - Limpieza baja de concesionario propio (200)
+  name: [281] BUSQUEDAS - Limpieza baja de V3 (200)
   type: http
-  seq: 75
+  seq: 81
 }
 
 delete {
-  url: {{baseUrl}}/api/concesionario/{{bqConcesionarioId}}
+  url: {{baseUrl}}/api/vehiculo/{{bqV3Id}}
   body: none
   auth: bearer
 }
@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 tests {
-  test("Limpieza: concesionario retirado", function () {
+  test("Limpieza: V3 retirado", function () {
     expect(res.getStatus()).to.equal(200);
   });
 }

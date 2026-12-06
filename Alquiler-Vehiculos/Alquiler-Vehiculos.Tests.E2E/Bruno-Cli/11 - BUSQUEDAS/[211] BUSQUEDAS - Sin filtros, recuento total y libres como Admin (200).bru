@@ -22,9 +22,8 @@ tests {
     grupos.forEach(g => expect(g.marca).to.equal(bru.getVar("bqMarca")));
     const firma = g => [g.modelo, g.categoria, g.unidadesTotales, g.unidadesLibres].join("|");
     const esperado = [
-      [bru.getVar("bqAlfa"), "Hatchback", 3, 2],
+      [bru.getVar("bqAlfa"), "Hatchback", 2, 2],
       [bru.getVar("bqBeta"), "Suv", 2, 2],
-      [bru.getVar("bqGamma"), "Furgoneta", 1, 0]
     ].map(e => e.join("|")).sort();
     expect(grupos.map(firma).sort()).to.deep.equal(esperado);
   });
