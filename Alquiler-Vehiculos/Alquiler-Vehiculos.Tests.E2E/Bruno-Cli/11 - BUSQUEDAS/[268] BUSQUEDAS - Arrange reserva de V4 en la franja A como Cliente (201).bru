@@ -1,0 +1,53 @@
+meta {
+  name: [268] BUSQUEDAS - Arrange reserva de V4 en la franja A como Cliente (201)
+  type: http
+  seq: 68
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "vehiculoId": "{{bqV4Id}}",
+    "fechaRecogida": "{{bqFranjaAInicio}}",
+    "fechaDevolucion": "{{bqFranjaAFin}}",
+    "observaciones": "E2E RF-06 disponibilidad por franja"
+  }
+}
+
+script:pre-request {
+  // Arrange RF-06: dos franjas de lunes a miércoles a las 10:00 UTC (horario de oficina L-V 09:00-20:00).
+  // Franja A: a más de 6 semanas, lejos de las reservas de otras carpetas. Franja B: la semana siguiente.
+  const ahora = new Date();
+  const base = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate() + 42, 10, 0, 0));
+  const diasHastaLunes = (8 - base.getUTCDay()) % 7 || 7;
+  const lunesA = new Date(base.getTime() + diasHastaLunes * 86400000);
+  const lunesB = new Date(lunesA.getTime() + 7 * 86400000);
+  const miercoles = lunes => new Date(lunes.getTime() + 2 * 86400000);
+  bru.setVar("bqFranjaAInicio", lunesA.toISOString());
+  bru.setVar("bqFranjaAFin", miercoles(lunesA).toISOString());
+  bru.setVar("bqFranjaBInicio", lunesB.toISOString());
+  bru.setVar("bqFranjaBFin", miercoles(lunesB).toISOString());
+}
+
+tests {
+  test("Arrange: reserva viva (Pendiente) de la unidad concreta en la franja A", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().vehiculoId).to.equal(bru.getVar("bqV4Id"));
+    bru.setVar("bqReservaV4Id", res.getBody().id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

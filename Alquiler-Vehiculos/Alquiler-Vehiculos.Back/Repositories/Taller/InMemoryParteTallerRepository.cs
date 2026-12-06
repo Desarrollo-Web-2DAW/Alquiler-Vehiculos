@@ -4,10 +4,10 @@ using Alquiler_Vehiculos.Models.Taller;
 namespace Alquiler_Vehiculos.Repositories.Taller;
 
 /// <summary>
-/// Implementación en memoria de <see cref="IParteTallerRepository"/>.
-/// Guarda copias y trabaja bajo cerrojo para que la regla «un solo parte abierto
-/// por vehículo» sea atómica, igual que lo será el índice único parcial cuando la
-/// implementación de EF Core sustituya a esta.
+/// Implementación en memoria de <see cref="IParteTallerRepository"/>, usada como doble en los
+/// tests unitarios del servicio. La aplicación registra <see cref="ParteTallerRepository"/>:
+/// en memoria los partes se perderían al reiniciar mientras el estado del vehículo sigue en
+/// la base de datos. Guarda copias y trabaja bajo cerrojo para imitar el índice único parcial.
 /// </summary>
 public class InMemoryParteTallerRepository : IParteTallerRepository {
     private readonly Dictionary<Guid, ParteTaller> _partes = [];

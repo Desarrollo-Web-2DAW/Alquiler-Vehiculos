@@ -1,11 +1,11 @@
 meta {
-  name: [269] BUSQUEDAS - Limpieza baja de V3 (200)
+  name: [286] BUSQUEDAS - Limpieza baja de marca propia (200)
   type: http
-  seq: 69
+  seq: 86
 }
 
 delete {
-  url: {{baseUrl}}/api/vehiculo/{{bqV3Id}}
+  url: {{baseUrl}}/api/marca/{{bqMarcaId}}
   body: none
   auth: bearer
 }
@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 tests {
-  test("Limpieza: V3 retirado", function () {
+  test("Limpieza: marca retirada", function () {
     expect(res.getStatus()).to.equal(200);
   });
 }

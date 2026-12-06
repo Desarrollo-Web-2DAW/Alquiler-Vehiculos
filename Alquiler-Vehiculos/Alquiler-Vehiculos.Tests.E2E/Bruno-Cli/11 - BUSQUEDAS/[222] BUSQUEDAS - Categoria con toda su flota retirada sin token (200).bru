@@ -1,28 +1,24 @@
 meta {
-  name: [221] BUSQUEDAS - Categoria Furgoneta sin libres como Admin (200)
+  name: [222] BUSQUEDAS - Categoria con toda su flota retirada sin token (200)
   type: http
-  seq: 21
+  seq: 22
 }
 
 get {
   url: {{baseUrl}}/api/vehiculo/search?marca={{bqMarca}}&categoria=Furgoneta
   body: none
-  auth: bearer
-}
-
-auth:bearer {
-  token: {{adminToken}}
+  auth: none
 }
 
 tests {
-  test("RF-06: recuento exacto (Categoria Furgoneta sin libres)", function () {
+  test("RF-06: una categoría con todas sus unidades retiradas no es flota y no aparece", function () {
     expect(res.getStatus()).to.equal(200);
     const grupos = res.getBody();
     expect(grupos).to.be.an("array");
     grupos.forEach(g => expect(g.marca).to.equal(bru.getVar("bqMarca")));
     const firma = g => [g.modelo, g.categoria, g.unidadesTotales, g.unidadesLibres].join("|");
     const esperado = [
-      [bru.getVar("bqGamma"), "Furgoneta", 1, 0]
+      
     ].map(e => e.join("|")).sort();
     expect(grupos.map(firma).sort()).to.deep.equal(esperado);
   });

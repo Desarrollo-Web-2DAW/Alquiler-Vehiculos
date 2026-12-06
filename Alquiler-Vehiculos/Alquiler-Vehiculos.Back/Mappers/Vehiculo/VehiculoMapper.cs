@@ -190,11 +190,11 @@ public static class VehiculoMapper
     /// Obtiene <see cref="TipoCombustible"/> según la cuarta letra del ACRISS
     /// </summary>
     /// <remarks>
-    /// <see cref="TipoCombustible"/> solo admite cuatro valores (RF-04), así que las letras
-    /// del catálogo sin equivalente exacto se agrupan en el valor más cercano: GLP/gas
-    /// comprimido, multicombustible y etanol se clasifican como <c>Gasolina</c>; el hidrógeno
-    /// (pila de combustible) como <c>Electrico</c>; y «sin especificar» toma <c>Gasolina</c>
-    /// como valor por defecto de la flota. Se documenta en la memoria de la práctica.
+    /// <see cref="TipoCombustible"/> es un esquema cerrado de cuatro valores (RF-04).
+    /// GLP/gas comprimido, multicombustible y etanol se clasifican como <c>Gasolina</c>
+    /// (son motores de gasolina adaptados). Se rechazan «sin especificar» (R/N), porque el
+    /// combustible es un dato obligatorio, e hidrógeno (A/B), porque no está contemplado.
+    /// Decisión documentada en docs/acriss-mapeo.md.
     /// </remarks>
     /// <param name="letraCombustible">AcrissCombustible</param>
     /// <returns><see cref="TipoCombustible"/> o <see cref="ValidationError"/></returns>
@@ -203,10 +203,12 @@ public static class VehiculoMapper
         return letraCombustible switch
         {
             'D' or 'Q' => TipoCombustible.Diesel,
-            'V' or 'Z' or 'L' or 'S' or 'M' or 'F' or 'U' or 'X' or 'R' or 'N'
+            'V' or 'Z' or 'L' or 'S' or 'M' or 'F' or 'U' or 'X'
                 => TipoCombustible.Gasolina,
             'H' or 'I' => TipoCombustible.Hibrido,
-            'E' or 'C' or 'A' or 'B' => TipoCombustible.Electrico,
+            'E' or 'C' => TipoCombustible.Electrico,
+            'R' or 'N' => VehiculoError.CombustibleSinEspecificar(),
+            'A' or 'B' => VehiculoError.CombustibleNoContemplado(),
             _ => VehiculoError.TipoCombustible()
         };
     }

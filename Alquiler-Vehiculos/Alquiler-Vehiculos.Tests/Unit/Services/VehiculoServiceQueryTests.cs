@@ -123,7 +123,8 @@ public partial class VehiculoServiceTests {
             unidad.CambiarEstadoMapper(estado);
             vehiculos.Add(unidad);
         }
-        // Incluso si un dato incoherente está Disponible, Activo=false impide contarlo como libre.
+        // Incluso si un dato incoherente está Disponible, Activo=false impide contarlo como libre
+        // y también como parte del total: las unidades dadas de baja no son flota.
         vehiculos.Add(CrearModelo() with { Id = "inactivo", Activo = false });
         var sinLibres = CrearModelo() with { Id = "otro-modelo", Modelo = "Yaris" };
         sinLibres.CambiarEstadoMapper(EstadoVehiculo.Reservado);
@@ -138,7 +139,8 @@ public partial class VehiculoServiceTests {
         var grupos = resultado.Value.ToList();
         grupos.Should().HaveCount(gruposEsperados);
         grupos.Single(g => g.Modelo == "Corolla").Should().BeEquivalentTo(new QueryResponseVehiculoDto {
-            Marca = "Toyota", Modelo = "Corolla", Categoria = "Hatchback", UnidadesTotales = 6, UnidadesLibres = 1
+            // 6 unidades: Disponible, Reservado, EnAlquiler y Mantenimiento cuentan; Retirado e inactivo no.
+            Marca = "Toyota", Modelo = "Corolla", Categoria = "Hatchback", UnidadesTotales = 4, UnidadesLibres = 1
         });
         if (esAdmin) grupos.Single(g => g.Modelo == "Yaris").Should().BeEquivalentTo(new { UnidadesTotales = 1, UnidadesLibres = 0 });
         else grupos.Should().OnlyContain(g => g.UnidadesLibres > 0);
@@ -188,23 +190,111 @@ public partial class VehiculoServiceTests {
         VerificarConsultaSinEfectosSecundarios();
     }
 
+    private static readonly DateTime Recogida = new(2090, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Devolucion = new(2090, 1, 4, 10, 0, 0, DateTimeKind.Utc);
+
+    private static VehiculoModel UnidadEnEstado(string id, EstadoVehiculo estado, bool activo = true) {
+        var unidad = CrearModelo() with { Id = id, Activo = activo };
+        unidad.CambiarEstadoMapper(estado);
+        return unidad;
+    }
+
     [Test]
-    public async Task GetByFilters_FechasValidasSinIntegracion_NoInventaDisponibilidad() {
+    public async Task GetByFilters_ConFechas_CuentaLibresSegunReservasDeLaFranjaYNoSegunEstadoActual() {
         // Arrange
-        var request = new QueryRequestVehiculoDto {
-            FechaRecogida = new DateTime(2090, 1, 1, 10, 0, 0, DateTimeKind.Utc),
-            FechaDevolucion = new DateTime(2090, 1, 4, 10, 0, 0, DateTimeKind.Utc)
-        };
+        var request = new QueryRequestVehiculoDto { FechaRecogida = Recogida, FechaDevolucion = Devolucion };
+        _repository.Setup(r => r.GetByFilters(request)).ReturnsAsync([
+            UnidadEnEstado("libre", EstadoVehiculo.Disponible),
+            UnidadEnEstado("ocupado-en-franja", EstadoVehiculo.Disponible),     // disponible hoy, reservado esos días
+            UnidadEnEstado("reservado-hoy", EstadoVehiculo.Reservado),           // libre en la franja pedida
+            UnidadEnEstado("alquilado-hoy", EstadoVehiculo.EnAlquiler),          // libre en la franja pedida
+            UnidadEnEstado("taller", EstadoVehiculo.Mantenimiento),              // nunca cuenta
+            UnidadEnEstado("retirado", EstadoVehiculo.Retirado, activo: false)   // nunca cuenta
+        ]);
+        _reservaRepository.Setup(r => r.FindVehiculosOcupadosAsync(Recogida, Devolucion, null))
+            .ReturnsAsync(new HashSet<string> { "ocupado-en-franja" });
+
+        // Act
+        var resultado = await _service.GetByFilters(request, esAdmin: true);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().ContainSingle().Which.Should().BeEquivalentTo(new QueryResponseVehiculoDto {
+            // El retirado (inactivo) no forma parte del total.
+            Marca = "Toyota", Modelo = "Corolla", Categoria = "Hatchback", UnidadesTotales = 5, UnidadesLibres = 3
+        });
+        _reservaRepository.Verify(r => r.FindVehiculosOcupadosAsync(Recogida, Devolucion, null), Times.Once);
+        VerificarConsultaSinEfectosSecundarios();
+    }
+
+    [TestCase(false, 0)]
+    [TestCase(true, 1)]
+    public async Task GetByFilters_ConFechasYTodoOcupado_SoloElAdminVeElGrupo(bool esAdmin, int gruposEsperados) {
+        // Arrange
+        var request = new QueryRequestVehiculoDto { FechaRecogida = Recogida, FechaDevolucion = Devolucion };
+        _repository.Setup(r => r.GetByFilters(request)).ReturnsAsync([UnidadEnEstado("unica", EstadoVehiculo.Disponible)]);
+        _reservaRepository.Setup(r => r.FindVehiculosOcupadosAsync(Recogida, Devolucion, null))
+            .ReturnsAsync(new HashSet<string> { "unica" });
+
+        // Act
+        var resultado = await _service.GetByFilters(request, esAdmin);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().HaveCount(gruposEsperados);
+        if (esAdmin) resultado.Value.Single().Should().BeEquivalentTo(new { UnidadesTotales = 1, UnidadesLibres = 0 });
+        VerificarConsultaSinEfectosSecundarios();
+    }
+
+    [Test]
+    public async Task GetByFilters_ModeloConTodasSusUnidadesRetiradas_NoApareceNiParaElAdmin() {
+        // Arrange
+        var request = new QueryRequestVehiculoDto();
+        _repository.Setup(r => r.GetByFilters(request)).ReturnsAsync([
+            UnidadEnEstado("activo", EstadoVehiculo.Disponible),
+            UnidadEnEstado("retirado-1", EstadoVehiculo.Retirado, activo: false) with { Modelo = "Yaris" },
+            UnidadEnEstado("retirado-2", EstadoVehiculo.Retirado, activo: false) with { Modelo = "Yaris" }
+        ]);
+
+        // Act
+        var resultado = await _service.GetByFilters(request, esAdmin: true);
+
+        // Assert
+        resultado.Value.Should().ContainSingle().Which.Should().BeEquivalentTo(new {
+            Modelo = "Corolla", UnidadesTotales = 1, UnidadesLibres = 1
+        });
+        VerificarConsultaSinEfectosSecundarios();
+    }
+
+    [Test]
+    public async Task GetByFilters_SinFechas_NoConsultaReservas() {
+        // Arrange
+        var request = new QueryRequestVehiculoDto { Marca = "Toyota" };
+        _repository.Setup(r => r.GetByFilters(request)).ReturnsAsync([UnidadEnEstado("reservado-hoy", EstadoVehiculo.Reservado)]);
+
+        // Act
+        var resultado = await _service.GetByFilters(request, esAdmin: true);
+
+        // Assert
+        resultado.Value.Single().UnidadesLibres.Should().Be(0, "sin fechas se pregunta por el momento actual");
+        _reservaRepository.Verify(r => r.FindVehiculosOcupadosAsync(
+            It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<Guid?>()), Times.Never);
+        VerificarConsultaSinEfectosSecundarios();
+    }
+
+    [Test]
+    public async Task GetByFilters_FechasInvalidas_Devuelve400SinConsultarReservas() {
+        // Arrange: la devolución es anterior a la recogida.
+        var request = new QueryRequestVehiculoDto { FechaRecogida = Devolucion, FechaDevolucion = Recogida };
 
         // Act
         var resultado = await _service.GetByFilters(request);
 
         // Assert
-        resultado.IsFailure.Should().BeTrue();
-        resultado.Error.Should().BeOfType<InternalError>().Which.Message.Should().Contain("aún no está integrada");
-        resultado.Error.ToHttpResult().Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(500);
+        resultado.Error.Should().BeOfType<ValidationError>().Which.ValidationErrors.Should().ContainKey("FechaDevolucion");
+        _reservaRepository.Verify(r => r.FindVehiculosOcupadosAsync(
+            It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<Guid?>()), Times.Never);
         _repository.Verify(r => r.GetByFilters(It.IsAny<QueryRequestVehiculoDto>()), Times.Never);
-        VerificarConsultaSinEfectosSecundarios();
     }
 
     [Test]

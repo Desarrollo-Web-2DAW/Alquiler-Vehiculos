@@ -114,4 +114,20 @@ public interface IVehiculoRepository {
     /// un vehículo reservado, alquilado o en mantenimiento nunca se libera.
     /// </remarks>
     Task<VehiculoModel?> Restore(string key);
+
+    /// <summary>
+    /// Cambia el estado de un vehículo activo <b>solo si su estado actual es</b>
+    /// <paramref name="esperado"/> (compare-and-set). Se usa en las transiciones de RF-05
+    /// que no son una baja ni una restauración, como la entrada y la salida del taller.
+    /// </summary>
+    /// <param name="key">Identificador del vehículo.</param>
+    /// <param name="esperado">Estado que debe tener ahora para aplicar el cambio.</param>
+    /// <param name="nuevo">Estado resultante.</param>
+    /// <param name="ct">Token de cancelación.</param>
+    /// <returns>True si se cambió; false si no existe, está inactivo o su estado ya no era el esperado.</returns>
+    /// <remarks>
+    /// El estado esperado viaja en el <c>WHERE</c> del <c>UPDATE</c>: si otro proceso lo cambió
+    /// entre la lectura y la escritura, no se pisa su cambio. Participa en la transacción en curso.
+    /// </remarks>
+    Task<bool> CambiarEstado(string key, EstadoVehiculo esperado, EstadoVehiculo nuevo, CancellationToken ct = default);
 }

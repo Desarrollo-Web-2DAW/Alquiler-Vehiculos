@@ -52,7 +52,7 @@ public class VehiculoMapperTests
 
     [TestCase(1, "BCDEFGHJKLMNPQRSTVW")]
     [TestCase(2, "MNCABDQHF")]
-    [TestCase(3, "ABCDEFHILMNQRSUVXZ")]
+    [TestCase(3, "CDEFHILMQSUVXZ")] // R/N (sin especificar) y A/B (hidrógeno) se rechazan
     public void Acriss_TodasLasLetras_ValidadoresYMapeadoresCoinciden(int posicion, string admitidas)
     {
         // Arrange
@@ -496,16 +496,12 @@ public class VehiculoMapperTests
     [TestCase('I', TipoCombustible.Hibrido)]   // HibridoEnchufable
     [TestCase('E', TipoCombustible.Electrico)] // ElectricoE
     [TestCase('C', TipoCombustible.Electrico)] // ElectricoC
-    [TestCase('A', TipoCombustible.Electrico)] // HidrogenoConAire (pila de combustible)
-    [TestCase('B', TipoCombustible.Electrico)] // HidrogenoSinAire (pila de combustible)
     [TestCase('L', TipoCombustible.Gasolina)]  // GlpConAire
     [TestCase('S', TipoCombustible.Gasolina)]  // GlpSinAire
     [TestCase('M', TipoCombustible.Gasolina)]  // MulticombustibleConAire
     [TestCase('F', TipoCombustible.Gasolina)]  // MulticombustibleSinAire
     [TestCase('U', TipoCombustible.Gasolina)]  // EtanolConAire
     [TestCase('X', TipoCombustible.Gasolina)]  // EtanolSinAire
-    [TestCase('R', TipoCombustible.Gasolina)]  // SinEspecificarConAire (ejemplo CCMR)
-    [TestCase('N', TipoCombustible.Gasolina)]  // SinEspecificarSinAire
     public void ToVehiculo_ConCuartaLetraDelCatalogo_MapeaElCombustible(
         char letra, TipoCombustible esperado)
     {
@@ -517,6 +513,29 @@ public class VehiculoMapperTests
 
         // Assert
         resultado.Value.Combustible.Should().Be(esperado);
+    }
+
+    [TestCase('R', true)]  // SinEspecificarConAire
+    [TestCase('N', true)]  // SinEspecificarSinAire
+    [TestCase('A', false)] // HidrogenoConAire
+    [TestCase('B', false)] // HidrogenoSinAire
+    public void ToVehiculoYToVehiculoModel_ConCombustibleRechazado_DevuelveErrorEspecifico(char letra, bool sinEspecificar)
+    {
+        // Arrange
+        var acriss = CrearAcriss('L', 'A', letra);
+        var esperado = sinEspecificar
+            ? VehiculoError.CombustibleSinEspecificar()
+            : VehiculoError.CombustibleNoContemplado();
+
+        // Act
+        var alta = CrearDto(acriss).ToVehiculo(CrearFoto());
+        var modificacion = CrearUpdateDto(acriss).ToVehiculoModel(CrearFoto());
+
+        // Assert
+        alta.IsFailure.Should().BeTrue();
+        alta.Error.Should().BeEquivalentTo(esperado);
+        modificacion.IsFailure.Should().BeTrue();
+        modificacion.Error.Should().BeEquivalentTo(esperado);
     }
 
     [TestCase('K')] // letra fuera del catálogo

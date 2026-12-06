@@ -60,6 +60,26 @@ public static class VehiculoError
     {
         return ValidationError.Create("El Acriss dado no es correcto respecto al catálogo, tipo de Combustible no válido");
     }
+
+    /// <summary>
+    /// Crea un error de validación cuando la cuarta letra del código ACRISS indica un combustible
+    /// sin especificar (R o N): el combustible es un dato obligatorio del vehículo (RF-04).
+    /// </summary>
+    /// <returns>Una instancia de <see cref="ValidationError"/> (HTTP 400).</returns>
+    public static ValidationError CombustibleSinEspecificar()
+    {
+        return ValidationError.Create("El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.");
+    }
+
+    /// <summary>
+    /// Crea un error de validación cuando la cuarta letra del código ACRISS indica hidrógeno (A o B):
+    /// la flota trabaja con un esquema cerrado de cuatro combustibles (RF-04) que no lo contempla.
+    /// </summary>
+    /// <returns>Una instancia de <see cref="ValidationError"/> (HTTP 400).</returns>
+    public static ValidationError CombustibleNoContemplado()
+    {
+        return ValidationError.Create("El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.");
+    }
     
     /// <summary>
     /// Crea un error de tipo <see cref="BadRequestError"/> cuando la cuarta letra del código ACRISS no corresponde a una transmisión válida.
@@ -123,6 +143,17 @@ public static class VehiculoError
     public static ConflictError VehiculoConPartesAbiertos(string id)
     {
         return new ConflictError("VEHICULO_CON_PARTE_ABIERTO", $"No se puede dar de baja el vehículo '{id}' porque tiene un parte de taller abierto.");
+    }
+
+    /// <summary>
+    /// Crea un error de tipo <see cref="ConflictError"/> cuando se intenta dar de baja un vehículo
+    /// que tiene reservas vivas.
+    /// </summary>
+    /// <param name="id">Identificador del vehículo.</param>
+    /// <returns>Una instancia de <see cref="ConflictError"/> (HTTP 409).</returns>
+    public static ConflictError VehiculoConReservasVivas(string id)
+    {
+        return new ConflictError("VEHICULO_CON_RESERVAS_VIVAS", $"No se puede dar de baja el vehículo '{id}' porque tiene reservas vivas.");
     }
 
     /// <summary>

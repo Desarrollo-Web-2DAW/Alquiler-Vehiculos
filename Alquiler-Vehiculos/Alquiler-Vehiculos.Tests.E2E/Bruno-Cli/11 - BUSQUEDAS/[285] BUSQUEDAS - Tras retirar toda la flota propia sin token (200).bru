@@ -1,17 +1,17 @@
 meta {
-  name: [222] BUSQUEDAS - Categoria Furgoneta sin libres sin token (200)
+  name: [285] BUSQUEDAS - Tras retirar toda la flota propia sin token (200)
   type: http
-  seq: 22
+  seq: 85
 }
 
 get {
-  url: {{baseUrl}}/api/vehiculo/search?marca={{bqMarca}}&categoria=Furgoneta
+  url: {{baseUrl}}/api/vehiculo/search?marca={{bqMarca}}
   body: none
   auth: none
 }
 
 tests {
-  test("RF-06: recuento exacto (Categoria Furgoneta sin libres)", function () {
+  test("RF-06: recuento exacto (Tras retirar toda la flota propia)", function () {
     expect(res.getStatus()).to.equal(200);
     const grupos = res.getBody();
     expect(grupos).to.be.an("array");

@@ -88,7 +88,11 @@ public class UpdateVehiculoValidatorTests {
     [TestCase("Matricula", "1234bcd", false)]
     [TestCase("Matricula", "1234 BCD", false)]
     [TestCase("Acriss", "ILAH", true)]
-    [TestCase("Acriss", "CDMR", true)]
+    [TestCase("Acriss", "CDMV", true)]
+    [TestCase("Acriss", "CDMR", false)] // combustible sin especificar
+    [TestCase("Acriss", "CDMN", false)] // combustible sin especificar
+    [TestCase("Acriss", "ILAA", false)] // hidrógeno, no contemplado
+    [TestCase("Acriss", "ILAB", false)] // hidrógeno, no contemplado
     [TestCase("Acriss", "ilah", false)]
     [TestCase("Acriss", "ILA", false)]
     [TestCase("Acriss", "ILAHH", false)]
@@ -122,6 +126,22 @@ public class UpdateVehiculoValidatorTests {
             resultado.Errors.Should().NotBeEmpty();
             resultado.Errors.Should().OnlyContain(e => e.PropertyName == campo);
         }
+    }
+
+    [TestCase("CDMR", "El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.")]
+    [TestCase("CDMN", "El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.")]
+    [TestCase("ILAA", "El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.")]
+    [TestCase("ILAB", "El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.")]
+    public void Validate_CombustibleFueraDelEsquema_DevuelveMensajeEspecifico(string acriss, string mensaje) {
+        // Arrange
+        var dto = CrearDtoValido();
+        AsignarTexto(dto, "Acriss", acriss);
+
+        // Act
+        var resultado = _validator.Validate(dto);
+
+        // Assert
+        resultado.Errors.Should().ContainSingle(e => e.PropertyName == "Acriss" && e.ErrorMessage == mensaje);
     }
 
     [TestCase("Matricula", "La matrícula no puede estar vacía.")]

@@ -74,7 +74,6 @@ public class CreateVehiculoValidatorTests {
     [TestCase("MTAV")]
     [TestCase("IMMD")]
     [TestCase("FKMD")]
-    [TestCase("CCMR")] // el ejemplo explícito del enunciado (compacto, 2/4 puertas, manual, sin especificar)
     public void Validate_AcrissDelEnunciado_NoDevuelveErrores(string acriss) {
         // Arrange
         var dto = CrearDtoValido();
@@ -94,6 +93,11 @@ public class CreateVehiculoValidatorTests {
     [TestCase("IAAH", "El código ACRISS contiene valores no válidos en sus letras.")] // 2ª: A no es tipo
     [TestCase("ILVH", "El código ACRISS contiene valores no válidos en sus letras.")] // 3ª: V no es transmisión
     [TestCase("ILAK", "El código ACRISS contiene valores no válidos en sus letras.")] // 4ª: K no es combustible
+    // 4ª: combustibles fuera del esquema cerrado de RF-04 (docs/acriss-mapeo.md).
+    [TestCase("CCMR", "El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.")]
+    [TestCase("CDMN", "El código ACRISS debe especificar el combustible del vehículo: R y N (sin especificar) no están permitidos.")]
+    [TestCase("ILAA", "El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.")]
+    [TestCase("ILAB", "El combustible del código ACRISS no está contemplado en la flota: A y B (hidrógeno) no están permitidos.")]
     public void Validate_AcrissFueraDeCatalogo_DevuelveErrorDeAcriss(string acriss, string mensaje) {
         // Arrange
         var dto = CrearDtoValido();
@@ -110,8 +114,7 @@ public class CreateVehiculoValidatorTests {
 
     [TestCase('F')] // multicombustible sin aire
     [TestCase('U')] // etanol con aire
-    [TestCase('A')] // hidrógeno con aire
-    [TestCase('R')] // combustible sin especificar (el del ejemplo CCMR)
+    [TestCase('L')] // GLP con aire
     public void Validate_CuartaLetraDelCatalogoSinEquivalenteExacto_SeAceptaConElMapeoDocumentado(char combustible) {
         // Arrange
         var dto = CrearDtoValido();
@@ -176,7 +179,7 @@ public class CreateVehiculoValidatorTests {
     }
 
     [TestCase("ILAH", true)]
-    [TestCase("CDMR", true)]
+    [TestCase("CDMV", true)]
     [TestCase("ilah", false)]
     [TestCase("ILA", false)]
     [TestCase("ILAHH", false)]

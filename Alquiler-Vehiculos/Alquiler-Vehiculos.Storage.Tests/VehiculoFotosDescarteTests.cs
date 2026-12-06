@@ -61,7 +61,8 @@ public class VehiculoFotosDescarteTests : StorageTestBase {
             new QueryRequestVehiculoValidator(),
             marcas.Object,
             new Mock<IValoracionesRepository>().Object,
-            new Mock<IParteTallerService>().Object);
+            new Mock<IParteTallerService>().Object,
+            new Mock<Alquiler_Vehiculos.Repositories.Reservas.IReservaRepository>().Object);
 
         using var contenido = new MemoryStream([1, 2, 3, 4]);
         var archivo = new FormFile(contenido, 0, contenido.Length, "foto", "nueva.jpg") {

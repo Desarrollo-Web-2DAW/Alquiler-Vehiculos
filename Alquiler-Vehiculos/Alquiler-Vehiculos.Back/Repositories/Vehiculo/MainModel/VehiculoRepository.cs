@@ -63,6 +63,21 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
         return filas > 0;
     }
 
+    /// <inheritdoc cref="IVehiculoRepository.CambiarEstado" />
+    public async Task<bool> CambiarEstado(string key, EstadoVehiculo esperado, EstadoVehiculo nuevo,
+        CancellationToken ct = default)
+    {
+        logger.LogInformation("Cambiando estado del vehículo {Id} de {Esperado} a {Nuevo}", key, esperado, nuevo);
+
+        var filas = await context.Vehiculos
+            .Where(v => v.Id == key && v.Activo && v.Estado == esperado)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(v => v.Estado, nuevo)
+                .SetProperty(v => v.UpdatedAt, DateTime.UtcNow), ct);
+
+        return filas > 0;
+    }
+
     /// <inheritdoc cref="IVehiculoRepository.GetById" />
     public async Task<VehiculoModel?> GetById(string key)
     {

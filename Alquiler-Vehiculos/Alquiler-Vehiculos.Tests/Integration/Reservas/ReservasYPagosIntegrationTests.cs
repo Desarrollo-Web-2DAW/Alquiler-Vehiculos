@@ -386,7 +386,7 @@ public class ReservasYPagosIntegrationTests {
                 Matrícula = matricula,
                 Marca = marca,
                 Modelo = modelo,
-                Acriss = "CDMR",
+                Acriss = "CDMV",
                 Carroceria = carroceria,
                 Combustible = TipoCombustible.Gasolina,
                 Transmision = TipoTransmision.Manual,

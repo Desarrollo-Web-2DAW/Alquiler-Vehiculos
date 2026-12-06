@@ -200,43 +200,44 @@ public class AppDbContextUsuarios(DbContextOptions<AppDbContextUsuarios> options
             entity.HasIndex(v => v.Nombre).IsUnique();
             entity.Property(c => c.Descripción).IsRequired();
             entity.Property(c => c.PrecioBaseDia).IsRequired().HasPrecision(10, 2);
-            modelBuilder.Entity<Valoracion>(entity => {
-                entity.ToTable("valoraciones");
-                entity.HasKey(v => v.Id);
-                entity.Property(v => v.Puntuacion)
-                    .IsRequired();
-                entity.Property(v => v.Texto)
-                    .IsRequired()
-                    .HasMaxLength(500);
-                entity.Property(v => v.Fecha)
-                    .IsRequired();
-                entity.Property(v => v.CreatedAt)
-                    .IsRequired();
-                entity.Property(v => v.UpdatedAt)
-                    .IsRequired(false);
+        });
 
-                entity.HasOne<Reserva>()
-                    .WithOne()
-                    .HasForeignKey<Valoracion>(v => v.ReservaId)
-                    .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Valoracion>(entity => {
+            entity.ToTable("valoraciones");
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.Puntuacion)
+                .IsRequired();
+            entity.Property(v => v.Texto)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(v => v.Fecha)
+                .IsRequired();
+            entity.Property(v => v.CreatedAt)
+                .IsRequired();
+            entity.Property(v => v.UpdatedAt)
+                .IsRequired(false);
 
-                // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
-                // igual que en Reserva, se guarda su id sin clave foránea.
-                entity.Property(v => v.VehiculoId)
-                    .IsRequired()
-                    .HasMaxLength(11);
+            entity.HasOne<Reserva>()
+                .WithOne()
+                .HasForeignKey<Valoracion>(v => v.ReservaId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasIndex(v => v.VehiculoId);
+            // El vehículo vive en el catálogo (PostgreDbContext, otra base de datos):
+            // igual que en Reserva, se guarda su id sin clave foránea.
+            entity.Property(v => v.VehiculoId)
+                .IsRequired()
+                .HasMaxLength(11);
 
-                entity.HasOne<Cliente>()
-                    .WithMany()
-                    .HasForeignKey(v => v.ClienteId)
-                    .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(v => v.VehiculoId);
 
-                entity.HasIndex(v => v.ReservaId)
-                    .IsUnique()
-                    .HasDatabaseName("UX_valoraciones_reserva");
-            });
+            entity.HasOne<Cliente>()
+                .WithMany()
+                .HasForeignKey(v => v.ClienteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(v => v.ReservaId)
+                .IsUnique()
+                .HasDatabaseName("UX_valoraciones_reserva");
         });
 
         // ── Eventos de negocio y exportación a Cassandra (RF-39, RF-43) ──

@@ -39,7 +39,7 @@ public class CatalogoMigrationTests {
     private static async Task<int> ContarTablasDelCatalogo(PostgreDbContext db) =>
         await db.Database.SqlQueryRaw<int>(
                 "SELECT COUNT(*)::int AS \"Value\" FROM information_schema.tables " +
-                "WHERE table_schema = 'public' AND table_name IN ('Concesionarios', 'Fotos', 'Vehiculos')")
+                "WHERE table_schema = 'public' AND table_name IN ('Concesionarios', 'Fotos', 'Vehiculos', 'partes_taller')")
             .SingleAsync();
 
     [Test]
@@ -51,14 +51,21 @@ public class CatalogoMigrationTests {
         await db.Database.MigrateAsync();
 
         // Assert
-        (await ContarTablasDelCatalogo(db)).Should().Be(3);
+        (await ContarTablasDelCatalogo(db)).Should().Be(4);
         var historial = await db.Database.SqlQueryRaw<string>(
                 "SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
             .ToArrayAsync();
         historial.Should().Contain("20261123191344_InitialCreate");
+        historial.Should().Contain("20261206162454_AddPartesTaller");
         (await db.Vehiculos.CountAsync()).Should().Be(0);
         (await db.Fotos.CountAsync()).Should().Be(0);
         (await db.Concesionarios.CountAsync()).Should().Be(0);
+        (await db.PartesTaller.CountAsync()).Should().Be(0);
+        // RF-08: el índice único parcial lo crea la migración, no solo EnsureCreated.
+        var indice = await db.Database.SqlQueryRaw<string>(
+                "SELECT indexdef AS \"Value\" FROM pg_indexes WHERE indexname = 'UX_partes_taller_vehiculo_abierto'")
+            .SingleAsync();
+        indice.Should().Contain("UNIQUE").And.Contain("\"Estado\" = 0");
     }
 
     [Test]

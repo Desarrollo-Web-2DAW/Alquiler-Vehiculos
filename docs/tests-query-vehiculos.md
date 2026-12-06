@@ -63,9 +63,9 @@ alcanzar esas ramas. La cobertura no sustituye los escenarios de negocio pendien
 
 ## Pendiente y límites
 
-- **RF-26:** disponibilidad real por rango, horario de oficina, tarifa mínima y precio
-  estimado. La prueba actual documenta el error provisional de integración, no el éxito
-  de una búsqueda por fechas.
+- **RF-26:** horario de oficina, tarifa mínima y precio estimado en la búsqueda agrupada.
+  La disponibilidad por rango ya está integrada con las reservas y la cubren los tests
+  `GetByFilters_ConFechas_*` de `VehiculoServiceQueryTests`.
 - **RF-46:** `esAdmin` prueba la visibilidad en el servicio, pero no el origen seguro del
   rol. Debe obtenerse del usuario autenticado en el controlador. Las llamadas directas
   a acciones no ejecutan el middleware: no demuestran 401/403.

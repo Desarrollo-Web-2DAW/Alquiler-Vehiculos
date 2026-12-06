@@ -160,6 +160,7 @@ public class VehiculoControllerTests {
         yield return new TestCaseData("update", VehiculoError.VehiculoYaExiste("1234BCD"), 409);
         yield return new TestCaseData("delete", VehiculoError.NoDisponibleParaBaja(EstadoVehiculo.Reservado), 409);
         yield return new TestCaseData("delete", VehiculoError.VehiculoConPartesAbiertos(Id), 409);
+        yield return new TestCaseData("delete", VehiculoError.VehiculoConReservasVivas(Id), 409);
     }
 
     [TestCaseSource(nameof(Errores))]
