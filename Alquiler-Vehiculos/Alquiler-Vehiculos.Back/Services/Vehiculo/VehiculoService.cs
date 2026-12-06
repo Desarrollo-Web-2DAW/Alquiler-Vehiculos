@@ -9,6 +9,7 @@ using Alquiler_Vehiculos.Mappers.Vehiculo;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Repositories.Valoraciones;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
@@ -39,7 +40,8 @@ public class VehiculoService(
     QueryRequestVehiculoValidator queryRequestVehiculoValidator,
     IMarcaRepository marcaRepository,
     IValoracionesRepository valoracionesRepository,
-    IParteTallerService tallerService
+    IParteTallerService tallerService,
+    IReservaRepository reservaRepository
     ) : IVehiculoService {
     
     private const string ClaveVehiculo = "vehiculo:id:";
@@ -299,8 +301,8 @@ public class VehiculoService(
         if (partesAbiertos.IsFailure) return partesAbiertos.Error;
         if (partesAbiertos.Value)  return VehiculoError.VehiculoConPartesAbiertos(key);
 
-        // var tieneReserva = await repository.TieneReservas(key);
-        // if (tieneReserva) return VehiculoError.NoDisponibleParaBaja();
+        var tieneReserva = await reservaRepository.VehiculoTieneReservasVivasAsync(key);
+        if (tieneReserva) return VehiculoError.NoDisponibleParaBaja(vehiculo.Estado);
 
         var result = await repository.SoftDelete(key);
 
