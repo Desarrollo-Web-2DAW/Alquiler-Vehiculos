@@ -2,6 +2,7 @@ using Alquiler_Vehiculos.Dto.Taller;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Repositories.Taller;
 using Alquiler_Vehiculos.Services.Taller;
+using Alquiler_Vehiculos.Services.Taller.Transactions;
 using Alquiler_Vehiculos.Validators.Taller;
 using FluentAssertions;
 using FluentValidation;
@@ -32,6 +33,7 @@ public class TallerConfigTests {
 
         // Assert
         Registro<IParteTallerRepository>(servicios).Should().Be((typeof(ParteTallerRepository), ServiceLifetime.Scoped));
+        Registro<ITallerTransactionsService>(servicios).Should().Be((typeof(TallerTransactionsService), ServiceLifetime.Scoped));
         Registro<IParteTallerService>(servicios).Should().Be((typeof(ParteTallerService), ServiceLifetime.Scoped));
         Registro<IValidator<AbrirParteDto>>(servicios).Should().Be((typeof(AbrirParteValidator), ServiceLifetime.Singleton));
     }

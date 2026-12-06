@@ -4,14 +4,13 @@ using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Taller;
 using Alquiler_Vehiculos.Errors.Usuarios;
-using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Taller;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Alquiler_Vehiculos.Repositories.Taller;
+using Alquiler_Vehiculos.Services.Taller.Transactions;
 using CSharpFunctionalExtensions;
 using FluentValidation;
 using Alquiler_Vehiculos.Realtime;
-using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Taller;
@@ -21,12 +20,13 @@ namespace Alquiler_Vehiculos.Services.Taller;
 /// El orden de las comprobaciones es: primero quién (permiso del tramitador),
 /// luego qué (los datos) y al final las reglas de negocio del parte.
 /// </summary>
-/// <param name="repository">Almacén de partes.</param>
+/// <param name="repository">Almacén de partes, para las consultas.</param>
+/// <param name="tallerTransactions">Apertura y cierre de partes junto al estado del vehículo (RF-05).</param>
 /// <param name="abrirParteValidator">Reglas de formato de la apertura.</param>
 /// <param name="logger">Registro de operaciones del taller.</param>
 public class ParteTallerService(
     IParteTallerRepository repository,
-    IVehiculoRepository vehiculoRepository,
+    ITallerTransactionsService tallerTransactions,
     IValidator<AbrirParteDto> abrirParteValidator,
     ILogger<ParteTallerService> logger,
     IHubContext<NotificacionesHub> hubContext
@@ -46,30 +46,21 @@ public class ParteTallerService(
             return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.ValidacionConCampos(errores));
         }
         
-        var vehiculo = await vehiculoRepository.GetByIdForUpdate(dto.VehiculoId);
-        if(vehiculo == null)
-            return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NotFoundVehiculo(dto.VehiculoId));
-
-        var parte = new ParteTaller {
+        var nuevo = new ParteTaller {
             QuienLoTramita = tramitador.Id,
             VehiculoId = dto.VehiculoId,
             Descripcion = dto.Descripcion
         };
 
-        if (!await repository.AgregarAsync(parte, ct)) {
-            logger.LogWarning(
-                "Intento de abrir un segundo parte para el vehículo {VehiculoId} (RF-08)",
-                dto.VehiculoId);
-            return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.ParteAbiertaExistente(dto.VehiculoId));
+        // RF-05 y RF-08: el parte y el paso del vehículo a Mantenimiento van en una transacción.
+        var abierto = await tallerTransactions.AbrirParteAsync(nuevo, ct);
+        if (abierto.IsFailure) {
+            logger.LogWarning("No se abrió el parte para el vehículo {VehiculoId}: {Error}", dto.VehiculoId, abierto.Error);
+            return Result.Failure<ParteTallerDto, DomainError>(abierto.Error);
         }
 
-        var isEstadoValid = vehiculo.MeterVehiculoTaller();
-        if (isEstadoValid.IsFailure) return isEstadoValid.Error;
-
-        var vehiculoActualizdo = await vehiculoRepository.Update(dto.VehiculoId, vehiculo);
-        
-        if(vehiculoActualizdo == null) return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NoActualizable(dto.VehiculoId));
-        
+        // La notificación sale solo tras el commit: nunca se avisa de un cambio revertido.
+        var parte = abierto.Value;
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoEntradaTaller,
             new {
@@ -91,32 +82,14 @@ public class ParteTallerService(
             return Result.Failure<ParteTallerDto, DomainError>(permiso.Error);
         }
 
-        var parte = await repository.ObtenerPorIdAsync(parteId, ct);
-        if (parte is null) {
-            return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.NotFound(parteId));
+        // RF-05 y RF-08: el cierre y la vuelta del vehículo a Disponible van en una transacción.
+        var cerrado = await tallerTransactions.CerrarParteAsync(parteId, ct);
+        if (cerrado.IsFailure) {
+            logger.LogWarning("No se cerró el parte {ParteId}: {Error}", parteId, cerrado.Error);
+            return Result.Failure<ParteTallerDto, DomainError>(cerrado.Error);
         }
 
-        if (parte.Estado != EstadoParte.Abierto) {
-            logger.LogWarning(
-                "Intento de cerrar el parte {ParteId} que ya estaba cerrado (RF-08)",
-                parteId);
-            return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.YaCerrada(parteId));
-        }
-
-        parte.Estado = EstadoParte.Cerrado;
-        await repository.ActualizarAsync(parte, ct);
-        
-        var vehiculo = await vehiculoRepository.GetByIdForUpdate(parte.VehiculoId);
-        if(vehiculo == null)
-            return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NotFoundVehiculo(parte.VehiculoId));
-
-        var isEstadoValid = vehiculo.MarcarVehiculoDisponible();
-        if (isEstadoValid.IsFailure) return isEstadoValid.Error;
-
-        var vehiculoActualizdo = await vehiculoRepository.Update(parte.VehiculoId, vehiculo);
-        
-        if(vehiculoActualizdo == null) return Result.Failure<ParteTallerDto, DomainError>(VehiculoError.NoActualizable(parte.VehiculoId));
-        
+        var parte = cerrado.Value;
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoSalidaTaller,
             new {

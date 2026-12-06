@@ -40,6 +40,31 @@ public static class ParteTallerError {
     }
 
     /// <summary>
+    /// El vehículo no puede entrar al taller porque no está Disponible: reservado, alquilado,
+    /// ya en mantenimiento sin parte o retirado (RF-05, HTTP 409).
+    /// </summary>
+    /// <param name="vehiculoId">Identificador del vehículo.</param>
+    /// <param name="estado">Estado actual del vehículo.</param>
+    /// <returns>ConflictError con código VEHICULO_NO_DISPONIBLE_PARA_TALLER.</returns>
+    public static ConflictError VehiculoNoDisponibleParaTaller(string vehiculoId, string estado) {
+        return new ConflictError(
+            "VEHICULO_NO_DISPONIBLE_PARA_TALLER",
+            $"El vehículo '{vehiculoId}' no puede entrar al taller: solo un vehículo Disponible pasa a Mantenimiento. Estado actual: {estado} (RF-05)");
+    }
+
+    /// <summary>
+    /// El vehículo tiene reservas vivas: hay que resolverlas antes de meterlo en el taller
+    /// (RF-05, RF-07, HTTP 409).
+    /// </summary>
+    /// <param name="vehiculoId">Identificador del vehículo.</param>
+    /// <returns>ConflictError con código VEHICULO_CON_RESERVAS_VIVAS.</returns>
+    public static ConflictError VehiculoConReservasVivas(string vehiculoId) {
+        return new ConflictError(
+            "VEHICULO_CON_RESERVAS_VIVAS",
+            $"El vehículo '{vehiculoId}' tiene reservas vivas; resuélvelas antes de abrir un parte de taller (RF-07)");
+    }
+
+    /// <summary>
     /// Solo un trabajador de tipo <c>Mecanico</c> abre y cierra partes (RF-08, RF-12, HTTP 403).
     /// </summary>
     /// <param name="trabajadorId">ID del trabajador que lo intenta.</param>

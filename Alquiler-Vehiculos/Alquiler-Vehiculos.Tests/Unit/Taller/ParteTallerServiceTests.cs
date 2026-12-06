@@ -4,10 +4,13 @@ using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Alquiler_Vehiculos.Models.Vehiculo;
+using Alquiler_Vehiculos.Models.Vehiculo.Enums;
+using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Taller;
 using Alquiler_Vehiculos.Services.Taller;
+using Alquiler_Vehiculos.Services.Taller.Transactions;
 using Alquiler_Vehiculos.Validators.Taller;
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR;
@@ -49,19 +52,30 @@ public class ParteTallerServiceTests {
             .Setup(h => h.Clients)
             .Returns(_hubClients.Object);
 
-        // El servicio cambia el estado del vehículo al abrir y cerrar partes (RF-05):
-        // cada consulta devuelve una unidad Disponible con ese id y la actualización la acepta.
+        // Apertura y cierre pasan por el servicio transaccional real (RF-05). Los vehículos
+        // y las reservas se simulan: cada vehículo está activo y Disponible, sin reservas vivas,
+        // y el cambio de estado se acepta. Las reglas propias del servicio transaccional se
+        // prueban en TallerTransactionsServiceTests.
         _vehiculos = new Mock<IVehiculoRepository>();
         _vehiculos
-            .Setup(r => r.GetByIdForUpdate(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((string id, CancellationToken _) => new VehiculoModel { Id = id });
+            .Setup(r => r.GetById(It.IsAny<string>()))
+            .ReturnsAsync((string id) => new VehiculoModel { Id = id });
         _vehiculos
-            .Setup(r => r.Update(It.IsAny<string>(), It.IsAny<VehiculoModel>()))
-            .ReturnsAsync((string _, VehiculoModel v) => v);
+            .Setup(r => r.CambiarEstado(It.IsAny<string>(), It.IsAny<EstadoVehiculo>(),
+                It.IsAny<EstadoVehiculo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        var reservas = new Mock<IReservaRepository>();
+
+        var transacciones = new TallerTransactionsService(
+            _repositorio,
+            _vehiculos.Object,
+            reservas.Object,
+            new TransaccionDirecta(),
+            NullLogger<TallerTransactionsService>.Instance);
 
         _servicio = new ParteTallerService(
             _repositorio,
-            _vehiculos.Object,
+            transacciones,
             new AbrirParteValidator(),
             NullLogger<ParteTallerService>.Instance,
             _hubContext.Object);
