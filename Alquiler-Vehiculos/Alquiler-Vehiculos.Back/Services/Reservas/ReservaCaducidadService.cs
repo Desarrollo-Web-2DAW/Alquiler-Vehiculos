@@ -3,6 +3,8 @@ using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Enums.Analytics;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Pagos;
@@ -23,6 +25,7 @@ public class ReservaCaducidadService(
     IEmailNotifier emailService,
     TimeProvider timeProvider,
     ICacheService? cacheService,
+    ILogger<ReservaCaducidadService> logger) : IReservaCaducidadService {
     ILogger<ReservaCaducidadService> logger,
     IOficinaService? oficinaService = null,
     IHubContext<NotificacionesHub>? hubContext = null) : IReservaCaducidadService {
@@ -31,14 +34,17 @@ public class ReservaCaducidadService(
     public async Task<int> ProcesarCaducadasAsync(CancellationToken ct = default) {
         var ahora = timeProvider.GetUtcNow().UtcDateTime;
 
+
         var candidatas = (await repo.FindPendientesCaducadasAsync(ahora)).ToList();
-        if (candidatas.Count == 0) {
-            return 0;
-        }
+        if (candidatas.Count == 0) return 0;
 
         var caducadas = 0;
         foreach (var reserva in candidatas) {
             ct.ThrowIfCancellationRequested();
+            if (await IntentarCaducarReserva(reserva, ahora, ct)) caducadas++;
+        }
+
+        if (caducadas > 0) await InvalidarCacheDisponibilidadAsync(ct);
             if (await IntentarCaducarReserva(reserva, ahora, ct)) {
                 caducadas++;
             }
@@ -65,22 +71,40 @@ public class ReservaCaducidadService(
             if (await pagoRepository.ExistsPagoAprobadoAsync(reserva.Id))
                 return false;
 
+            var vehiculo = await catalogoReservaProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+
             reserva.Estado = EstadoReserva.Caducada;
             reserva.HistorialEstados.Add(new CambioEstadoReserva {
                 ReservaId = reserva.Id,
                 EstadoAnterior = EstadoReserva.Pendiente,
                 EstadoNuevo = EstadoReserva.Caducada,
-                Motivo = $"Caducada automáticamente tras {ReservasConstantes.MinutosCaducidadPendiente} min sin pago aprobado",
+                Motivo =
+                    $"Caducada automáticamente tras {ReservasConstantes.MinutosCaducidadPendiente} min sin pago aprobado",
                 FechaCambio = ahora
             });
 
-            var guardado = await repo.UpdateAsync(reserva);
-            if (guardado != ResultadoGuardadoReserva.Ok) {
-                return false;
-            }
+            // RF-43: registrar la caducidad para su posterior exportación a Cassandra.
+            var evento = new Evento {
+                Id = Guid.NewGuid(),
+                ReservaId = reserva.Id,
+                VehiculoId = reserva.VehiculoId,
+                Tipo = TipoEvento.Caducidad,
+                Fecha = ahora,
+                Importe = reserva.PrecioTotal,
+                Marca = vehiculo?.Marca ?? string.Empty,
+                Modelo = vehiculo?.Modelo ?? string.Empty,
+                TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                PolizaId = reserva.Lineas
+                    .FirstOrDefault(l => l.Tipo == TipoLineaReserva.Poliza)?.PolizaId,
+                NombrePoliza = reserva.NombrePolizaCongelada
+            };
+
+            var guardado = await repo.UpdateWithEventAsync(reserva, evento);
+            if (guardado != ResultadoGuardadoReserva.Ok) return false;
 
             caducadaEnBd = true;
-
+            if (vehiculo is not null)
+                await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id);
             var vehiculo = await catalogoReservaProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
             if (vehiculo is not null) {
                 await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id, ahora, ct);
@@ -102,15 +126,24 @@ public class ReservaCaducidadService(
 
             await NotificarCaducidadAsync(reserva, vehiculo, ct);
             return true;
-        } catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             throw;
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             // RF-35: un fallo en una reserva o correo no detiene el resto del lote.
             logger.LogError(ex, "Error al caducar la reserva {ReservaId}", reserva.Id);
             return caducadaEnBd;
         }
     }
 
+    private async Task SincronizarVehiculoAsync(string vehiculoId, string estadoActualVehiculo, Guid reservaId) {
+        var tieneReservas = await repo.VehiculoTieneReservasVivasAsync(vehiculoId, reservaId);
+        var nuevoEstado =
+            ReservaEstadoServices.CalcularNuevoEstadoVehiculo(EstadoReserva.Caducada, estadoActualVehiculo,
+                tieneReservas);
+        if (nuevoEstado is not null)
+            await catalogoReservaProvider.ActualizarEstadoVehiculoAsync(vehiculoId, nuevoEstado);
     private async Task SincronizarVehiculoAsync(
         string vehiculoId, string estadoActualVehiculo, Guid reservaId, DateTime ahora, CancellationToken ct) {
         var tieneReservas = await repo.VehiculoTieneReservasVivasAsync(vehiculoId, excluirReservaId: reservaId);
@@ -164,12 +197,11 @@ public class ReservaCaducidadService(
     }
 
     private async Task InvalidarCacheDisponibilidadAsync(CancellationToken ct) {
-        if (cacheService is null) {
-            return;
-        }
+        if (cacheService is null) return;
         try {
             await cacheService.RemoveByTagAsync(TagDisponibilidad, ct);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             logger.LogWarning(ex, "Caché no disponible al invalidar etiqueta '{Tag}'", TagDisponibilidad);
         }
     }

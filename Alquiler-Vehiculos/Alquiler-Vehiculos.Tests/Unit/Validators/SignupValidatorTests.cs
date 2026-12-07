@@ -5,8 +5,8 @@ using FluentAssertions;
 namespace Alquiler_Vehiculos.Tests.Unit.Validators;
 
 /// <summary>
-/// Tests unitarios del validador de signup (RF-13, RF-14).
-/// Comprueba las reglas de formato del alta de cliente.
+///     Tests unitarios del validador de signup (RF-13, RF-14).
+///     Comprueba las reglas de formato del alta de cliente.
 /// </summary>
 [Category("Unit")]
 public class SignupValidatorTests {
@@ -18,7 +18,7 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Devuelve un SignupDto con los campos base válidos y valores personalizados.
+    ///     Devuelve un SignupDto con los campos base válidos y valores personalizados.
     /// </summary>
     private static SignupDto SignupCon(
         string email = "cliente@ejemplo.com",
@@ -27,7 +27,7 @@ public class SignupValidatorTests {
         string apellidos = "García López",
         string telefono = "600123456",
         DateOnly? fechaNacimiento = null,
-        string? dni = "12345678A",
+        string? dni = "12345678Z",
         string? nie = null,
         string? pasaporte = null) {
         return new SignupDto {
@@ -43,11 +43,32 @@ public class SignupValidatorTests {
         };
     }
 
+    #region Múltiples errores
+
+    /// <summary>
+    ///     Dado un SignupDto con todos los campos vacíos, cuando se valida,
+    ///     entonces falla con múltiples errores en distintos campos.
+    /// </summary>
+    [Test]
+    public async Task ValidateAsync_TodosLosCamposVacios_FallaConMultiplesErrores() {
+        // Arrange
+        var dto = new SignupDto();
+
+        // Act
+        var resultado = await _validator.ValidateAsync(dto);
+
+        // Assert
+        resultado.IsValid.Should().BeFalse();
+        resultado.Errors.Should().HaveCountGreaterThanOrEqualTo(5);
+    }
+
+    #endregion
+
     #region Caso válido
 
     /// <summary>
-    /// Dado un SignupDto con todos los campos válidos y DNI,
-    /// cuando se valida, entonces la validación es correcta.
+    ///     Dado un SignupDto con todos los campos válidos y DNI,
+    ///     cuando se valida, entonces la validación es correcta.
     /// </summary>
     [Test]
     public async Task ValidateAsync_DatosValidosConDni_EsValido() {
@@ -62,13 +83,13 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con NIE en lugar de DNI, cuando se valida,
-    /// entonces la validación es correcta (RF-14: documentos independientes).
+    ///     Dado un SignupDto con NIE en lugar de DNI, cuando se valida,
+    ///     entonces la validación es correcta (RF-14: documentos independientes).
     /// </summary>
     [Test]
     public async Task ValidateAsync_DatosValidosConNie_EsValido() {
         // Arrange
-        var dto = SignupCon(dni: null, nie: "X1234567B");
+        var dto = SignupCon(dni: null, nie: "X1234567L");
 
         // Act
         var resultado = await _validator.ValidateAsync(dto);
@@ -78,13 +99,13 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con pasaporte en lugar de DNI/NIE, cuando se valida,
-    /// entonces la validación es correcta (RF-14).
+    ///     Dado un SignupDto con pasaporte en lugar de DNI/NIE, cuando se valida,
+    ///     entonces la validación es correcta (RF-14).
     /// </summary>
     [Test]
     public async Task ValidateAsync_DatosValidosConPasaporte_EsValido() {
         // Arrange
-        var dto = SignupCon(dni: null, pasaporte: "AB1234567");
+        var dto = SignupCon(dni: null, pasaporte: "AB12345671");
 
         // Act
         var resultado = await _validator.ValidateAsync(dto);
@@ -98,13 +119,13 @@ public class SignupValidatorTests {
     #region Email
 
     /// <summary>
-    /// Dado un SignupDto con email vacío, cuando se valida,
-    /// entonces falla con error en el campo Email.
+    ///     Dado un SignupDto con email vacío, cuando se valida,
+    ///     entonces falla con error en el campo Email.
     /// </summary>
     [Test]
     public async Task ValidateAsync_EmailVacio_FallaConErrorEmail() {
         // Arrange
-        var dto = SignupCon(email: "");
+        var dto = SignupCon("");
 
         // Act
         var resultado = await _validator.ValidateAsync(dto);
@@ -115,13 +136,13 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con email sin formato válido, cuando se valida,
-    /// entonces falla con error de formato.
+    ///     Dado un SignupDto con email sin formato válido, cuando se valida,
+    ///     entonces falla con error de formato.
     /// </summary>
     [Test]
     public async Task ValidateAsync_EmailSinFormato_FallaConErrorFormato() {
         // Arrange
-        var dto = SignupCon(email: "no-es-email");
+        var dto = SignupCon("no-es-email");
 
         // Act
         var resultado = await _validator.ValidateAsync(dto);
@@ -136,8 +157,8 @@ public class SignupValidatorTests {
     #region Password
 
     /// <summary>
-    /// Dado un SignupDto con contraseña vacía, cuando se valida,
-    /// entonces falla con error en el campo Password.
+    ///     Dado un SignupDto con contraseña vacía, cuando se valida,
+    ///     entonces falla con error en el campo Password.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaVacia_FallaConErrorPassword() {
@@ -153,8 +174,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con contraseña sin mayúscula, cuando se valida,
-    /// entonces falla indicando que falta mayúscula.
+    ///     Dado un SignupDto con contraseña sin mayúscula, cuando se valida,
+    ///     entonces falla indicando que falta mayúscula.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaSinMayuscula_FallaConErrorMayuscula() {
@@ -170,8 +191,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con contraseña sin minúscula, cuando se valida,
-    /// entonces falla indicando que falta minúscula.
+    ///     Dado un SignupDto con contraseña sin minúscula, cuando se valida,
+    ///     entonces falla indicando que falta minúscula.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaSinMinuscula_FallaConErrorMinuscula() {
@@ -187,8 +208,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con contraseña sin número, cuando se valida,
-    /// entonces falla indicando que falta número.
+    ///     Dado un SignupDto con contraseña sin número, cuando se valida,
+    ///     entonces falla indicando que falta número.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaSinNumero_FallaConErrorNumero() {
@@ -204,8 +225,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con contraseña sin símbolo, cuando se valida,
-    /// entonces falla indicando que falta símbolo.
+    ///     Dado un SignupDto con contraseña sin símbolo, cuando se valida,
+    ///     entonces falla indicando que falta símbolo.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaSinSimbolo_FallaConErrorSimbolo() {
@@ -221,8 +242,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con contraseña de menos de 8 caracteres, cuando se valida,
-    /// entonces falla indicando la longitud mínima.
+    ///     Dado un SignupDto con contraseña de menos de 8 caracteres, cuando se valida,
+    ///     entonces falla indicando la longitud mínima.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ContraseñaDemasiadoCorta_FallaConErrorLongitud() {
@@ -242,8 +263,8 @@ public class SignupValidatorTests {
     #region Nombre y Apellidos
 
     /// <summary>
-    /// Dado un SignupDto con nombre vacío, cuando se valida,
-    /// entonces falla con error en el campo Nombre.
+    ///     Dado un SignupDto con nombre vacío, cuando se valida,
+    ///     entonces falla con error en el campo Nombre.
     /// </summary>
     [Test]
     public async Task ValidateAsync_NombreVacio_FallaConErrorNombre() {
@@ -259,8 +280,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con apellidos vacíos, cuando se valida,
-    /// entonces falla con error en el campo Apellidos.
+    ///     Dado un SignupDto con apellidos vacíos, cuando se valida,
+    ///     entonces falla con error en el campo Apellidos.
     /// </summary>
     [Test]
     public async Task ValidateAsync_ApellidosVacios_FallaConErrorApellidos() {
@@ -280,8 +301,8 @@ public class SignupValidatorTests {
     #region Teléfono
 
     /// <summary>
-    /// Dado un SignupDto con teléfono vacío, cuando se valida,
-    /// entonces falla con error en el campo Telefono.
+    ///     Dado un SignupDto con teléfono vacío, cuando se valida,
+    ///     entonces falla con error en el campo Telefono.
     /// </summary>
     [Test]
     public async Task ValidateAsync_TelefonoVacio_FallaConErrorTelefono() {
@@ -297,8 +318,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con teléfono con letras, cuando se valida,
-    /// entonces falla con error de formato.
+    ///     Dado un SignupDto con teléfono con letras, cuando se valida,
+    ///     entonces falla con error de formato.
     /// </summary>
     [Test]
     public async Task ValidateAsync_TelefonoConLetras_FallaConErrorFormato() {
@@ -318,8 +339,8 @@ public class SignupValidatorTests {
     #region Fecha de nacimiento
 
     /// <summary>
-    /// Dado un SignupDto con fecha de nacimiento en el futuro, cuando se valida,
-    /// entonces falla con error de fecha.
+    ///     Dado un SignupDto con fecha de nacimiento en el futuro, cuando se valida,
+    ///     entonces falla con error de fecha.
     /// </summary>
     [Test]
     public async Task ValidateAsync_FechaNacimientoEnFuturo_FallaConErrorFecha() {
@@ -335,8 +356,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con fecha de nacimiento hoy, cuando se valida,
-    /// entonces falla porque debe ser anterior a hoy.
+    ///     Dado un SignupDto con fecha de nacimiento hoy, cuando se valida,
+    ///     entonces falla porque debe ser anterior a hoy.
     /// </summary>
     [Test]
     public async Task ValidateAsync_FechaNacimientoHoy_FallaConErrorFecha() {
@@ -356,8 +377,8 @@ public class SignupValidatorTests {
     #region Documentos (RF-14)
 
     /// <summary>
-    /// Dado un SignupDto sin ningún documento (DNI, NIE ni pasaporte),
-    /// cuando se valida, entonces falla indicando que falta al menos uno.
+    ///     Dado un SignupDto sin ningún documento (DNI, NIE ni pasaporte),
+    ///     cuando se valida, entonces falla indicando que falta al menos uno.
     /// </summary>
     [Test]
     public async Task ValidateAsync_SinDocumentos_FallaConErrorDocumentos() {
@@ -373,8 +394,8 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    /// Dado un SignupDto con DNI en blanco, cuando se valida,
-    /// entonces se trata como si no hubiera documento y falla.
+    ///     Dado un SignupDto con DNI en blanco, cuando se valida,
+    ///     entonces se trata como si no hubiera documento y falla.
     /// </summary>
     [Test]
     public async Task ValidateAsync_DniEnBlanco_FallaConErrorDocumentos() {
@@ -387,27 +408,6 @@ public class SignupValidatorTests {
         // Assert
         resultado.IsValid.Should().BeFalse();
         resultado.Errors.Should().Contain(e => e.PropertyName == "documentos");
-    }
-
-    #endregion
-
-    #region Múltiples errores
-
-    /// <summary>
-    /// Dado un SignupDto con todos los campos vacíos, cuando se valida,
-    /// entonces falla con múltiples errores en distintos campos.
-    /// </summary>
-    [Test]
-    public async Task ValidateAsync_TodosLosCamposVacios_FallaConMultiplesErrores() {
-        // Arrange
-        var dto = new SignupDto();
-
-        // Act
-        var resultado = await _validator.ValidateAsync(dto);
-
-        // Assert
-        resultado.IsValid.Should().BeFalse();
-        resultado.Errors.Should().HaveCountGreaterThanOrEqualTo(5);
     }
 
     #endregion

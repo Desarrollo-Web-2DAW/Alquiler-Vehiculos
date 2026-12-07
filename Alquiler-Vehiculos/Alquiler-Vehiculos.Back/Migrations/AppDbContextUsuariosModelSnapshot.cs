@@ -22,6 +22,75 @@ namespace Alquiler_Vehiculos.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Analytics.Evento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EstadoExportacion")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FechaExportacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Importe")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("IntentosExportacion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Marca")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NombrePoliza")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("PolizaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReservaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("TipoCategoria")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UltimoError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("VehiculoId")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReservaId");
+
+                    b.HasIndex("EstadoExportacion", "Fecha");
+
+                    b.ToTable("eventos", (string)null);
+                });
+
             modelBuilder.Entity("Alquiler_Vehiculos.Models.Oficina.Oficina", b =>
                 {
                     b.Property<Guid>("Id")
@@ -764,6 +833,16 @@ namespace Alquiler_Vehiculos.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("user_tokens", (string)null);
+                });
+
+            modelBuilder.Entity("Alquiler_Vehiculos.Models.Analytics.Evento", b =>
+                {
+                    b.HasOne("Alquiler_Vehiculos.Models.Reservas.Reserva", "Reserva")
+                        .WithMany()
+                        .HasForeignKey("ReservaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Reserva");
                 });
 
             modelBuilder.Entity("Alquiler_Vehiculos.Models.Oficina.Oficina", b =>

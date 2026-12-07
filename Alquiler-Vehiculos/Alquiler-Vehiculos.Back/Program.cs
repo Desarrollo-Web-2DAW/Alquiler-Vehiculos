@@ -3,6 +3,8 @@ using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Middleware;
+using Alquiler_Vehiculos.Repositories.Analytics;
+using Alquiler_Vehiculos.Services.Analytics;
 using FluentValidation;
 using Serilog;
 
@@ -34,17 +36,19 @@ try {
     builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
     builder.Services.AddReservasServices(builder.Configuration, builder.Environment);
+    await builder.Services.AddCassandraAsync(builder.Configuration);
+    builder.Services.AddScoped<IEstadisticasService, EstadisticasService>();
+    builder.Services.AddScoped<IEstadisticasRepository, EstadisticasRepository>();
+    builder.Services.AddHostedService<EstadisticasBackgroundWorker>();
 
     var app = builder.Build();
 
     app.UseGlobalExceptionHandler();
     app.UseSerilogRequestLogging();
 
-    if (app.Environment.IsDevelopment()) {
+    if (app.Environment.IsDevelopment())
         app.MapOpenApi();
-    } else if (!app.Environment.IsEnvironment("Testing")) {
-        app.UseHttpsRedirection();
-    }
+    else if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
 
     app.UseCors(SignalRExtensions.CorsPolicy);
     app.UseAuthentication();
@@ -57,11 +61,14 @@ try {
     await app.InitializeCatalogoModuleAsync();
 
     await app.RunAsync();
-} catch (HostAbortedException) {
+}
+catch (HostAbortedException) {
     // Normal al ejecutar `dotnet ef`.
-} catch (Exception ex) {
+}
+catch (Exception ex) {
     Log.Fatal(ex, "La aplicación terminó de forma inesperada");
-} finally {
+}
+finally {
     await Log.CloseAndFlushAsync();
 }
 

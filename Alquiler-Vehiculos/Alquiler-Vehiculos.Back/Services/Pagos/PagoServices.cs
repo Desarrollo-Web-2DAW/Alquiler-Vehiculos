@@ -1,10 +1,12 @@
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Enums.Analytics;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Pagos;
 using Alquiler_Vehiculos.Errors.Reservas;
 using Alquiler_Vehiculos.Mappers.Pagos;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Realtime;
@@ -21,9 +23,9 @@ using Microsoft.AspNetCore.SignalR;
 namespace Alquiler_Vehiculos.Services.Pagos;
 
 /// <summary>
-/// Servicio de cobros de reservas (RF-21, RF-22, RF-37, CU-10, CU-11, CU-20).
-/// Valida tarjeta de crédito y Luhn mediante DI, cifra con AES-GCM sin guardar el CVC,
-/// y garantiza como máximo un pago Aprobado por reserva con transacción y UX_pagos_reserva_aprobado (23505).
+///     Servicio de cobros de reservas (RF-21, RF-22, RF-37, CU-10, CU-11, CU-20).
+///     Valida tarjeta de crédito y Luhn mediante DI, cifra con AES-GCM sin guardar el CVC,
+///     y garantiza como máximo un pago Aprobado por reserva con transacción y UX_pagos_reserva_aprobado (23505).
 /// </summary>
 public class PagoService(
     IPagoRepository pagoRepository,
@@ -42,9 +44,8 @@ public class PagoService(
 
     public async Task<Result<IReadOnlyList<PagoResponseDto>, DomainError>> FindByReservaIdAsync(Guid reservaId) {
         var reserva = await reservaRepository.FindByIdAsync(reservaId);
-        if (reserva is null) {
+        if (reserva is null)
             return Result.Failure<IReadOnlyList<PagoResponseDto>, DomainError>(ReservaError.NotFound(reservaId));
-        }
 
         var pagos = await pagoRepository.FindByReservaIdAsync(reservaId);
         return Result.Success<IReadOnlyList<PagoResponseDto>, DomainError>(
@@ -67,26 +68,20 @@ public class PagoService(
         }
 
         // 2. Comprobaciones de negocio previas (estado, doble cobro rápido y plazo 30 min)
-        var reserva = await reservaRepository.FindByIdAsync(reservaId, tracking: true);
-        if (reserva is null) {
-            return Result.Failure<PagoResponseDto, DomainError>(ReservaError.NotFound(reservaId));
-        }
+        var reserva = await reservaRepository.FindByIdAsync(reservaId, true);
+        if (reserva is null) return Result.Failure<PagoResponseDto, DomainError>(ReservaError.NotFound(reservaId));
 
-        if (await pagoRepository.ExistsPagoAprobadoAsync(reservaId)) {
+        if (await pagoRepository.ExistsPagoAprobadoAsync(reservaId))
             return Result.Failure<PagoResponseDto, DomainError>(PagoError.ReservaYaPagada(reservaId));
-        }
 
         var transicion = ReservaEstadoServices.ValidarTransicion(reserva.Estado, EstadoReserva.Confirmada);
-        if (transicion.IsFailure) {
-            return Result.Failure<PagoResponseDto, DomainError>(transicion.Error);
-        }
+        if (transicion.IsFailure) return Result.Failure<PagoResponseDto, DomainError>(transicion.Error);
 
         // CU-10: gana el reloj (si vencieron los 30 min ya no puede confirmarse)
         var ahora = _reloj.GetUtcNow().UtcDateTime;
-        if (reserva.ExpiraEn.HasValue && ahora >= reserva.ExpiraEn.Value) {
+        if (reserva.ExpiraEn.HasValue && ahora >= reserva.ExpiraEn.Value)
             return Result.Failure<PagoResponseDto, DomainError>(
                 new ConflictError("RESERVA_CADUCADA", "El plazo de 30 minutos para pagar esta reserva ha expirado"));
-        }
 
         // 3. Cifrado AES-GCM y extracción segura (RF-22: el CVC no se persiste ni se loguea jamás)
         var cifrada = tarjetaService.CifrarNumero(dto.NumeroTarjeta);
@@ -143,11 +138,46 @@ public class PagoService(
                 await tx.RollbackAsync();
                 await pasarelaService.ReembolsarAsync(cobro.ReferenciaPasarela, pago.Importe);
                 return Result.Failure<PagoResponseDto, DomainError>(
-                    new ConflictError("CONFLICTO_CONCURRENCIA", "La reserva cambió de estado durante el cobro; se ha revertido el cargo"));
+                    new ConflictError("CONFLICTO_CONCURRENCIA",
+                        "La reserva cambió de estado durante el cobro; se ha revertido el cargo"));
             }
 
+            var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+
+            var eventoPago = new Evento {
+                Id = Guid.NewGuid(),
+                ReservaId = reserva.Id,
+                VehiculoId = reserva.VehiculoId,
+                Tipo = TipoEvento.PagoAprobado,
+                Fecha = ahora,
+                Importe = pago.Importe,
+                Marca = vehiculo?.Marca ?? string.Empty,
+                Modelo = vehiculo?.Modelo ?? string.Empty,
+                TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                NombrePoliza = reserva.NombrePolizaCongelada
+            };
+
+            var eventoConfirmacion = new Evento {
+                Id = Guid.NewGuid(),
+                ReservaId = reserva.Id,
+                VehiculoId = reserva.VehiculoId,
+                Tipo = TipoEvento.ReservaConfirmada,
+                Fecha = ahora,
+                Importe = reserva.PrecioTotal,
+                Marca = vehiculo?.Marca ?? string.Empty,
+                Modelo = vehiculo?.Modelo ?? string.Empty,
+                TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                NombrePoliza = reserva.NombrePolizaCongelada
+            };
+
+            await reservaRepository.SaveEventsAsync([
+                eventoPago,
+                eventoConfirmacion
+            ]);
+
             await tx.CommitAsync();
-        } catch {
+        }
+        catch {
             await tx.RollbackAsync();
             await pasarelaService.ReembolsarAsync(cobro.ReferenciaPasarela, pago.Importe);
             throw;
@@ -164,7 +194,8 @@ public class PagoService(
             fecha = ahora
         });
 
-        logger.LogInformation("Pago aprobado {Referencia} y reserva {Codigo} confirmada", pago.ReferenciaPasarela, reserva.Codigo);
+        logger.LogInformation("Pago aprobado {Referencia} y reserva {Codigo} confirmada", pago.ReferenciaPasarela,
+            reserva.Codigo);
         return Result.Success<PagoResponseDto, DomainError>(pago.ToDto());
     }
 
@@ -172,7 +203,8 @@ public class PagoService(
         if (hubContext is null) return;
         try {
             await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, CancellationToken.None);
-        } catch (Exception ex) {
+        }
+        catch (Exception ex) {
             logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
         }
     }
@@ -195,7 +227,9 @@ public class PagoService(
             UltimosCuatroDigitos = pago.UltimosCuatroDigitos,
             FechaPago = new DateTimeOffset(DateTime.SpecifyKind(pago.Fecha, DateTimeKind.Utc)),
             FechaRecogida = new DateTimeOffset(DateTime.SpecifyKind(reserva.FechaRecogida, DateTimeKind.Utc)),
-            VehiculoDescripcion = vehiculo is not null ? $"{vehiculo.Descripcion} ({vehiculo.Matricula})" : reserva.VehiculoId
+            VehiculoDescripcion = vehiculo is not null
+                ? $"{vehiculo.Descripcion} ({vehiculo.Matricula})"
+                : reserva.VehiculoId
         });
     }
 }
