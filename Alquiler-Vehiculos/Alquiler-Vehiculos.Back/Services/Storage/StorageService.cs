@@ -32,7 +32,7 @@ public class StorageService : IStorageService
         _uploadPath = _settings.UploadPath;
         
         var webRoot = string.IsNullOrEmpty(_settings.CustomRootPath) 
-            ? AppContext.BaseDirectory 
+            ?  Environment.CurrentDirectory 
             : _settings.CustomRootPath;
             
         _rootPath = Path.Combine(webRoot, _uploadPath);
@@ -145,13 +145,17 @@ public class StorageService : IStorageService
     /// </remarks>
     public string GetFullPath(string filename)
     {
-        if (Path.IsPathRooted(filename)) return filename;
-        var prefix = $"/{_uploadPath}/";
+        filename = filename.Replace('\\', '/').TrimStart('/');
 
-        if (filename.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) 
+        var prefix = $"{_uploadPath.Trim('/')}/";
+
+        if (filename.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             filename = filename[prefix.Length..];
-            
-        return Path.Combine(_rootPath, filename);
+
+        var root = Path.GetFullPath(_rootPath);
+        var fullPath = Path.GetFullPath(Path.Combine(root, filename));
+
+        return fullPath;
     }
 
     /// <inheritdoc cref="IStorageService.GetRelativePath"/>
