@@ -23,6 +23,7 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// </summary>
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
+    StorageService storageService,
     IFotoRepository fotoRepository,
     IParteTallerService parteTallerService,
     ITransactionManager transactionManager,
@@ -55,7 +56,11 @@ public sealed class VehiculoTransactionsService(
                 var actualizado = vehiculoRepository.ApplyChanges(actual, datos);
 
                 if (!string.IsNullOrEmpty(fotoAnterior) && fotoAnterior != fotoNueva.Nombre)
-                    await fotoRepository.SoftDeleteSiNoAsociada(fotoAnterior, id);
+                {
+                    var result =  await fotoRepository.HardDelete(fotoAnterior);
+                    if (!result) return FotoError.NoSePudoDarDeBaja(fotoAnterior);
+                    await storageService.DeleteFileAsync(fotoAnterior);
+                }
 
                 return Result.Success<UpdateVehiculoResult, DomainError>(
                     new(actualizado, matriculaAnterior));

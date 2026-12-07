@@ -91,17 +91,9 @@ public class FotoService(FileValidator validator, IFotoRepository repository, IS
         return foto;
     }
 
-    public async Task<Result<bool, DomainError>> SoftDelete(string nombre) {
-        var existente = await GetHistoricoById(nombre);
-        if (existente.IsFailure) return existente.Error;
-        if (await repository.IsReferencedByVehicle(nombre))
-            return FotoError.FotoReferenciada(nombre);
-        if (!await repository.SoftDeleteSiNoAsociada(nombre)) {
-            if (await repository.IsReferencedByVehicle(nombre))
-                return FotoError.FotoReferenciada(nombre);
-            return FotoError.FotoNotFound(nombre);
-        }
-        return true;
+    public async Task<Result<bool, DomainError>> SoftDelete(string nombre)
+    {
+        return await repository.SoftDelete(nombre);
     }
     
     public async Task<Result<bool, DomainError>> HardDelete(string nombre) {

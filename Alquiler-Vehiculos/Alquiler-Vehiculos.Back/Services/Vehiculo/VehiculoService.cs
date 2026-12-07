@@ -322,6 +322,9 @@ public class VehiculoService(
 
         var result = await repository.SoftDelete(key);
 
+        var resultFoto = await fotoService.SoftDelete(vehiculo.FotoFk);
+        if (resultFoto.IsFailure) return FotoError.NoSePudoDarDeBaja(vehiculo.FotoFk);
+
         await cache.RemoveAsync(ClaveVehiculo + key);
         await cache.RemoveAsync(ClaveMatricula + vehiculo.Matrícula);
 
@@ -331,6 +334,7 @@ public class VehiculoService(
     /// <inheritdoc cref="IVehiculoService.Restore" />
     public async Task<Result<VehiculoDto, DomainError>> Restore(string key)
     {
+        
         Log.Debug("Restaurando vehículo con ID {Id}", key);
 
         var result = await transactionsService.RestoreAsync(key);
