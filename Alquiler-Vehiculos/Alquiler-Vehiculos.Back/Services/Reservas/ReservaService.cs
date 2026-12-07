@@ -198,10 +198,15 @@ public class ReservaService(
                 }));
         }
 
-        var extras = dto.Extras is { Count: > 0 }
-            ? await catalogoProvider.FindExtrasAsync(dto.Extras.Select(e => (e.ExtraId, e.Cantidad)))
+        var extrasSolicitados = dto.Extras?.Where(e => e.Cantidad > 0).ToList() ?? [];
+        var extras = extrasSolicitados.Count > 0
+            ? await catalogoProvider.FindExtrasAsync(extrasSolicitados.Select(e => (e.ExtraId, e.Cantidad)))
             : [];
-        var extraIds = dto.Extras?.Where(e => e.Cantidad > 0).Select(e => (Guid?)e.ExtraId).ToList() ?? [];
+        if (extras.Count < extrasSolicitados.Count) {
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                new NotFoundError("EXTRA_NO_ENCONTRADO", "Alguno de los extras solicitados no existe o no está activo"));
+        }
+        var extraIds = extrasSolicitados.Select(e => (Guid?)e.ExtraId).ToList();
 
         // 4. Candidatos: vehículo concreto (Id o Matrícula) o categoría (RF-27)
         var candidatos = await ResolverCandidatosAsync(dto);
@@ -537,6 +542,150 @@ public class ReservaService(
         }
 
         return res;
+    }
+
+    public async Task<Result<ResolucionTallerVehiculoDto, DomainError>> ResolverAfectacionTallerAsync(
+        string vehiculoId,
+        string? motivo = null,
+        Guid? usuarioId = null) {
+        var vehiculoOriginal = await catalogoProvider.FindVehiculoByIdAsync(vehiculoId);
+        if (vehiculoOriginal is null) {
+            return Result.Failure<ResolucionTallerVehiculoDto, DomainError>(
+                new NotFoundError("VEHICULO_NO_ENCONTRADO", $"No existe el vehículo activo '{vehiculoId}'"));
+        }
+
+        var reservasVivas = await reservaRepository.FindReservasVivasPorVehiculoAsync(vehiculoId);
+        if (reservasVivas.Any(r => r.Estado == EstadoReserva.EnCurso)) {
+            return Result.Failure<ResolucionTallerVehiculoDto, DomainError>(
+                new ConflictError("VEHICULO_EN_ALQUILER",
+                    $"El vehículo '{vehiculoId}' tiene un alquiler EnCurso; debe gestionarse su devolución o sustitución en curso primero"));
+        }
+
+        var motivoTexto = string.IsNullOrWhiteSpace(motivo) ? "Entrada del vehículo en taller" : motivo.Trim();
+        var candidatosCategoria = await catalogoProvider.FindVehiculosActivosAsync(vehiculoOriginal.Categoria);
+        var detalle = new List<ReservaAfectadaTallerDto>();
+        var reasignadas = 0;
+        var canceladas = 0;
+
+        foreach (var reserva in reservasVivas) {
+            var ocupados = await reservaRepository.FindVehiculosOcupadosAsync(
+                reserva.FechaRecogida, reserva.FechaDevolucion, excluirReservaId: reserva.Id);
+
+            var sustituto = candidatosCategoria.FirstOrDefault(v =>
+                v.Id != vehiculoId
+                && !ocupados.Contains(v.Id)
+                && v.Estado is not ("Mantenimiento" or "Retirado"));
+
+            if (sustituto is not null) {
+                var ahora = _reloj.GetUtcNow().UtcDateTime;
+                reserva.VehiculoId = sustituto.Id;
+                var lineaVehiculo = reserva.Lineas.FirstOrDefault(l => l.Tipo == TipoLineaReserva.Vehiculo);
+                if (lineaVehiculo is not null) {
+                    lineaVehiculo.Concepto = $"{sustituto.Descripcion} ({sustituto.Matricula})";
+                }
+                reserva.HistorialEstados.Add(new CambioEstadoReserva {
+                    ReservaId = reserva.Id,
+                    EstadoAnterior = reserva.Estado,
+                    EstadoNuevo = reserva.Estado,
+                    RealizadoPorUsuarioId = usuarioId,
+                    Motivo = $"Reasignado a {sustituto.Descripcion} ({sustituto.Matricula}) por taller: {motivoTexto}",
+                    FechaCambio = ahora
+                });
+
+                var guardado = await reservaRepository.UpdateAsync(reserva);
+                if (guardado == ResultadoGuardadoReserva.Ok) {
+                    await SincronizarEstadoVehiculoAsync(sustituto.Id, EstadoReserva.Pendiente, sustituto.Estado, reserva.Id);
+                    await NotificarAfectacionTallerAsync(
+                        reserva,
+                        vehiculoOriginal,
+                        TipoAfectacionTaller.CambioVehiculo,
+                        $"Hemos asignado un vehículo equivalente de tu misma categoría sin coste adicional ({motivoTexto}).",
+                        $"{sustituto.Descripcion} ({sustituto.Matricula})");
+
+                    await EnviarNotificacionSignalRAsync(NotificacionEventos.EstadoReservaCambiado, new {
+                        reservaId = reserva.Id,
+                        codigo = reserva.Codigo,
+                        vehiculoId = sustituto.Id,
+                        estadoAnterior = reserva.Estado.ToString(),
+                        estadoNuevo = reserva.Estado.ToString(),
+                        motivo = $"Reasignado por taller a {sustituto.Matricula}",
+                        fecha = ahora
+                    });
+
+                    reasignadas++;
+                    detalle.Add(new ReservaAfectadaTallerDto(
+                        reserva.Id, reserva.Codigo, "Reasignada", sustituto.Id, sustituto.Matricula, null));
+                    continue;
+                }
+            }
+
+            // Sin sustituto disponible en la misma categoría -> cancelar con reembolso íntegro si estaba pagada
+            var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, tracking: true);
+            decimal? importeReembolsado = null;
+            if (pagoAprobado is not null) {
+                var reembolso = ReservaPrecioCalculator.CalcularReembolsoCancelacion(pagoAprobado.Importe);
+                if (reembolso > 0m) {
+                    var resPasarela = await pasarelaService.ReembolsarAsync(pagoAprobado.ReferenciaPasarela, reembolso);
+                    if (!resPasarela.Aprobado) {
+                        return Result.Failure<ResolucionTallerVehiculoDto, DomainError>(
+                            PagoError.PagoRechazado(resPasarela.MotivoError ?? "No se pudo reembolsar una reserva afectada por taller"));
+                    }
+                    pagoAprobado.Estado = EstadoPago.Reembolsado;
+                    pagoAprobado.ImporteReembolsado = reembolso;
+                    importeReembolsado = reembolso;
+                }
+            }
+
+            reserva.MotivoCancelacion = $"Cancelada por entrada del vehículo en taller: {motivoTexto}";
+            var (resCancel, _) = await AplicarYGuardarTransicionAsync(
+                reserva, EstadoReserva.Cancelada, reserva.MotivoCancelacion, usuarioId);
+            if (resCancel.IsFailure) {
+                return Result.Failure<ResolucionTallerVehiculoDto, DomainError>(resCancel.Error);
+            }
+
+            await NotificarAfectacionTallerAsync(
+                reserva,
+                vehiculoOriginal,
+                TipoAfectacionTaller.CancelacionReserva,
+                $"No quedaban vehículos equivalentes disponibles ({motivoTexto}). Hemos cancelado la reserva y tramitado el reembolso íntegro si correspondía.");
+            if (pagoAprobado is not null && importeReembolsado > 0m) {
+                await NotificarReembolsoAsync(reserva, pagoAprobado, TipoReembolso.AnulacionReserva, 0m);
+            }
+
+            canceladas++;
+            detalle.Add(new ReservaAfectadaTallerDto(
+                reserva.Id, reserva.Codigo, "Cancelada", null, null, importeReembolsado));
+        }
+
+        if (reservasVivas.Count > 0) {
+            await catalogoProvider.ActualizarEstadoVehiculoAsync(vehiculoId, "Disponible");
+            await InvalidarCacheDisponibilidadAsync();
+        }
+
+        return Result.Success<ResolucionTallerVehiculoDto, DomainError>(
+            new ResolucionTallerVehiculoDto(vehiculoId, reasignadas, canceladas, detalle));
+    }
+
+    private async Task NotificarAfectacionTallerAsync(
+        Reserva reserva,
+        VehiculoCatalogoDto vehiculoOriginal,
+        TipoAfectacionTaller tipo,
+        string detalle,
+        string nuevoVehiculoDescripcion = "") {
+        var oficina = await ObtenerOficinaAsync();
+        await emailNotifier.NotificarAfectacionTallerAsync(new AfectacionTallerEmail {
+            CodigoReferencia = reserva.Codigo,
+            ClienteNombre = $"{reserva.Cliente.Nombre} {reserva.Cliente.Apellidos}",
+            ClienteEmail = reserva.Cliente.Email,
+            OficinaNombre = oficina?.Nombre ?? "Oficina Central",
+            OficinaDireccion = oficina?.Direccion ?? string.Empty,
+            OficinaTelefono = oficina?.Telefono ?? string.Empty,
+            OficinaHorario = oficina?.HorarioFormateado ?? string.Empty,
+            TipoAfectacion = tipo,
+            Detalle = detalle,
+            VehiculoDescripcion = $"{vehiculoOriginal.Descripcion} ({vehiculoOriginal.Matricula})",
+            NuevoVehiculoDescripcion = nuevoVehiculoDescripcion
+        });
     }
 
     // ── Helpers de transición, líneas, caché, validación y correos ───────────
