@@ -29,8 +29,10 @@ script:post-response {
   test("Disponibilidad pública - Devuelve al menos una categoría libre", function () {
     const body = res.getBody();
     expect(body).to.be.an("array").and.not.be.empty;
-    expect(body[0].unidadesLibres).to.be.greaterThan(0);
-    bru.setVar("categoriaLibre", body[0].categoria);
+    // Evita Hatchback/Sedan para no alterar el estado semilla de los Renault Megane ni del Corolla Reservado en ejecuciones repetidas.
+    const elegida = body.find(c => c.categoria !== "Hatchback" && c.categoria !== "Sedan") || body[0];
+    expect(elegida.unidadesLibres).to.be.greaterThan(0);
+    bru.setVar("categoriaLibre", elegida.categoria);
   });
 }
 
