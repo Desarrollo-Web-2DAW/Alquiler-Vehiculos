@@ -6,6 +6,7 @@ using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Models.Email;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
@@ -414,6 +415,72 @@ public class ReservaServiceTests {
         pago.Estado.Should().Be(EstadoPago.Reembolsado);
         pago.ImporteReembolsado.Should().Be(145m);
         _pasarelaService.Verify(p => p.ReembolsarAsync("SIM-NP", 145m), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateAsync_ConExtraInexistente_Devuelve404ExtraNoEncontrado() {
+        var cliente = CrearCliente(new DateOnly(1990, 5, 10));
+        _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
+        _catalogoProvider.Setup(c => c.FindExtrasAsync(It.IsAny<IEnumerable<(Guid, int)>>())).ReturnsAsync([]);
+
+        var dto = new CreateReservaDto(
+            cliente.Id, "veh-1", null, null, Inicio, Fin,
+            Extras: [new ExtraReservaRequestDto(Guid.NewGuid(), 1)]);
+
+        var res = await _service.CreateAsync(dto);
+
+        res.IsFailure.Should().BeTrue();
+        res.Error.Should().BeOfType<NotFoundError>();
+        res.Error.Code.Should().Be("EXTRA_NO_ENCONTRADO");
+    }
+
+    [Test]
+    public async Task ResolverAfectacionTallerAsync_ReasignaSiHaySustitutoYCancelaConReembolsoSiNoHay() {
+        var original = new VehiculoCatalogoDto("veh-1", "1111BBB", "Toyota Corolla", "Sedan", "Blanco", 50m, "Reservado");
+        var sustituto = new VehiculoCatalogoDto("veh-2", "2222CCC", "Mazda 3", "Sedan", "Gris", 55m, "Disponible");
+
+        var r1 = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid());
+        r1.Codigo = "RES-TALLER-1";
+        var r2 = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid());
+        r2.Codigo = "RES-TALLER-2";
+        r2.FechaRecogida = Inicio.AddDays(5);
+        r2.FechaDevolucion = Fin.AddDays(5);
+        r2.PrecioTotal = 150m;
+
+        var pagoR2 = new Pago {
+            Id = Guid.NewGuid(),
+            ReservaId = r2.Id,
+            Importe = 150m,
+            Estado = EstadoPago.Aprobado,
+            ReferenciaPasarela = "SIM-R2",
+            MarcaTarjeta = "Visa",
+            UltimosCuatroDigitos = "4242"
+        };
+
+        _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync("veh-1")).ReturnsAsync(original);
+        _catalogoProvider.Setup(c => c.FindVehiculosActivosAsync("Sedan")).ReturnsAsync([original, sustituto]);
+        _reservaRepo.Setup(r => r.FindReservasVivasPorVehiculoAsync("veh-1")).ReturnsAsync([r1, r2]);
+        _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(r1.FechaRecogida, r1.FechaDevolucion, r1.Id)).ReturnsAsync([]);
+        _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(r2.FechaRecogida, r2.FechaDevolucion, r2.Id)).ReturnsAsync(["veh-2"]);
+        _reservaRepo.Setup(r => r.UpdateAsync(It.IsAny<Reserva>())).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(r2.Id, true)).ReturnsAsync(pagoR2);
+        _pasarelaService.Setup(p => p.ReembolsarAsync("SIM-R2", 150m))
+            .ReturnsAsync(new ResultadoReembolsoPasarelaDto(true, "REF-R2"));
+
+        var res = await _service.ResolverAfectacionTallerAsync("veh-1", "Revisión frenos");
+
+        res.IsSuccess.Should().BeTrue();
+        res.Value.Reasignadas.Should().Be(1);
+        res.Value.Canceladas.Should().Be(1);
+        r1.VehiculoId.Should().Be("veh-2");
+        r2.Estado.Should().Be(EstadoReserva.Cancelada);
+        pagoR2.Estado.Should().Be(EstadoPago.Reembolsado);
+        _emailNotifier.Verify(e => e.NotificarAfectacionTallerAsync(
+            It.Is<AfectacionTallerEmail>(m => m.TipoAfectacion == TipoAfectacionTaller.CambioVehiculo),
+            It.IsAny<CancellationToken>()), Times.Once);
+        _emailNotifier.Verify(e => e.NotificarAfectacionTallerAsync(
+            It.Is<AfectacionTallerEmail>(m => m.TipoAfectacion == TipoAfectacionTaller.CancelacionReserva),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private static Cliente CrearCliente(DateOnly fechaNacimiento) => new() {
