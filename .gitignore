@@ -66,3 +66,10 @@ coveragereport/
 .[Ss][Kk][Ii][Ll][Ll][Ss]/
 [Ss][Kk][Ii][Ll][Ll][Ss]/
 [Ss][Kk][Ii][Ll][Ll].md
+
+# Archivos subidos en runtime (las imágenes semilla viven en Data/Seed/SeedImages/)
+Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/*
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/.gitkeep
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/
+Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/*
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/.gitkeep

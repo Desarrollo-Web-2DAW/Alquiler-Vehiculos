@@ -36,6 +36,19 @@ public class PolizaControllerTests {
         _service.Verify(s => s.GetAll(), Times.Once);
     }
 
+    [Test]
+    public async Task GetActivas_FiltraYDevuelveSoloPolizasActivas() {
+        var activa = new PolizaDto { Id = Id, Nombre = "Básica", IsActivo = true };
+        var inactiva = new PolizaDto { Id = Guid.NewGuid(), Nombre = "Antigua", IsActivo = false };
+        _service.Setup(s => s.GetAll()).ReturnsAsync([activa, inactiva]);
+
+        var resultado = await _controller.GetActivas();
+
+        var ok = resultado.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeAssignableTo<IEnumerable<PolizaDto>>()
+            .Which.Should().ContainSingle().Which.Should().BeSameAs(activa);
+    }
+
     [TestCase("consulta")]
     [TestCase("alta")]
     [TestCase("cambio")]

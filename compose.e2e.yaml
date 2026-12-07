@@ -55,6 +55,8 @@ services:
       MongoDbSettings__DatabaseName: catalogo
       Redis__ConnectionString: redis:6379
       Jwt__Key: ${E2E_JWT:?Ejecuta scripts/bruno-e2e.ps1}
+      Pagos__EncryptionKey: ${E2E_PAGOS_KEY:-ClaveE2ETarjetasSoloPruebasMinimo32Chars!}
+      Cassandra__Enabled: "false"
       Seed__AdminPassword: ${E2E_PASSWORD}
       Seed__ClientePassword: ${E2E_PASSWORD}
       Seed__TrabajadorPassword: ${E2E_PASSWORD}

@@ -3,7 +3,6 @@ using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Middleware;
-using Alquiler_Vehiculos.Repositories.Analytics;
 using Alquiler_Vehiculos.Services.Analytics;
 using FluentValidation;
 using Serilog;
@@ -36,10 +35,12 @@ try {
     builder.Services.AddCatalogoServices(builder.Configuration);
     builder.Services.AddClientes();
     builder.Services.AddReservasServices(builder.Configuration, builder.Environment);
-    await builder.Services.AddCassandraAsync(builder.Configuration);
+    await builder.Services.AddCassandraAsync(builder.Configuration, builder.Environment);
     builder.Services.AddScoped<IEstadisticasService, EstadisticasService>();
-    builder.Services.AddScoped<IEstadisticasRepository, EstadisticasRepository>();
-    builder.Services.AddHostedService<EstadisticasBackgroundWorker>();
+    if (!builder.Environment.IsEnvironment("Testing")
+        && builder.Configuration.GetValue("Cassandra:Enabled", true)) {
+        builder.Services.AddHostedService<EstadisticasBackgroundWorker>();
+    }
 
     var app = builder.Build();
 
