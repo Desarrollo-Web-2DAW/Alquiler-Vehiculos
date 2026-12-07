@@ -110,6 +110,60 @@ public partial class VehiculoServiceTests
             It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Test]
+    public async Task Create_FallaAlGuardarElVehiculoTrasCrearLaFoto_DescartaLaFotoNueva()
+    {
+        // Arrange: la foto ya está creada cuando el repositorio rechaza el vehículo
+        // (otra petición insertó la misma matrícula entre la comprobación y el guardado).
+        _repository.Setup(r => r.ExistByMatricula(Matricula)).ReturnsAsync(false);
+        _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
+            .ReturnsAsync(Result.Failure<VehiculoModel, DomainError>(VehiculoError.VehiculoYaExiste(Matricula)));
+
+        // Act
+        var resultado = await _service.Create(CrearCreateValido());
+
+        // Assert: RF-48, no queda una foto activa en el catálogo sin vehículo.
+        resultado.Error.Should().Be(VehiculoError.VehiculoYaExiste(Matricula));
+        _fotoService.Verify(s => s.Create(It.IsAny<IFormFile>(), "vehiculos"), Times.Once);
+        _fotoService.Verify(s => s.SoftDelete(FotoId), Times.Once);
+        _cache.Verify(c => c.SetAsync(It.IsAny<string>(), It.IsAny<VehiculoDto>(), It.IsAny<TimeSpan?>(),
+            It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Create_ElRepositorioLanzaExcepcionTrasCrearLaFoto_DescartaLaFotoYPropagaLaExcepcion()
+    {
+        // Arrange
+        _repository.Setup(r => r.ExistByMatricula(Matricula)).ReturnsAsync(false);
+        _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
+            .ThrowsAsync(new InvalidOperationException("Fallo de persistencia"));
+
+        // Act
+        var accion = () => _service.Create(CrearCreateValido());
+
+        // Assert: la excepción no se oculta, pero antes se descarta la foto nueva.
+        await accion.Should().ThrowAsync<InvalidOperationException>();
+        _fotoService.Verify(s => s.SoftDelete(FotoId), Times.Once);
+        _cache.Verify(c => c.SetAsync(It.IsAny<string>(), It.IsAny<VehiculoDto>(), It.IsAny<TimeSpan?>(),
+            It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Create_CuandoTodoEsCorrecto_NoDescartaLaFoto()
+    {
+        // Arrange
+        _repository.Setup(r => r.ExistByMatricula(Matricula)).ReturnsAsync(false);
+        _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((VehiculoModel v) => Result.Success<VehiculoModel, DomainError>(v with { Id = VehiculoId }));
+
+        // Act
+        var resultado = await _service.Create(CrearCreateValido());
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        _fotoService.Verify(s => s.SoftDelete(It.IsAny<string>()), Times.Never);
+    }
+
     [TestCase("no-es-una-fecha")]
     [TestCase("9999-01-01")]
     public async Task Create_YUpdate_FechaInvalidaOFutura_Devuelven400SinGuardar(string fecha)
@@ -508,21 +562,28 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoLaFotoNoExiste_DevuelveNotFound()
+    public async Task Create_CuandoLaFotoNoEsValida_Devuelve400SinCrearElVehiculo()
     {
-        // Arrange
+        // Arrange: el servicio de fotos rechaza el fichero como lo hace en la aplicación.
+        var errorFoto = ErrorDeArchivo("La extensión del archivo no está permitida.");
         _repository.Setup(r => r.ExistByMatricula(Matricula)).ReturnsAsync(false);
         _fotoService.Setup(s => s.Create(It.IsAny<IFormFile>(), "vehiculos"))
-            .ReturnsAsync(Result.Failure<Foto, DomainError>(FotoError.FotoNotFound(FotoId)));
+            .ReturnsAsync(Result.Failure<Foto, DomainError>(errorFoto));
 
         // Act
         var resultado = await _service.Create(CrearCreateValido());
 
         // Assert
-        resultado.Error.Should().Be(FotoError.FotoNotFound(FotoId));
-
+        resultado.Error.Should().BeSameAs(errorFoto);
+        Alquiler_Vehiculos.Extensions.DomainErrorExtensions.ToHttpResult(resultado.Error)
+            .Should().BeOfType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>();
         _repository.Verify(r => r.Create(It.IsAny<VehiculoModel>()), Times.Never);
+        _fotoService.Verify(s => s.SoftDelete(It.IsAny<string>()), Times.Never);
     }
+
+    /// <summary>Error que devuelve <c>FotoService</c> para un fichero no válido (400 en «archivo»).</summary>
+    private static ValidationError ErrorDeArchivo(string mensaje) =>
+        ValidationError.WithFieldErrors(new Dictionary<string, string[]> { ["archivo"] = [mensaje] });
 
     [Test]
     public async Task Create_CuandoElAcrissNoEsMapeable_DevuelveValidacionSinGuardar()
@@ -691,18 +752,22 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoLaFotoNoExiste_DevuelveNotFound()
+    public async Task Update_CuandoLaFotoNoEsValida_Devuelve400SinModificarElVehiculo()
     {
-        // Arrange
+        // Arrange: el servicio de fotos rechaza el fichero como lo hace en la aplicación.
+        var errorFoto = ErrorDeArchivo("El tipo de contenido no está permitido.");
         _fotoService.Setup(s => s.PrepareAsync(
                 It.IsAny<IFormFile>(), "vehiculos", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<Foto, DomainError>(FotoError.FotoNotFound(FotoId)));
+            .ReturnsAsync(Result.Failure<Foto, DomainError>(errorFoto));
 
         // Act
         var resultado = await _service.Update(CrearUpdateValido(), VehiculoId);
 
         // Assert
-        resultado.Error.Should().Be(FotoError.FotoNotFound(FotoId));
+        resultado.Error.Should().BeSameAs(errorFoto);
+        Alquiler_Vehiculos.Extensions.DomainErrorExtensions.ToHttpResult(resultado.Error)
+            .Should().BeOfType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>();
+        _fotoService.Verify(s => s.DeletePreparedFileAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 
         _transactionsService.Verify(
             t => t.UpdateAsync(It.IsAny<string>(), It.IsAny<VehiculoModel>(), It.IsAny<CancellationToken>()),

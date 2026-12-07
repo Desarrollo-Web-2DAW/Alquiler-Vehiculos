@@ -9,9 +9,11 @@ get {
   auth: none
 }
 tests {
-  // Assert
-  test("400 de validación, no búsqueda ni error de servidor", function () {
-    expect(res.getStatus()).to.equal(400);
-    expect(res.getBody().message).to.equal("El identificador debe ser un nombre de foto, no una ruta.");
+  // Assert: un nombre que no es de foto (contiene "..") se trata como cualquier identificador
+  // inexistente: 404, sin error de servidor. El nombre solo se busca en la base de datos y el
+  // fichero se sirve con el nombre guardado, así que no permite salir de la carpeta.
+  test("404 como foto inexistente, no error de servidor", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("FOTO_NO_ENCONTRADA");
   });
 }

@@ -43,8 +43,8 @@ tests {
     expect(vehiculo.precioBaseDia).to.equal(0.01);
     expect(vehiculo.autonomiaKm).to.equal(1);
     expect(vehiculo.kilometraje).to.equal(0);
-    expect(vehiculo.foto).to.not.equal(bru.getVar("fotoValidacionOriginal"));
-    bru.setVar("fotoValidacionOriginal", vehiculo.foto);
+    expect(vehiculo.fotoRuta.split("/").pop()).to.not.equal(bru.getVar("fotoValidacionOriginal"));
+    bru.setVar("fotoValidacionOriginal", vehiculo.fotoRuta.split("/").pop());
   });
   if (!bru.getVar("limiteValidoSuperior")) {
     bru.setVar("limiteValidoSuperior", true);

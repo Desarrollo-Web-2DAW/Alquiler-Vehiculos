@@ -1,0 +1,21 @@
+meta {
+  name: [136] HISTORICO - Baja de foto de vehiculo retirado rechazada (409)
+  type: http
+  seq: 17
+}
+delete {
+  url: {{baseUrl}}/api/fotos/{{fotoActualHistorico}}
+  body: none
+  auth: bearer
+}
+auth:bearer {
+  token: {{adminToken}}
+}
+tests {
+  // Assert: RF-48 conserva la foto mientras un vehículo la referencie, aunque esté retirado
+  // (FotoService.SoftDelete → FotoReferenciada). Se rechaza sin darla de baja.
+  test("RF-48: la foto de un vehículo retirado no se da de baja", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().code).to.equal("FOTO_REFERENCIADA");
+  });
+}

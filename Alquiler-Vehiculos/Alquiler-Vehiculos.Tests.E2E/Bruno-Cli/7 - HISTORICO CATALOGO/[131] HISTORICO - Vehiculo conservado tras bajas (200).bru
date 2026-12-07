@@ -18,6 +18,6 @@ tests {
     expect(vehiculo.concesionario).to.equal(bru.getVar("concesionarioHistoricoId"));
     expect(vehiculo.isActivo).to.equal(true);
     expect(vehiculo.estado).to.equal("Disponible");
-    expect(vehiculo.foto).to.equal(bru.getVar("fotoActualHistorico"));
+    expect(vehiculo.fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoActualHistorico"));
   });
 }

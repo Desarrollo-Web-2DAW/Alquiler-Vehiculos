@@ -17,9 +17,12 @@ script:pre-request {
   req.setBody('--bruno-foto\r\nContent-Disposition: form-data; name="archivo"; filename="grande.jpg"\r\nContent-Type: image/jpeg\r\n\r\n' + "x".repeat(5 * 1024 * 1024 + 1) + '\r\n--bruno-foto--\r\n');
 }
 tests {
-  // Assert
-  test("422 con ARCHIVO_MUY_GRANDE", function () {
-    expect(res.getStatus()).to.equal(422);
-    expect(res.getBody().code).to.equal("ARCHIVO_MUY_GRANDE");
+  // Assert: FileValidator rechaza el fichero como dato no válido (400 VALIDACION, RF-48).
+  // Se exige el mensaje concreto para que el fallo no proceda de otra validación.
+  test("400 VALIDACION por tamaño", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().code).to.equal("VALIDACION");
+    const mensajes = Object.values(res.getBody().details).flat();
+    expect(mensajes).to.include("El archivo es demasiado grande.");
   });
 }
