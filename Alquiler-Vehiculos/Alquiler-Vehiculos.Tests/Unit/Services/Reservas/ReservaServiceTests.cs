@@ -436,18 +436,6 @@ public class ReservaServiceTests {
         _pasarelaService.Verify(p => p.ReembolsarAsync("SIM-NP", 145m), Times.Once);
     }
 
-    private static Cliente CrearCliente(DateOnly fechaNacimiento) {
-        return new Cliente {
-            Id = Guid.NewGuid(),
-            Nombre = "Ana",
-            Apellidos = "García",
-            Email = "ana@test.local",
-            Telefono = "600111222",
-            FechaNacimiento = fechaNacimiento,
-            Dni = "12345678Z",
-            Activo = true
-        };
-    }
     [Test]
     public async Task CreateAsync_ConExtraInexistente_Devuelve404ExtraNoEncontrado() {
         var cliente = CrearCliente(new DateOnly(1990, 5, 10));
