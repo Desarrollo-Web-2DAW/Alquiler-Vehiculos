@@ -5,7 +5,7 @@ using CSharpFunctionalExtensions;
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Contrato de negocio del módulo de reservas (RF-25 a RF-33, CU-01 a CU-26).
+///     Contrato de negocio del módulo de reservas (RF-25 a RF-33, CU-01 a CU-26).
 /// </summary>
 public interface IReservaService {
     Task<Result<IReadOnlyList<ReservaResponseDto>, DomainError>> FindAllAsync();
@@ -55,4 +55,13 @@ public interface IReservaService {
 
     /// <summary>CU-13: Confirmada -> NoPresentado (reembolso automático menos 1 día).</summary>
     Task<Result<ReservaResponseDto, DomainError>> MarcarNoPresentadoAsync(Guid id, Guid? usuarioId = null);
+
+    /// <summary>
+    /// RF-07, CU-07: resuelve las reservas vivas de un vehículo antes de meterlo al taller
+    /// (reasigna a otro vehículo libre de la misma categoría o cancela con reembolso íntegro y aviso al cliente).
+    /// </summary>
+    Task<Result<ResolucionTallerVehiculoDto, DomainError>> ResolverAfectacionTallerAsync(
+        string vehiculoId,
+        string? motivo = null,
+        Guid? usuarioId = null);
 }

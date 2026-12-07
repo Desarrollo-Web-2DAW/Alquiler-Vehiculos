@@ -1,24 +1,27 @@
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Taller;
-using Alquiler_Vehiculos.Enums.Taller;
+using Alquiler_Vehiculos.Enums.Analytics;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Taller;
 using Alquiler_Vehiculos.Errors.Usuarios;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Taller;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Taller;
+using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Taller.Transactions;
 using CSharpFunctionalExtensions;
 using FluentValidation;
-using Alquiler_Vehiculos.Realtime;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Taller;
 
 /// <summary>
-/// Servicio de partes de taller con patrón Result (RF-08).
-/// El orden de las comprobaciones es: primero quién (permiso del tramitador),
-/// luego qué (los datos) y al final las reglas de negocio del parte.
+///     Servicio de partes de taller con patrón Result (RF-08).
+///     El orden de las comprobaciones es: primero quién (permiso del tramitador),
+///     luego qué (los datos) y al final las reglas de negocio del parte.
 /// </summary>
 /// <param name="repository">Almacén de partes, para las consultas.</param>
 /// <param name="tallerTransactions">Apertura y cierre de partes junto al estado del vehículo (RF-05).</param>
@@ -29,14 +32,14 @@ public class ParteTallerService(
     ITallerTransactionsService tallerTransactions,
     IValidator<AbrirParteDto> abrirParteValidator,
     ILogger<ParteTallerService> logger,
-    IHubContext<NotificacionesHub> hubContext
+    IHubContext<NotificacionesHub> hubContext,
+    AppDbContextUsuarios usuariosContext,
+    IVehiculoRepository vehiculoRepository
 ) : IParteTallerService {
     public async Task<Result<ParteTallerDto, DomainError>> AbrirParteAsync(
         Trabajador tramitador, AbrirParteDto dto, CancellationToken ct = default) {
         var permiso = ComprobarTramitador(tramitador);
-        if (permiso.IsFailure) {
-            return Result.Failure<ParteTallerDto, DomainError>(permiso.Error);
-        }
+        if (permiso.IsFailure) return Result.Failure<ParteTallerDto, DomainError>(permiso.Error);
 
         var validacion = await abrirParteValidator.ValidateAsync(dto, ct);
         if (!validacion.IsValid) {
@@ -45,7 +48,7 @@ public class ParteTallerService(
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
             return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.ValidacionConCampos(errores));
         }
-        
+
         var nuevo = new ParteTaller {
             QuienLoTramita = tramitador.Id,
             VehiculoId = dto.VehiculoId,
@@ -55,18 +58,24 @@ public class ParteTallerService(
         // RF-05 y RF-08: el parte y el paso del vehículo a Mantenimiento van en una transacción.
         var abierto = await tallerTransactions.AbrirParteAsync(nuevo, ct);
         if (abierto.IsFailure) {
-            logger.LogWarning("No se abrió el parte para el vehículo {VehiculoId}: {Error}", dto.VehiculoId, abierto.Error);
+            logger.LogWarning("No se abrió el parte para el vehículo {VehiculoId}: {Error}", dto.VehiculoId,
+                abierto.Error);
             return Result.Failure<ParteTallerDto, DomainError>(abierto.Error);
         }
 
         // La notificación sale solo tras el commit: nunca se avisa de un cambio revertido.
         var parte = abierto.Value;
+        await RegistrarEventoTallerAsync(
+            parte.VehiculoId,
+            TipoEvento.EntradaTaller,
+            parte.Fecha,
+            ct);
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoEntradaTaller,
             new {
                 parte.VehiculoId,
                 parte.Descripcion,
-                Fecha = parte.Fecha
+                parte.Fecha
             });
 
         logger.LogInformation(
@@ -78,9 +87,7 @@ public class ParteTallerService(
     public async Task<Result<ParteTallerDto, DomainError>> CerrarParteAsync(
         Guid parteId, Trabajador tramitador, CancellationToken ct = default) {
         var permiso = ComprobarTramitador(tramitador);
-        if (permiso.IsFailure) {
-            return Result.Failure<ParteTallerDto, DomainError>(permiso.Error);
-        }
+        if (permiso.IsFailure) return Result.Failure<ParteTallerDto, DomainError>(permiso.Error);
 
         // RF-05 y RF-08: el cierre y la vuelta del vehículo a Disponible van en una transacción.
         var cerrado = await tallerTransactions.CerrarParteAsync(parteId, ct);
@@ -90,12 +97,18 @@ public class ParteTallerService(
         }
 
         var parte = cerrado.Value;
+        var fechaSalida = DateTime.UtcNow;
+        await RegistrarEventoTallerAsync(
+            parte.VehiculoId,
+            TipoEvento.SalidaTaller,
+            fechaSalida,
+            ct);
         await EnviarNotificacionAsync(
             NotificacionEventos.VehiculoSalidaTaller,
             new {
                 parte.VehiculoId,
                 parte.Descripcion,
-                Fecha = DateTime.UtcNow
+                Fecha = fechaSalida
             });
 
         logger.LogInformation(
@@ -107,64 +120,58 @@ public class ParteTallerService(
     public async Task<Result<ParteTallerDto, DomainError>> ObtenerPorIdAsync(
         Guid id, CancellationToken ct = default) {
         var parte = await repository.ObtenerPorIdAsync(id, ct);
-        if (parte is null) {
-            return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.NotFound(id));
-        }
+        if (parte is null) return Result.Failure<ParteTallerDto, DomainError>(ParteTallerError.NotFound(id));
         return Result.Success<ParteTallerDto, DomainError>(ParteTallerDto.Desde(parte));
     }
 
     public async Task<Result<IReadOnlyList<ParteTallerDto>, DomainError>> ListarAbiertosAsync(
         CancellationToken ct = default) {
         var abiertos = await repository.ObtenerAbiertosAsync(ct);
-        return Result.Success<IReadOnlyList<ParteTallerDto>, DomainError>(abiertos.Select(ParteTallerDto.Desde).ToList());
+        return Result.Success<IReadOnlyList<ParteTallerDto>, DomainError>(
+            abiertos.Select(ParteTallerDto.Desde).ToList());
     }
 
     public async Task<Result<IReadOnlyList<ParteTallerDto>, DomainError>> ListarPorVehiculoAsync(
         string vehiculoId, CancellationToken ct = default) {
         var validacionVehiculo = ComprobarVehiculo(vehiculoId);
-        if (validacionVehiculo.IsFailure) {
+        if (validacionVehiculo.IsFailure)
             return Result.Failure<IReadOnlyList<ParteTallerDto>, DomainError>(validacionVehiculo.Error);
-        }
 
         var historial = await repository.ObtenerPorVehiculoAsync(vehiculoId, ct);
-        return Result.Success<IReadOnlyList<ParteTallerDto>, DomainError>(historial.Select(ParteTallerDto.Desde).ToList());
+        return Result.Success<IReadOnlyList<ParteTallerDto>, DomainError>(historial.Select(ParteTallerDto.Desde)
+            .ToList());
     }
 
     public async Task<Result<bool, DomainError>> TienePartesAbiertosAsync(
         string vehiculoId, CancellationToken ct = default) {
         var validacionVehiculo = ComprobarVehiculo(vehiculoId);
-        if (validacionVehiculo.IsFailure) {
-            return Result.Failure<bool, DomainError>(validacionVehiculo.Error);
-        }
+        if (validacionVehiculo.IsFailure) return Result.Failure<bool, DomainError>(validacionVehiculo.Error);
 
         var abierto = await repository.ObtenerAbiertoPorVehiculoAsync(vehiculoId, ct);
         return Result.Success<bool, DomainError>(abierto is not null);
     }
 
     /// <summary>
-    /// Comprueba quién tramita: solo un <c>Mecanico</c> activo abre y cierra partes (RF-08, RF-12).
+    ///     Comprueba quién tramita: solo un <c>Mecanico</c> activo abre y cierra partes (RF-08, RF-12).
     /// </summary>
     private static Result<bool, DomainError> ComprobarTramitador(Trabajador tramitador) {
-        if (tramitador.Tipo != TipoTrabajador.Mecanico) {
+        if (tramitador.Tipo != TipoTrabajador.Mecanico)
             return Result.Failure<bool, DomainError>(ParteTallerError.SoloMecanico(tramitador.Id));
-        }
-        if (!tramitador.Activo || tramitador.IsDeleted) {
+        if (!tramitador.Activo || tramitador.IsDeleted)
             return Result.Failure<bool, DomainError>(TrabajadorError.TrabajadorInactivo(tramitador.Id));
-        }
         return Result.Success<bool, DomainError>(true);
     }
 
     /// <summary>Comprueba que la consulta traiga un vehículo identificado.</summary>
     private static Result<bool, DomainError> ComprobarVehiculo(string vehiculoId) {
-        if (string.IsNullOrWhiteSpace(vehiculoId)) {
+        if (string.IsNullOrWhiteSpace(vehiculoId))
             return Result.Failure<bool, DomainError>(
                 ParteTallerError.ValidacionConCampos(new Dictionary<string, string[]> {
                     [nameof(vehiculoId)] = ["El vehículo es obligatorio"]
                 }));
-        }
         return Result.Success<bool, DomainError>(true);
     }
-    
+
     private async Task EnviarNotificacionAsync<T>(
         string nombreEvento,
         T datos) {
@@ -180,5 +187,33 @@ public class ParteTallerService(
                 "No se pudo enviar la notificación SignalR {NombreEvento}",
                 nombreEvento);
         }
+    }
+
+    /// <summary>
+    ///     Registra en PostgreSQL un evento analítico de entrada o salida del taller.
+    /// </summary>
+    private async Task RegistrarEventoTallerAsync(string vehiculoId, TipoEvento tipo, DateTime fecha,
+        CancellationToken ct) {
+        var vehiculo = await vehiculoRepository.GetById(vehiculoId);
+
+        if (vehiculo is null)
+            throw new InvalidOperationException($"No se encontró el vehículo {vehiculoId} al registrar {tipo}.");
+
+        var evento = new Evento {
+            Id = Guid.NewGuid(),
+            ReservaId = null,
+            VehiculoId = vehiculo.Id,
+            Tipo = tipo,
+            Fecha = fecha,
+            Marca = vehiculo.Marca,
+            Modelo = vehiculo.Modelo,
+            TipoCategoria = vehiculo.Carroceria.ToString()
+        };
+
+        usuariosContext.Eventos.Add(evento);
+        await usuariosContext.SaveChangesAsync(ct);
+
+        logger.LogInformation("Evento analítico {TipoEvento} registrado para el vehículo {VehiculoId}", tipo,
+            vehiculoId);
     }
 }

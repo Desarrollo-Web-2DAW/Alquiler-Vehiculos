@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Extensions;
@@ -260,6 +260,30 @@ public class ReservasController(
         return resultado.Match(
             actualizada => Ok(actualizada),
             error => error.ToHttpResult<ReservaResponseDto>());
+    }
+
+    /// <summary>
+    /// Resuelve las reservas vivas de un vehículo antes de enviarlo al taller (RF-07, CU-07):
+    /// reasigna a un vehículo libre de la misma categoría o cancela con reembolso íntegro y aviso.
+    /// </summary>
+    [Authorize(Policy = PolicyNames.Trabajador)]
+    [HttpPost("vehiculos/{vehiculoId}/resolver-taller")]
+    [ProducesResponseType(typeof(ResolucionTallerVehiculoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ResolucionTallerVehiculoDto>> ResolverAfectacionTaller(
+        string vehiculoId,
+        [FromBody] ResolverTallerVehiculoDto? dto = null) {
+        if (EsMecanico()) return Forbid();
+
+        var resultado = await reservaService.ResolverAfectacionTallerAsync(
+            vehiculoId, dto?.Motivo, ObtenerUsuarioId());
+        return resultado.Match(
+            resumen => Ok(resumen),
+            error => error.ToHttpResult<ResolucionTallerVehiculoDto>());
     }
 
     // ── Helpers de autorización por claims del JWT (RF-46) ───────────────────

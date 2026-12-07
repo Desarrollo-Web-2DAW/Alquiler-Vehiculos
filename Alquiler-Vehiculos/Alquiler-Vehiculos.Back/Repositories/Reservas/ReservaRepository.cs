@@ -1,6 +1,7 @@
 using System.Data;
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Reservas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -75,10 +76,10 @@ public class ReservaRepository(
         var ids = await context.Reservas
             .AsNoTracking()
             .Where(r => !r.IsDeleted
-                && EstadosVivos.Contains(r.Estado)
-                && (excluirReservaId == null || r.Id != excluirReservaId)
-                && r.FechaRecogida < fechaDevolucion
-                && r.FechaDevolucion > fechaRecogida)
+                        && EstadosVivos.Contains(r.Estado)
+                        && (excluirReservaId == null || r.Id != excluirReservaId)
+                        && r.FechaRecogida < fechaDevolucion
+                        && r.FechaDevolucion > fechaRecogida)
             .Select(r => r.VehiculoId)
             .Distinct()
             .ToListAsync();
@@ -95,11 +96,11 @@ public class ReservaRepository(
         var haySolape = await context.Reservas
             .AsNoTracking()
             .AnyAsync(r => !r.IsDeleted
-                && r.VehiculoId == vehiculoId
-                && EstadosVivos.Contains(r.Estado)
-                && (excluirReservaId == null || r.Id != excluirReservaId)
-                && r.FechaRecogida < fechaDevolucion
-                && r.FechaDevolucion > fechaRecogida);
+                           && r.VehiculoId == vehiculoId
+                           && EstadosVivos.Contains(r.Estado)
+                           && (excluirReservaId == null || r.Id != excluirReservaId)
+                           && r.FechaRecogida < fechaDevolucion
+                           && r.FechaDevolucion > fechaRecogida);
 
         return !haySolape;
     }
@@ -109,9 +110,9 @@ public class ReservaRepository(
         return await context.Reservas
             .AsNoTracking()
             .AnyAsync(r => !r.IsDeleted
-                && r.VehiculoId == vehiculoId
-                && EstadosVivos.Contains(r.Estado)
-                && (excluirReservaId == null || r.Id != excluirReservaId));
+                           && r.VehiculoId == vehiculoId
+                           && EstadosVivos.Contains(r.Estado)
+                           && (excluirReservaId == null || r.Id != excluirReservaId));
     }
 
     /// <inheritdoc />
@@ -119,8 +120,8 @@ public class ReservaRepository(
         return await context.Reservas
             .AsNoTracking()
             .AnyAsync(r => !r.IsDeleted
-                && r.ClienteId == clienteId
-                && EstadosVivos.Contains(r.Estado));
+                           && r.ClienteId == clienteId
+                           && EstadosVivos.Contains(r.Estado));
     }
 
     /// <inheritdoc />
@@ -128,8 +129,8 @@ public class ReservaRepository(
         return await context.Reservas
             .AsNoTracking()
             .AnyAsync(r => !r.IsDeleted
-                && r.TrabajadorId == trabajadorId
-                && EstadosVivos.Contains(r.Estado));
+                           && r.TrabajadorId == trabajadorId
+                           && EstadosVivos.Contains(r.Estado));
     }
 
     /// <inheritdoc />
@@ -139,23 +140,79 @@ public class ReservaRepository(
             .Include(r => r.Cliente)
             .Include(r => r.HistorialEstados)
             .Where(r => !r.IsDeleted
-                && r.Estado == EstadoReserva.Pendiente
-                && r.ExpiraEn != null
-                && r.ExpiraEn <= ahoraUtc)
+                        && r.Estado == EstadoReserva.Pendiente
+                        && r.ExpiraEn != null
+                        && r.ExpiraEn <= ahoraUtc)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Reserva>> FindReservasVivasPorVehiculoAsync(string vehiculoId) {
+        logger.LogDebug("Buscando reservas vivas del vehículo {VehiculoId} para resolver taller (RF-07)", vehiculoId);
+        return await QueryCompleta()
+            .Where(r => !r.IsDeleted
+                && r.VehiculoId == vehiculoId
+                && EstadosVivos.Contains(r.Estado))
+            .OrderBy(r => r.FechaRecogida)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Reserva>> FindConfirmadasNoPresentadasAsync(DateTime limiteRecogidaUtc) {
+        logger.LogDebug("Buscando reservas confirmadas sin recoger anteriores a {LimiteUtc}", limiteRecogidaUtc);
+        return await context.Reservas
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted
+                && r.Estado == EstadoReserva.Confirmada
+                && r.FechaRecogida <= limiteRecogidaUtc)
+            .OrderBy(r => r.FechaRecogida)
             .ToListAsync();
     }
 
     /// <inheritdoc />
     public async Task<ResultadoGuardadoReserva> SaveAsync(Reserva reserva) {
-        logger.LogDebug("Guardando nueva reserva {Codigo} para vehículo {VehiculoId}", reserva.Codigo, reserva.VehiculoId);
+        logger.LogDebug("Guardando nueva reserva {Codigo} para vehículo {VehiculoId}", reserva.Codigo,
+            reserva.VehiculoId);
         context.Reservas.Add(reserva);
         return await GuardarControlandoConcurrenciaAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<ResultadoGuardadoReserva> SaveWithEventAsync(Reserva reserva, Evento evento) {
+        logger.LogDebug("Guardando reserva {Codigo} y evento {TipoEvento}", reserva.Codigo, evento.Tipo);
+
+        context.Reservas.Add(reserva);
+        context.Eventos.Add(evento);
+
+        return await GuardarControlandoConcurrenciaAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task SaveEventsAsync(IEnumerable<Evento> eventos) {
+        context.Eventos.AddRange(eventos);
+        await context.SaveChangesAsync();
     }
 
     /// <inheritdoc />
     public async Task<ResultadoGuardadoReserva> UpdateAsync(Reserva reserva) {
         logger.LogDebug("Actualizando reserva {ReservaId}", reserva.Id);
         reserva.UpdatedAt = DateTime.UtcNow;
+        return await GuardarControlandoConcurrenciaAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<ResultadoGuardadoReserva> UpdateWithEventAsync(Reserva reserva, Evento evento) {
+        logger.LogDebug("Actualizando reserva {ReservaId} y registrando evento {TipoEvento}", reserva.Id, evento.Tipo);
+
+        context.Eventos.Add(evento);
+
+        return await GuardarControlandoConcurrenciaAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<ResultadoGuardadoReserva> UpdateWithEventsAsync(Reserva reserva, IEnumerable<Evento> eventos) {
+        context.Eventos.AddRange(eventos);
+
         return await GuardarControlandoConcurrenciaAsync();
     }
 
@@ -169,11 +226,13 @@ public class ReservaRepository(
         try {
             await context.SaveChangesAsync();
             return ResultadoGuardadoReserva.Ok;
-        } catch (DbUpdateConcurrencyException) {
+        }
+        catch (DbUpdateConcurrencyException) {
             logger.LogWarning("Conflicto optimista (xmin) al actualizar una reserva modificada en paralelo");
             context.ChangeTracker.Clear();
             return ResultadoGuardadoReserva.ConflictoVersion;
-        } catch (Exception ex) when (EsConflictoExclusionOSolape(ex)) {
+        }
+        catch (Exception ex) when (EsConflictoExclusionOSolape(ex)) {
             logger.LogWarning("Conflicto de concurrencia en PostgreSQL (23P01/40P01) por solape de fechas");
             context.ChangeTracker.Clear();
             return ResultadoGuardadoReserva.ConflictoSolape;
@@ -181,22 +240,22 @@ public class ReservaRepository(
     }
 
     private static bool EsConflictoExclusionOSolape(Exception ex) {
-        for (var actual = ex; actual is not null; actual = actual.InnerException) {
+        for (var actual = ex; actual is not null; actual = actual.InnerException)
             if (actual is PostgresException {
                     SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected
-                }) {
+                })
                 return true;
-            }
-        }
+
         return false;
     }
 
-    private IQueryable<Reserva> QueryCompleta() =>
-        context.Reservas
+    private IQueryable<Reserva> QueryCompleta() {
+        return context.Reservas
             .Include(r => r.Cliente)
             .Include(r => r.Trabajador)
             .Include(r => r.Lineas)
             .Include(r => r.HistorialEstados.OrderBy(h => h.FechaCambio))
             .Include(r => r.Pagos)
             .AsSplitQuery();
+    }
 }

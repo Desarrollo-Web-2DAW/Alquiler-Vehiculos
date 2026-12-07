@@ -3,18 +3,21 @@ using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Poliza;
+using Alquiler_Vehiculos.Repositories.Reservas.Extra;
 using Microsoft.EntityFrameworkCore;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Implementación real sobre PostgreDbContext (catálogo de vehículos).
-/// Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
+///     Implementación real sobre PostgreDbContext (catálogo de vehículos).
+///     Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
+/// Implementación real sobre PostgreDbContext (catálogo de vehículos), IPolizaRepository e IExtraRepository.
 /// </summary>
 public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
     IPolizaRepository polizaRepository,
+    IExtraRepository extraRepository,
     ILogger<CatalogoReservaProvider> logger
 ) : ICatalogoReservaProvider {
     public async Task<VehiculoCatalogoDto?> FindVehiculoByIdAsync(string vehiculoId) {
@@ -40,9 +43,7 @@ public class CatalogoReservaProvider(
             .Where(v => v.Activo);
 
         if (!string.IsNullOrWhiteSpace(categoria)) {
-            if (!Enum.TryParse<TipoCarroceria>(categoria.Trim(), ignoreCase: true, out var carroceria)) {
-                return [];
-            }
+            if (!Enum.TryParse<TipoCarroceria>(categoria.Trim(), true, out var carroceria)) return [];
 
             query = query.Where(v => v.Carroceria == carroceria);
         }
@@ -56,7 +57,7 @@ public class CatalogoReservaProvider(
     }
 
     public async Task ActualizarEstadoVehiculoAsync(string vehiculoId, string nuevoEstado) {
-        if (!Enum.TryParse<EstadoVehiculo>(nuevoEstado, ignoreCase: true, out var estadoParsed)) {
+        if (!Enum.TryParse<EstadoVehiculo>(nuevoEstado, true, out var estadoParsed)) {
             logger.LogWarning("Estado de vehículo desconocido '{Estado}' para {VehiculoId}", nuevoEstado, vehiculoId);
             return;
         }
@@ -75,24 +76,38 @@ public class CatalogoReservaProvider(
             ? await polizaRepository.GetById(polizaId.Value)
             : await polizaRepository.GetBasica();
 
-        if (poliza is null || !poliza.Activo) {
-            return null;
-        }
+        if (poliza is null || !poliza.Activo) return null;
 
         return poliza;
     }
 
-    public Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(IEnumerable<(Guid ExtraId, int Cantidad)> extras) {
-        // Se conectará con el servicio de Extras cuando entre su PR (RF-24)
-        return Task.FromResult<IReadOnlyList<ExtraSeleccionado>>([]);
+    public async Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(
+        IEnumerable<(Guid ExtraId, int Cantidad)> extras) {
+        var resultado = new List<ExtraSeleccionado>();
+
+        foreach (var (extraId, cantidad) in extras.Where(e => e.Cantidad > 0)) {
+            var extra = await extraRepository.GetById(extraId);
+            if (extra is null || !extra.IsActive) {
+                logger.LogWarning("Extra {ExtraId} no encontrado o inactivo al crear reserva", extraId);
+                continue;
+            }
+
+            resultado.Add(new ExtraSeleccionado(extra.Nombre, extra.PrecioBaseDia, cantidad));
+        }
+
+        return resultado;
     }
 
-    private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) => new(
-        v.Id,
-        v.Matrícula,
-        $"{v.Marca} {v.Modelo}",
-        v.Carroceria.ToString(),
-        v.Color.ToString(),
-        v.PrecioBaseDia,
-        v.Estado.ToString());
+    private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) {
+        return new VehiculoCatalogoDto(
+            v.Id,
+            v.Matrícula,
+            $"{v.Marca} {v.Modelo}",
+            v.Carroceria.ToString(),
+            v.Color.ToString(),
+            v.PrecioBaseDia,
+            v.Estado.ToString(),
+            v.Marca,
+            v.Modelo);
+    }
 }
