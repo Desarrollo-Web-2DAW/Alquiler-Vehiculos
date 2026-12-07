@@ -1,0 +1,54 @@
+meta {
+  name: [086] VEHICULOS - Actualizar con foto nueva como Admin (200)
+  type: http
+  seq: 65
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoCreadoId}}
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{vehiculoCreadoMatricula}}
+  marca: Toyota
+  modelo: Corolla Sedán
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1200
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioId}}
+}
+
+tests {
+  test("Actualizar con foto nueva como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("Actualizar con foto nueva como Admin - Contenido de la respuesta", function () {
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getVar("vehiculoCreadoId"));
+    expect(body.fotoRuta).to.match(/\/vehiculos\//);
+    expect(body.kilometraje).to.equal(1200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Actualiza el vehículo creado en [062] enviando una foto nueva. Ejercita la baja de la foto anterior
+  (SoftDeleteSiNoAsociada), que debe excluir el propio vehículo que se está actualizando.
+}
