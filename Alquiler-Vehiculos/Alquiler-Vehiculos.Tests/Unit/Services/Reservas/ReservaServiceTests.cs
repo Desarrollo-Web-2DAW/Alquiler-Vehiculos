@@ -6,6 +6,7 @@ using Alquiler_Vehiculos.Dto.Pagos;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
@@ -27,29 +28,12 @@ using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 namespace Alquiler_Vehiculos.Tests.Unit.Services.Reservas;
 
 /// <summary>
-/// Pruebas unitarias de <see cref="ReservaService"/> doblando repositorios, catálogo,
-/// oficina, caché Redis, pasarela, SignalR y correos con Moq (RF-25 a RF-37, CU-03 a CU-26).
+///     Pruebas unitarias de <see cref="ReservaService" /> doblando repositorios, catálogo,
+///     oficina, caché Redis, pasarela, SignalR y correos con Moq (RF-25 a RF-37, CU-03 a CU-26).
 /// </summary>
 [TestFixture]
 [Category("Unit")]
 public class ReservaServiceTests {
-    private static readonly DateTime Ahora = new(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime Inicio = new(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime Fin = new(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc); // 3 días
-
-    private Mock<IReservaRepository> _reservaRepo = null!;
-    private Mock<IPagoRepository> _pagoRepo = null!;
-    private Mock<IClienteRepository> _clienteRepo = null!;
-    private Mock<IOficinaService> _oficinaService = null!;
-    private Mock<ICatalogoReservaProvider> _catalogoProvider = null!;
-    private Mock<IPasarelaPagoService> _pasarelaService = null!;
-    private Mock<IEmailNotifier> _emailNotifier = null!;
-    private Mock<ICacheService> _cacheService = null!;
-    private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
-    private Mock<IHubClients> _hubClients = null!;
-    private Mock<IClientProxy> _clientProxy = null!;
-    private ReservaService _service = null!;
-
     [SetUp]
     public void SetUp() {
         _reservaRepo = new Mock<IReservaRepository>();
@@ -93,6 +77,23 @@ public class ReservaServiceTests {
             _hubContext.Object);
     }
 
+    private static readonly DateTime Ahora = new(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Inicio = new(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Fin = new(2026, 12, 13, 10, 0, 0, DateTimeKind.Utc); // 3 días
+
+    private Mock<IReservaRepository> _reservaRepo = null!;
+    private Mock<IPagoRepository> _pagoRepo = null!;
+    private Mock<IClienteRepository> _clienteRepo = null!;
+    private Mock<IOficinaService> _oficinaService = null!;
+    private Mock<ICatalogoReservaProvider> _catalogoProvider = null!;
+    private Mock<IPasarelaPagoService> _pasarelaService = null!;
+    private Mock<IEmailNotifier> _emailNotifier = null!;
+    private Mock<ICacheService> _cacheService = null!;
+    private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
+    private Mock<IHubClients> _hubClients = null!;
+    private Mock<IClientProxy> _clientProxy = null!;
+    private ReservaService _service = null!;
+
     [Test]
     public async Task GetDisponibilidadAsync_AgrupaPorCategoriaYOcultaSinLibresACliente() {
         var flota = new List<VehiculoCatalogoDto> {
@@ -101,13 +102,15 @@ public class ReservaServiceTests {
             new("veh-3", "3333DDD", "BMW X3", "Suv", "Negro", 80m, "Mantenimiento")
         };
         _catalogoProvider.Setup(c => c.FindVehiculosActivosAsync(null)).ReturnsAsync(flota);
-        _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(Inicio, Fin, null)).ReturnsAsync(new HashSet<string> { "veh-1" });
+        _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(Inicio, Fin, null))
+            .ReturnsAsync(new HashSet<string> { "veh-1" });
 
         var resCliente = await _service.GetDisponibilidadAsync(Inicio, Fin, esAdmin: false);
         var resAdmin = await _service.GetDisponibilidadAsync(Inicio, Fin, esAdmin: true);
 
         resCliente.IsSuccess.Should().BeTrue();
-        resCliente.Value.Should().ContainSingle(d => d.Categoria == "Sedan" && d.UnidadesLibres == 1 && d.TarifaMinimaDia == 40m && d.PrecioEstimado == 120m);
+        resCliente.Value.Should().ContainSingle(d =>
+            d.Categoria == "Sedan" && d.UnidadesLibres == 1 && d.TarifaMinimaDia == 40m && d.PrecioEstimado == 120m);
 
         resAdmin.IsSuccess.Should().BeTrue();
         resAdmin.Value.Should().HaveCount(2);
@@ -162,14 +165,18 @@ public class ReservaServiceTests {
         _catalogoProvider.Verify(c => c.FindPolizaAsync(polizaId), Times.Once);
         _catalogoProvider.Verify(c => c.FindVehiculoByIdAsync(It.IsAny<string>()), Times.Never);
         _reservaRepo.Verify(r => r.SaveAsync(It.IsAny<Reserva>()), Times.Never);
-        _catalogoProvider.Verify(c => c.ActualizarEstadoVehiculoAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
-        _emailNotifier.Verify(e => e.NotificarReservaCreadaAsync(It.IsAny<ReservaCreadaEmail>(), It.IsAny<CancellationToken>()), Times.Never);
+        _catalogoProvider.Verify(c => c.ActualizarEstadoVehiculoAsync(It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+        _emailNotifier.Verify(
+            e => e.NotificarReservaCreadaAsync(It.IsAny<ReservaCreadaEmail>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
     public async Task CreateAsync_DatosValidos_CreaReservaCongelaPreciosInvalidaCacheYEnviaEmail() {
         var cliente = CrearCliente(new DateOnly(1995, 5, 10));
-        var vehiculo = new VehiculoCatalogoDto("veh-1", "1234BCD", "Toyota Corolla", "Sedan", "Blanco", 50m, "Disponible");
+        var vehiculo =
+            new VehiculoCatalogoDto("veh-1", "1234BCD", "Toyota Corolla", "Sedan", "Blanco", 50m, "Disponible");
 
         _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
         _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync("veh-1")).ReturnsAsync(vehiculo);
@@ -188,7 +195,9 @@ public class ReservaServiceTests {
 
         _catalogoProvider.Verify(c => c.ActualizarEstadoVehiculoAsync("veh-1", "Reservado"), Times.Once);
         _cacheService.Verify(c => c.RemoveByTagAsync("disponibilidad", It.IsAny<CancellationToken>()), Times.Once);
-        _emailNotifier.Verify(e => e.NotificarReservaCreadaAsync(It.IsAny<ReservaCreadaEmail>(), It.IsAny<CancellationToken>()), Times.Once);
+        _emailNotifier.Verify(
+            e => e.NotificarReservaCreadaAsync(It.IsAny<ReservaCreadaEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
@@ -227,7 +236,7 @@ public class ReservaServiceTests {
         _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
         _catalogoProvider.Setup(c => c.FindVehiculosActivosAsync("Hatchback")).ReturnsAsync([v1, v2]);
         _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(Inicio, Fin, null)).ReturnsAsync([]);
-        _reservaRepo.SetupSequence(r => r.SaveAsync(It.IsAny<Reserva>()))
+        _reservaRepo.SetupSequence(r => r.SaveWithEventAsync(It.IsAny<Reserva>(), It.IsAny<Evento>()))
             .ReturnsAsync(ResultadoGuardadoReserva.ConflictoSolape)
             .ReturnsAsync(ResultadoGuardadoReserva.Ok);
 
@@ -235,14 +244,15 @@ public class ReservaServiceTests {
 
         res.IsSuccess.Should().BeTrue();
         res.Value.VehiculoId.Should().Be("veh-2");
-        _reservaRepo.Verify(r => r.SaveAsync(It.IsAny<Reserva>()), Times.Exactly(2));
+        _reservaRepo.Verify(r => r.SaveWithEventAsync(It.IsAny<Reserva>(), It.IsAny<Evento>()), Times.Exactly(2));
     }
 
     [Test]
     public async Task UpdateFechasAsync_EnConfirmadaReduciendoDias_ConservaExtrasYReembolsaDiferencia() {
         var polizaId = Guid.NewGuid();
         var extraId = Guid.NewGuid();
-        var reserva = CrearReservaConExtra(EstadoReserva.Confirmada, polizaId, extraId); // 3 días * (50 + 10 + 5) = 195 €
+        var reserva =
+            CrearReservaConExtra(EstadoReserva.Confirmada, polizaId, extraId); // 3 días * (50 + 10 + 5) = 195 €
         var pago = new Pago {
             Id = Guid.NewGuid(),
             ReservaId = reserva.Id,
@@ -254,7 +264,8 @@ public class ReservaServiceTests {
         };
 
         _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
-        _reservaRepo.Setup(r => r.EstaVehiculoLibreAsync(reserva.VehiculoId, Inicio, Inicio.AddDays(2), reserva.Id)).ReturnsAsync(true);
+        _reservaRepo.Setup(r => r.EstaVehiculoLibreAsync(reserva.VehiculoId, Inicio, Inicio.AddDays(2), reserva.Id))
+            .ReturnsAsync(true);
         _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(reserva.Id, true)).ReturnsAsync(pago);
         _pasarelaService.Setup(p => p.ReembolsarAsync("SIM-ORIG", 65m))
             .ReturnsAsync(new ResultadoReembolsoPasarelaDto(true, "REF-PARCIAL"));
@@ -278,7 +289,8 @@ public class ReservaServiceTests {
         _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
         _reservaRepo.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
         _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync(reserva.VehiculoId))
-            .ReturnsAsync(new VehiculoCatalogoDto(reserva.VehiculoId, "1234BCD", "Toyota", "Sedan", "Blanco", 50m, "EnAlquiler"));
+            .ReturnsAsync(new VehiculoCatalogoDto(reserva.VehiculoId, "1234BCD", "Toyota", "Sedan", "Blanco", 50m,
+                "EnAlquiler"));
 
         // 2 días de retraso: vehículo pasa de 3*50=150 a 5*50=250; póliza 3*10=30; extra 3*5=15 => 295 €
         var res = await _service.DevolverAsync(reserva.Id, new DevolverReservaDto(Fin.AddDays(2), "Devuelto tarde"));
@@ -315,8 +327,11 @@ public class ReservaServiceTests {
         res.Value.Estado.Should().Be(EstadoReserva.Cancelada);
         pago.Estado.Should().Be(EstadoPago.Reembolsado);
         pago.ImporteReembolsado.Should().Be(195m);
-        _emailNotifier.Verify(e => e.NotificarReservaCanceladaAsync(It.IsAny<ReservaCanceladaEmail>(), It.IsAny<CancellationToken>()), Times.Once);
-        _emailNotifier.Verify(e => e.NotificarReembolsoAsync(It.IsAny<ReembolsoEmail>(), It.IsAny<CancellationToken>()), Times.Once);
+        _emailNotifier.Verify(
+            e => e.NotificarReservaCanceladaAsync(It.IsAny<ReservaCanceladaEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _emailNotifier.Verify(e => e.NotificarReembolsoAsync(It.IsAny<ReembolsoEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
@@ -349,7 +364,8 @@ public class ReservaServiceTests {
     [Test]
     public async Task SignalR_CreateYDevolver_EmitenEventosYNoFallanSiHubLanzaExcepcion() {
         var cliente = CrearCliente(new DateOnly(1995, 5, 10));
-        var vehiculo = new VehiculoCatalogoDto("veh-1", "1234BCD", "Toyota Corolla", "Sedan", "Blanco", 50m, "Disponible");
+        var vehiculo =
+            new VehiculoCatalogoDto("veh-1", "1234BCD", "Toyota Corolla", "Sedan", "Blanco", 50m, "Disponible");
         _clienteRepo.Setup(c => c.GetByIdAsync(cliente.Id, false, It.IsAny<CancellationToken>())).ReturnsAsync(cliente);
         _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync("veh-1")).ReturnsAsync(vehiculo);
         _reservaRepo.Setup(r => r.FindVehiculosOcupadosAsync(Inicio, Fin, null)).ReturnsAsync([]);
@@ -384,13 +400,16 @@ public class ReservaServiceTests {
         _clientProxy
             .Setup(p => p.SendCoreAsync(It.IsAny<string>(), It.IsAny<object?[]>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("SignalR desconectado"));
-        var resTolerante = await _service.CreateAsync(new CreateReservaDto(cliente.Id, "veh-1", null, null, Inicio, Fin));
+        var resTolerante =
+            await _service.CreateAsync(new CreateReservaDto(cliente.Id, "veh-1", null, null, Inicio, Fin));
         resTolerante.IsSuccess.Should().BeTrue();
     }
 
     [Test]
     public async Task MarcarNoPresentadoAsync_RetieneUnDiaYReembolsaElRestoEnPasarela() {
-        var reserva = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid()); // PrecioBaseDia = 50 €, total 195 €
+        var reserva =
+            CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(),
+                Guid.NewGuid()); // PrecioBaseDia = 50 €, total 195 €
         var pago = new Pago {
             Id = Guid.NewGuid(),
             ReservaId = reserva.Id,
@@ -416,16 +435,18 @@ public class ReservaServiceTests {
         _pasarelaService.Verify(p => p.ReembolsarAsync("SIM-NP", 145m), Times.Once);
     }
 
-    private static Cliente CrearCliente(DateOnly fechaNacimiento) => new() {
-        Id = Guid.NewGuid(),
-        Nombre = "Ana",
-        Apellidos = "García",
-        Email = "ana@test.local",
-        Telefono = "600111222",
-        FechaNacimiento = fechaNacimiento,
-        Dni = "12345678Z",
-        Activo = true
-    };
+    private static Cliente CrearCliente(DateOnly fechaNacimiento) {
+        return new Cliente {
+            Id = Guid.NewGuid(),
+            Nombre = "Ana",
+            Apellidos = "García",
+            Email = "ana@test.local",
+            Telefono = "600111222",
+            FechaNacimiento = fechaNacimiento,
+            Dni = "12345678Z",
+            Activo = true
+        };
+    }
 
     private static Reserva CrearReservaConExtra(EstadoReserva estado, Guid polizaId, Guid extraId) {
         var cliente = CrearCliente(new DateOnly(1990, 5, 10));
@@ -444,30 +465,43 @@ public class ReservaServiceTests {
             IncrementoPolizaDiaCongelado = 10m,
             PrecioTotal = 195m,
             Lineas = [
-                new LineaReserva { ReservaId = reservaId, Tipo = TipoLineaReserva.Vehiculo, Concepto = "Toyota (1234BCD)", Cantidad = 3, PrecioUnitario = 50m, Subtotal = 150m },
-                new LineaReserva { ReservaId = reservaId, Tipo = TipoLineaReserva.Poliza, Concepto = "Todo Riesgo", Cantidad = 3, PrecioUnitario = 10m, Subtotal = 30m, PolizaId = polizaId },
-                new LineaReserva { ReservaId = reservaId, Tipo = TipoLineaReserva.Extra, Concepto = "GPS (x1)", Cantidad = 3, PrecioUnitario = 5m, Subtotal = 15m, ExtraId = extraId }
+                new LineaReserva {
+                    ReservaId = reservaId, Tipo = TipoLineaReserva.Vehiculo, Concepto = "Toyota (1234BCD)",
+                    Cantidad = 3, PrecioUnitario = 50m, Subtotal = 150m
+                },
+                new LineaReserva {
+                    ReservaId = reservaId, Tipo = TipoLineaReserva.Poliza, Concepto = "Todo Riesgo", Cantidad = 3,
+                    PrecioUnitario = 10m, Subtotal = 30m, PolizaId = polizaId
+                },
+                new LineaReserva {
+                    ReservaId = reservaId, Tipo = TipoLineaReserva.Extra, Concepto = "GPS (x1)", Cantidad = 3,
+                    PrecioUnitario = 5m, Subtotal = 15m, ExtraId = extraId
+                }
             ]
         };
     }
 
-    private static OficinaResponseDto CrearOficina() => new(
-        "Oficina Central Leganés",
-        "Av. Universidad 1",
-        "Leganés",
-        "28911",
-        "+34 916 000 111",
-        "oficina@alquiler.local",
-        new LocalizacionDto(40.3319, -3.7635),
-        DayOfWeek.Monday,
-        DayOfWeek.Friday,
-        new TimeOnly(9, 0),
-        new TimeOnly(20, 0),
-        "Lunes a Viernes de 09:00 a 20:00",
-        new ResponsableResumenDto(Guid.NewGuid(), "Elena", "Sánchez", "resp@alquiler.local", "600000000"),
-        Ahora);
+    private static OficinaResponseDto CrearOficina() {
+        return new OficinaResponseDto(
+            "Oficina Central Leganés",
+            "Av. Universidad 1",
+            "Leganés",
+            "28911",
+            "+34 916 000 111",
+            "oficina@alquiler.local",
+            new LocalizacionDto(40.3319, -3.7635),
+            DayOfWeek.Monday,
+            DayOfWeek.Friday,
+            new TimeOnly(9, 0),
+            new TimeOnly(20, 0),
+            "Lunes a Viernes de 09:00 a 20:00",
+            new ResponsableResumenDto(Guid.NewGuid(), "Elena", "Sánchez", "resp@alquiler.local", "600000000"),
+            Ahora);
+    }
 
     private sealed class RelojFijoReserva(DateTimeOffset ahora) : TimeProvider {
-        public override DateTimeOffset GetUtcNow() => ahora;
+        public override DateTimeOffset GetUtcNow() {
+            return ahora;
+        }
     }
 }

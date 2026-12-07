@@ -5,7 +5,7 @@ using CSharpFunctionalExtensions;
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Contrato de negocio del módulo de reservas (RF-25 a RF-33, CU-01 a CU-26).
+///     Contrato de negocio del módulo de reservas (RF-25 a RF-33, CU-01 a CU-26).
 /// </summary>
 public interface IReservaService {
     Task<Result<IReadOnlyList<ReservaResponseDto>, DomainError>> FindAllAsync();

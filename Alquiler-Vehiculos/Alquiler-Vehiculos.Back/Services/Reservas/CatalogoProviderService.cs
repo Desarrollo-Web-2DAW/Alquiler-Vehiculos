@@ -9,8 +9,8 @@ using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-/// Implementación real sobre PostgreDbContext (catálogo de vehículos).
-/// Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
+///     Implementación real sobre PostgreDbContext (catálogo de vehículos).
+///     Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
 /// </summary>
 public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
@@ -40,9 +40,7 @@ public class CatalogoReservaProvider(
             .Where(v => v.Activo);
 
         if (!string.IsNullOrWhiteSpace(categoria)) {
-            if (!Enum.TryParse<TipoCarroceria>(categoria.Trim(), ignoreCase: true, out var carroceria)) {
-                return [];
-            }
+            if (!Enum.TryParse<TipoCarroceria>(categoria.Trim(), true, out var carroceria)) return [];
 
             query = query.Where(v => v.Carroceria == carroceria);
         }
@@ -56,7 +54,7 @@ public class CatalogoReservaProvider(
     }
 
     public async Task ActualizarEstadoVehiculoAsync(string vehiculoId, string nuevoEstado) {
-        if (!Enum.TryParse<EstadoVehiculo>(nuevoEstado, ignoreCase: true, out var estadoParsed)) {
+        if (!Enum.TryParse<EstadoVehiculo>(nuevoEstado, true, out var estadoParsed)) {
             logger.LogWarning("Estado de vehículo desconocido '{Estado}' para {VehiculoId}", nuevoEstado, vehiculoId);
             return;
         }
@@ -75,9 +73,7 @@ public class CatalogoReservaProvider(
             ? await polizaRepository.GetById(polizaId.Value)
             : await polizaRepository.GetBasica();
 
-        if (poliza is null || !poliza.Activo) {
-            return null;
-        }
+        if (poliza is null || !poliza.Activo) return null;
 
         return poliza;
     }
@@ -87,12 +83,16 @@ public class CatalogoReservaProvider(
         return Task.FromResult<IReadOnlyList<ExtraSeleccionado>>([]);
     }
 
-    private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) => new(
-        v.Id,
-        v.Matrícula,
-        $"{v.Marca} {v.Modelo}",
-        v.Carroceria.ToString(),
-        v.Color.ToString(),
-        v.PrecioBaseDia,
-        v.Estado.ToString());
+    private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) {
+        return new VehiculoCatalogoDto(
+            v.Id,
+            v.Matrícula,
+            $"{v.Marca} {v.Modelo}",
+            v.Carroceria.ToString(),
+            v.Color.ToString(),
+            v.PrecioBaseDia,
+            v.Estado.ToString(),
+            v.Marca,
+            v.Modelo);
+    }
 }

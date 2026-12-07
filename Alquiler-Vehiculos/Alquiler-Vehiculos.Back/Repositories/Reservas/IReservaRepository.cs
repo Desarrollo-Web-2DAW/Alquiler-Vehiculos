@@ -1,10 +1,10 @@
 using System.Data;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Reservas;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Alquiler_Vehiculos.Repositories.Reservas;
-
 
 /// <summary>
 ///     Contrato del repositorio de reservas.
@@ -58,4 +58,24 @@ public interface IReservaRepository {
 
     /// <summary>Inicia una transacción explícita en la base de datos.</summary>
     Task<IDbContextTransaction> BeginTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.ReadCommitted);
+
+    /// <summary>
+    ///     Guarda una reserva nueva y su evento analítico en la misma operación.
+    /// </summary>
+    Task<ResultadoGuardadoReserva> SaveWithEventAsync(Reserva reserva, Evento evento);
+
+    /// <summary>
+    ///     Guarda eventos analíticos dentro de la transacción activa.
+    /// </summary>
+    Task SaveEventsAsync(IEnumerable<Evento> eventos);
+
+    /// <summary>
+    ///     Actualiza una reserva y registra su evento analítico en la misma operación.
+    /// </summary>
+    Task<ResultadoGuardadoReserva> UpdateWithEventAsync(Reserva reserva, Evento evento);
+
+    /// <summary>
+    ///     Actualiza una reserva y registra varios eventos analíticos en la misma operación.
+    /// </summary>
+    Task<ResultadoGuardadoReserva> UpdateWithEventsAsync(Reserva reserva, IEnumerable<Evento> eventos);
 }
