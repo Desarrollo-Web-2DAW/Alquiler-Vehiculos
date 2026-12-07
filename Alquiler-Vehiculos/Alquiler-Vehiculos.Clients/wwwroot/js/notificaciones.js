@@ -151,6 +151,14 @@ connection.on("VehiculoDisponible", (data) => {
 });
 
 connection.on("ReservaCaducada", (data) => {
+    if (data && data.codigo) {
+        addNotification(
+            "Reserva caducada",
+            `La reserva ${data.codigo} (${data.matricula ?? data.vehiculoId}) ha caducado automáticamente por falta de pago.`,
+            data.fecha
+        );
+        return;
+    }
     addGenericNotification("Reserva caducada", data);
 });
 

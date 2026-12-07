@@ -59,6 +59,44 @@ public class FotoServiceTests {
     }
 
     [Test]
+    public async Task Create_SinArchivo_DevuelveValidacionEnElCampoArchivoSinEscribir() {
+        var resultado = await _service.Create(null);
+
+        resultado.Error.Should().BeOfType<ValidationError>()
+            .Which.ValidationErrors.Should().ContainKey("archivo")
+            .WhoseValue.Should().Contain("Debe proporcionar una imagen con contenido.");
+        _storage.Verify(s => s.SaveFileAsync(It.IsAny<IFormFile>(), It.IsAny<string>(),
+            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _repository.Verify(r => r.Create(It.IsAny<Foto>()), Times.Never);
+    }
+
+    [Test]
+    public async Task PrepareAsync_ArchivoVacio_DevuelveElMotivoEnElCampoArchivo() {
+        var vacio = new FormFile(new MemoryStream(), 0, 0, "archivo", "vacia.jpg") {
+            Headers = new HeaderDictionary(), ContentType = "image/jpeg"
+        };
+
+        var resultado = await _service.PrepareAsync(vacio);
+
+        resultado.Error.Should().BeOfType<ValidationError>()
+            .Which.ValidationErrors.Should().ContainSingle()
+            .Which.Key.Should().Be("archivo");
+        ((ValidationError)resultado.Error).ValidationErrors["archivo"]
+            .Should().Contain("Debe proporcionar una imagen con contenido.");
+    }
+
+    [Test]
+    public async Task PrepareAsync_VariosMotivos_LosAgrupaTodosEnElCampoArchivo() {
+        // Extensión y MIME no permitidos a la vez.
+        var resultado = await _service.PrepareAsync(CrearArchivo("coche.pdf", "application/pdf"));
+
+        var errores = resultado.Error.Should().BeOfType<ValidationError>().Which.ValidationErrors;
+        errores.Keys.Should().Equal("archivo");
+        errores["archivo"].Should().Contain("La extensión del archivo no está permitida.")
+            .And.Contain("El tipo de contenido no está permitido.");
+    }
+
+    [Test]
     public async Task PrepareAsync_ArchivoValido_EscribeSinCrearRegistro() {
         PrepararStorage();
         var archivo = CrearArchivo();
@@ -112,14 +150,28 @@ public class FotoServiceTests {
         resultado.Should().ContainSingle().Which.Should().BeSameAs(activa);
     }
 
+    [TestCase(false, true)]   // dada de baja
+    [TestCase(true, true)]    // activa pero con fecha de baja (dato incoherente)
+    [TestCase(false, false)]  // inactiva sin fecha de baja
+    public async Task GetById_FotoRetirada_DevuelveNotFoundAlPublicoYElHistoricoLaConserva(bool activo, bool conFechaDeBaja) {
+        var foto = new Foto { Nombre = Nombre, Activo = activo, DeletedAt = conFechaDeBaja ? new(2026, 1, 1) : null };
+        _repository.Setup(r => r.GetById(Nombre)).ReturnsAsync(foto);
+
+        var publica = await _service.GetById(Nombre);
+        var historica = await _service.GetHistoricoById(Nombre);
+
+        // RF-48: el público solo ve fotos activas; el personal conserva el acceso al histórico.
+        publica.Error.Should().Be(FotoError.FotoNotFound(Nombre));
+        historica.Value.Should().BeSameAs(foto);
+    }
+
     [Test]
-    public async Task GetById_FotoRetirada_DevuelveLaFotoHistorica() {
-        var foto = new Foto { Nombre = Nombre, Activo = false, DeletedAt = new(2026, 1, 1) };
+    public async Task GetById_FotoActiva_LaDevuelve() {
+        var foto = new Foto { Nombre = Nombre, Activo = true, DeletedAt = null };
         _repository.Setup(r => r.GetById(Nombre)).ReturnsAsync(foto);
 
         var resultado = await _service.GetById(Nombre);
 
-        resultado.IsSuccess.Should().BeTrue();
         resultado.Value.Should().BeSameAs(foto);
     }
 

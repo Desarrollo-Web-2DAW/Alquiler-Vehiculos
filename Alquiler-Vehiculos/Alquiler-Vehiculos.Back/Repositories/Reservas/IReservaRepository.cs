@@ -50,6 +50,12 @@ public interface IReservaRepository {
     /// <summary>Obtiene reservas Pendiente cuyo plazo ExpiraEn ya venció (RF-38).</summary>
     Task<IEnumerable<Reserva>> FindPendientesCaducadasAsync(DateTime ahoraUtc);
 
+    /// <summary>Obtiene las reservas vivas de un vehículo (rastreadas) para resolver conflictos de taller (RF-07).</summary>
+    Task<IReadOnlyList<Reserva>> FindReservasVivasPorVehiculoAsync(string vehiculoId);
+
+    /// <summary>Obtiene reservas Confirmada cuya fecha de recogida ya superó el margen sin recogerse (RF-39, CU-13).</summary>
+    Task<IReadOnlyList<Reserva>> FindConfirmadasNoPresentadasAsync(DateTime limiteRecogidaUtc);
+
     /// <summary>Guarda una reserva nueva controlando conflictos de solape (23P01).</summary>
     Task<ResultadoGuardadoReserva> SaveAsync(Reserva reserva);
 

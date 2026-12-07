@@ -3,6 +3,7 @@ using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Poliza;
+using Alquiler_Vehiculos.Repositories.Reservas.Extra;
 using Microsoft.EntityFrameworkCore;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
@@ -11,10 +12,12 @@ namespace Alquiler_Vehiculos.Services.Reservas;
 /// <summary>
 ///     Implementación real sobre PostgreDbContext (catálogo de vehículos).
 ///     Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
+/// Implementación real sobre PostgreDbContext (catálogo de vehículos), IPolizaRepository e IExtraRepository.
 /// </summary>
 public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
     IPolizaRepository polizaRepository,
+    IExtraRepository extraRepository,
     ILogger<CatalogoReservaProvider> logger
 ) : ICatalogoReservaProvider {
     public async Task<VehiculoCatalogoDto?> FindVehiculoByIdAsync(string vehiculoId) {
@@ -78,9 +81,21 @@ public class CatalogoReservaProvider(
         return poliza;
     }
 
-    public Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(IEnumerable<(Guid ExtraId, int Cantidad)> extras) {
-        // Se conectará con el servicio de Extras cuando entre su PR (RF-24)
-        return Task.FromResult<IReadOnlyList<ExtraSeleccionado>>([]);
+    public async Task<IReadOnlyList<ExtraSeleccionado>> FindExtrasAsync(
+        IEnumerable<(Guid ExtraId, int Cantidad)> extras) {
+        var resultado = new List<ExtraSeleccionado>();
+
+        foreach (var (extraId, cantidad) in extras.Where(e => e.Cantidad > 0)) {
+            var extra = await extraRepository.GetById(extraId);
+            if (extra is null || !extra.IsActive) {
+                logger.LogWarning("Extra {ExtraId} no encontrado o inactivo al crear reserva", extraId);
+                continue;
+            }
+
+            resultado.Add(new ExtraSeleccionado(extra.Nombre, extra.PrecioBaseDia, cantidad));
+        }
+
+        return resultado;
     }
 
     private static VehiculoCatalogoDto MapearVehiculo(VehiculoModel v) {

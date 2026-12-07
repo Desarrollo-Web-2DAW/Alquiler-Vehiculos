@@ -17,9 +17,12 @@ script:pre-request {
   req.setBody('--bruno-foto\r\nContent-Disposition: form-data; name="archivo"; filename="rechazada.exe"\r\nContent-Type: image/jpeg\r\n\r\nx\r\n--bruno-foto--\r\n');
 }
 tests {
-  // Assert
-  test("422 con EXTENSION_NO_PERMITIDA", function () {
-    expect(res.getStatus()).to.equal(422);
-    expect(res.getBody().code).to.equal("EXTENSION_NO_PERMITIDA");
+  // Assert: FileValidator rechaza el fichero como dato no válido (400 VALIDACION, RF-48).
+  // Se exige el mensaje concreto para que el fallo no proceda de otra validación.
+  test("400 VALIDACION por extensión", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().code).to.equal("VALIDACION");
+    const mensajes = Object.values(res.getBody().details).flat();
+    expect(mensajes).to.include("La extensión del archivo no está permitida.");
   });
 }

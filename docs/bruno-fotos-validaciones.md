@@ -19,10 +19,12 @@ Se reutiliza el entorno efímero de `compose.e2e.yaml`, sin bases habituales.
 
 - Subida independiente con Trabajador, metadatos, Location y descarga pública.
 - Archivo ausente y vacío (400 con detalle de `archivo`).
-- 5 MiB + 1 byte, extensión no permitida y MIME no permitido (422 y código concreto).
+- 5 MiB + 1 byte, extensión no permitida y MIME no permitido (400 `VALIDACION` con el
+  mensaje concreto de `FileValidator` en `details`; antes 422 con códigos propios).
   Se construyen los cuerpos en memoria: no se añaden binarios grandes al repositorio.
   MIME y extensión se aíslan para que el fallo no proceda de otra validación.
-- Foto inexistente (404) y nombre con `..` (400 de validación).
+- Foto inexistente (404) y nombre con `..` (404 como cualquier foto inexistente; no se
+  valida el formato del nombre porque solo se usa para buscar en la base de datos).
 - Conjunto de fotos tras rechazos: solo aparece la subida válida.
 - Comparación de identidades y fotos de toda la flota: la subida independiente
   no cambia ninguna asignación existente.
@@ -41,7 +43,11 @@ Catálogos, vehículo y foto propios, con IDs capturados del alta:
 - Cada rechazo exige 400 y el mensaje del campo concreto; no acepta cualquier 4xx.
 - Tras los rechazos: DTO original intacto por GET individual y listado,
   mismo conjunto de fotos activas y archivo original todavía descargable.
-- Limpieza mediante bajas lógicas de los datos propios.
+- Limpieza mediante bajas lógicas de los datos propios. La foto del vehículo retirado
+  se conserva: dar de baja una foto referenciada por un vehículo, aunque esté retirado,
+  responde 409 `FOTO_REFERENCIADA` (V18).
+- Las respuestas de vehículo exponen `fotoRuta` (`/uploads/vehiculos/<nombre>`); los
+  tests guardan el nombre, último tramo de la ruta, para consultar `/api/fotos/{nombre}`.
 
 Ampliación: `V12b` ejecuta una matriz de 26 entradas inválidas tanto en POST como
 en PUT (52 peticiones). Incluye longitudes de matrícula/marca/modelo/ACRISS,

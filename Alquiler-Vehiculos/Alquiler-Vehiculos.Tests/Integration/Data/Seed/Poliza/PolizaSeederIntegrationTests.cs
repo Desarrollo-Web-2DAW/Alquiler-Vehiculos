@@ -1,10 +1,12 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Data.Seed.Poliza;
 using Alquiler_Vehiculos.Repositories.Poliza;
+using Alquiler_Vehiculos.Repositories.Reservas.Extra;
 using Alquiler_Vehiculos.Services.Reservas;
 using Microsoft.Extensions.Logging.Abstractions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using Testcontainers.PostgreSql;
 using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 
@@ -330,7 +332,11 @@ public class PolizaSeederIntegrationTests {
     }
 
     private static CatalogoReservaProvider CrearProvider(PostgreDbContext context) =>
-        new(context, new PolizaRepository(context, NullLogger<PolizaRepository>.Instance), NullLogger<CatalogoReservaProvider>.Instance);
+        new(
+            context,
+            new PolizaRepository(context, NullLogger<PolizaRepository>.Instance),
+            new Mock<IExtraRepository>().Object,
+            NullLogger<CatalogoReservaProvider>.Instance);
 
     private PostgreDbContext NuevoContexto() {
         return new PostgreDbContext(_opciones);

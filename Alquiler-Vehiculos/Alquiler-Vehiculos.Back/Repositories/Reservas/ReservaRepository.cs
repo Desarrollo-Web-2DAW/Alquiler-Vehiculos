@@ -147,6 +147,29 @@ public class ReservaRepository(
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<Reserva>> FindReservasVivasPorVehiculoAsync(string vehiculoId) {
+        logger.LogDebug("Buscando reservas vivas del vehículo {VehiculoId} para resolver taller (RF-07)", vehiculoId);
+        return await QueryCompleta()
+            .Where(r => !r.IsDeleted
+                && r.VehiculoId == vehiculoId
+                && EstadosVivos.Contains(r.Estado))
+            .OrderBy(r => r.FechaRecogida)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Reserva>> FindConfirmadasNoPresentadasAsync(DateTime limiteRecogidaUtc) {
+        logger.LogDebug("Buscando reservas confirmadas sin recoger anteriores a {LimiteUtc}", limiteRecogidaUtc);
+        return await context.Reservas
+            .AsNoTracking()
+            .Where(r => !r.IsDeleted
+                && r.Estado == EstadoReserva.Confirmada
+                && r.FechaRecogida <= limiteRecogidaUtc)
+            .OrderBy(r => r.FechaRecogida)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
     public async Task<ResultadoGuardadoReserva> SaveAsync(Reserva reserva) {
         logger.LogDebug("Guardando nueva reserva {Codigo} para vehículo {VehiculoId}", reserva.Codigo,
             reserva.VehiculoId);

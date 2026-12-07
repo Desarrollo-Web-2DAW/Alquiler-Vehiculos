@@ -1,5 +1,5 @@
 meta {
-  name: [077] VEHICULOS - Crear con foto de extension no permitida (422)
+  name: [077] VEHICULOS - Crear con foto de extension no permitida (400)
   type: http
   seq: 56
 }
@@ -38,12 +38,13 @@ script:pre-request {
 }
 
 tests {
-  test("Crear con foto de extension no permitida - Status 422", function () {
-    expect(res.getStatus()).to.equal(422);
-  });
-
-  test("Crear con foto de extension no permitida - Código EXTENSION_NO_PERMITIDA", function () {
-    expect(res.getBody().code).to.equal("EXTENSION_NO_PERMITIDA");
+  // Assert: FileValidator rechaza el fichero como dato no válido (400 VALIDACION, RF-48).
+  // Se exige el mensaje concreto para que el fallo no proceda de otra validación.
+  test("Crear con foto de extension no permitida - 400 VALIDACION", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().code).to.equal("VALIDACION");
+    const mensajes = Object.values(res.getBody().details).flat();
+    expect(mensajes).to.include("La extensión del archivo no está permitida.");
   });
 }
 

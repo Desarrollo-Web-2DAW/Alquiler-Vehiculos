@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Cache;
+using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
 using Alquiler_Vehiculos.Dto.Reservas;
@@ -6,12 +6,18 @@ using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Enums.Analytics;
 using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Reservas;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
+using Alquiler_Vehiculos.Services.Oficina;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Alquiler_Vehiculos.Services.Reservas;
 
+/// <summary>
+/// Servicio de caducidad automática de reservas pendientes tras 30 minutos sin pago (RF-38, RF-37, CU-12).
+/// </summary>
 public class ReservaCaducidadService(
     IReservaRepository repo,
     IPagoRepository pagoRepository,
@@ -20,6 +26,9 @@ public class ReservaCaducidadService(
     TimeProvider timeProvider,
     ICacheService? cacheService,
     ILogger<ReservaCaducidadService> logger) : IReservaCaducidadService {
+    ILogger<ReservaCaducidadService> logger,
+    IOficinaService? oficinaService = null,
+    IHubContext<NotificacionesHub>? hubContext = null) : IReservaCaducidadService {
     private const string TagDisponibilidad = "disponibilidad";
 
     public async Task<int> ProcesarCaducadasAsync(CancellationToken ct = default) {
@@ -36,6 +45,15 @@ public class ReservaCaducidadService(
         }
 
         if (caducadas > 0) await InvalidarCacheDisponibilidadAsync(ct);
+            if (await IntentarCaducarReserva(reserva, ahora, ct)) {
+                caducadas++;
+            }
+        }
+
+        if (caducadas > 0) {
+            await InvalidarCacheDisponibilidadAsync(ct);
+        }
+
         return caducadas;
     }
 
@@ -87,10 +105,24 @@ public class ReservaCaducidadService(
             caducadaEnBd = true;
             if (vehiculo is not null)
                 await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id);
+            var vehiculo = await catalogoReservaProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+            if (vehiculo is not null) {
+                await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id, ahora, ct);
+            }
 
             logger.LogInformation(
                 "Reserva {ReservaId} ({Codigo}) caducada automáticamente tras {Minutos} min sin pago aprobado",
                 reserva.Id, reserva.Codigo, ReservasConstantes.MinutosCaducidadPendiente);
+
+            await EnviarNotificacionSignalRAsync(NotificacionEventos.ReservaCaducada, new {
+                reservaId = reserva.Id,
+                codigo = reserva.Codigo,
+                vehiculoId = reserva.VehiculoId,
+                matricula = vehiculo?.Matricula,
+                estadoAnterior = EstadoReserva.Pendiente.ToString(),
+                estadoNuevo = EstadoReserva.Caducada.ToString(),
+                fecha = ahora
+            }, ct);
 
             await NotificarCaducidadAsync(reserva, vehiculo, ct);
             return true;
@@ -112,21 +144,56 @@ public class ReservaCaducidadService(
                 tieneReservas);
         if (nuevoEstado is not null)
             await catalogoReservaProvider.ActualizarEstadoVehiculoAsync(vehiculoId, nuevoEstado);
+    private async Task SincronizarVehiculoAsync(
+        string vehiculoId, string estadoActualVehiculo, Guid reservaId, DateTime ahora, CancellationToken ct) {
+        var tieneReservas = await repo.VehiculoTieneReservasVivasAsync(vehiculoId, excluirReservaId: reservaId);
+        var nuevoEstado = ReservaEstadoServices.CalcularNuevoEstadoVehiculo(
+            EstadoReserva.Caducada, estadoActualVehiculo, tieneReservas);
+
+        if (nuevoEstado is not null) {
+            await catalogoReservaProvider.ActualizarEstadoVehiculoAsync(vehiculoId, nuevoEstado);
+            if (nuevoEstado == "Disponible") {
+                await EnviarNotificacionSignalRAsync(NotificacionEventos.VehiculoDisponible, new {
+                    vehiculoId,
+                    reservaId,
+                    fecha = ahora
+                }, ct);
+            }
+        }
     }
 
     private async Task NotificarCaducidadAsync(Reserva reserva, VehiculoCatalogoDto? vehiculo, CancellationToken ct) {
         if (string.IsNullOrWhiteSpace(reserva.Cliente?.Email))
             return;
+
+        var oficina = oficinaService is not null
+            ? await oficinaService.ObtenerAsync(ct)
+            : default;
+        var datosOficina = oficina.IsSuccess ? oficina.Value : null;
+
         await emailService.NotificarReservaCaducadaAsync(new ReservaCaducadaEmail {
             CodigoReferencia = reserva.Codigo,
             ClienteNombre = $"{reserva.Cliente.Nombre} {reserva.Cliente.Apellidos}".Trim(),
             ClienteEmail = reserva.Cliente.Email,
+            OficinaNombre = datosOficina?.Nombre ?? "Oficina Central",
+            OficinaDireccion = datosOficina?.Direccion ?? string.Empty,
+            OficinaTelefono = datosOficina?.Telefono ?? string.Empty,
+            OficinaHorario = datosOficina?.HorarioFormateado ?? string.Empty,
             VehiculoDescripcion = vehiculo is not null
                 ? $"{vehiculo.Descripcion} ({vehiculo.Matricula})"
                 : reserva.VehiculoId,
             FechaRecogida = DateOnly.FromDateTime(reserva.FechaRecogida),
             FechaDevolucion = DateOnly.FromDateTime(reserva.FechaDevolucion)
         }, ct);
+    }
+
+    private async Task EnviarNotificacionSignalRAsync<T>(string nombreEvento, T datos, CancellationToken ct) {
+        if (hubContext is null) return;
+        try {
+            await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, ct);
+        } catch (Exception ex) {
+            logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
+        }
     }
 
     private async Task InvalidarCacheDisponibilidadAsync(CancellationToken ct) {

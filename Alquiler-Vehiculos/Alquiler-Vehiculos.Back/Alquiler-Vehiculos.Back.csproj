@@ -58,6 +58,24 @@
         <Folder Include="Services\Poliza\"/>
         <Folder Include="Services\Vehiculo\"/>
         <Folder Include="Services\Vehiculo\Marca\"/>
+        <Folder Include="Controllers\Poliza\" />
+        <Folder Include="Controllers\Vehiculo\" />
+        <Folder Include="Data\Seed\Vehiculo\" />
+        <Folder Include="Errors\Vehiculo\" />
+        <Folder Include="Exceptions\Cliente\" />
+        <Folder Include="Exceptions\Pagos\" />
+        <Folder Include="Exceptions\Reservas\" />
+        <Folder Include="Exceptions\Trabajador\" />
+        <Folder Include="Exceptions\Vehiculo\" />
+        <Folder Include="Middleware\" />
+        <Folder Include="Models\Trabajador\" />
+        <Folder Include="Models\Vehiculo\" />
+        <Folder Include="Repositories\Cliente\" />
+        <Folder Include="Repositories\Vehiculo\" />
+        <Folder Include="Services\Poliza\" />
+        <Folder Include="Services\Vehiculo\" />
+        <Folder Include="Services\Vehiculo\Marca\" />
+        <Folder Include="uploads\" />
     </ItemGroup>
 
 </Project>

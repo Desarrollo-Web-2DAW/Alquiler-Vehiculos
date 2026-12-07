@@ -11,7 +11,7 @@ namespace Alquiler_Vehiculos.Storage.Tests;
 [Category("Integration")]
 public class FotosArchivoControllerTests : StorageTestBase {
     [Test]
-    public async Task GetArchivo_FotoDadaDeBaja_SirveElContenidoHistorico() {
+    public async Task GetArchivo_FotoDadaDeBaja_OcultaAlPublicoYSirveElHistoricoAlPersonal() {
         var storage = CrearServicio();
         var service = CrearFotoService();
         var controller = new FotosController(service, storage);
@@ -27,11 +27,8 @@ public class FotosArchivoControllerTests : StorageTestBase {
         var publico = await controller.GetArchivo(creada.Value.Nombre);
         var historico = await controller.GetArchivoHistorico(creada.Value.Nombre);
 
-        var respuestaPublica = publico.Should().BeOfType<FileStreamResult>().Subject;
-        await using var streamPublico = respuestaPublica.FileStream;
-        using var copiaPublica = new MemoryStream();
-        await streamPublico.CopyToAsync(copiaPublica);
-        copiaPublica.ToArray().Should().Equal(datos);
+        // RF-48: el público solo accede a fotos activas; la dada de baja responde 404.
+        publico.Should().BeOfType<NotFoundObjectResult>();
 
         var respuestaHistorica = historico.Should().BeOfType<FileStreamResult>().Subject;
         await using var streamHistorico = respuestaHistorica.FileStream;

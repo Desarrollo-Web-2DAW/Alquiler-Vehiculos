@@ -130,3 +130,24 @@ public record VehiculoCatalogoDto(
     string Estado,
     string Marca = "",
     string Modelo = "");
+    string Estado);
+
+/// <summary>Entrada opcional para resolver reservas vivas de un vehículo que entra al taller (RF-07).</summary>
+public record ResolverTallerVehiculoDto(string? Motivo = null);
+
+/// <summary>Detalle de la resolución aplicada a una reserva afectada por entrada al taller (RF-07).</summary>
+public record ReservaAfectadaTallerDto(
+    Guid ReservaId,
+    string Codigo,
+    string Solucion,
+    string? NuevoVehiculoId,
+    string? NuevaMatricula,
+    decimal? ImporteReembolsado);
+
+/// <summary>Resumen de reservas reasignadas o canceladas para liberar un vehículo hacia taller (RF-07).</summary>
+public record ResolucionTallerVehiculoDto(
+    string VehiculoId,
+    int Reasignadas,
+    int Canceladas,
+    IReadOnlyList<ReservaAfectadaTallerDto> Detalle);
+    
