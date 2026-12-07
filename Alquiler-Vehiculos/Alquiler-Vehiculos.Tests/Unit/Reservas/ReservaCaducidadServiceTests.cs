@@ -1,16 +1,22 @@
-﻿using Alquiler_Vehiculos.Cache;
+using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Dto.Email;
+using Alquiler_Vehiculos.Dto.Oficina;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
+using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
+using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Services.Email;
+using Alquiler_Vehiculos.Services.Oficina;
 using Alquiler_Vehiculos.Services.Reservas;
 using Alquiler_Vehiculos.Tests.Unit.Cache;
+using CSharpFunctionalExtensions;
 using FluentAssertions;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -396,5 +402,53 @@ public class ReservaCaducidadServiceTests {
         resultado.Should().Be(1);
         _catalogoMock.Verify(c => c.ActualizarEstadoVehiculoAsync(reserva.VehiculoId, "Disponible"), Times.Once);
         _cacheMock.Verify(c => c.RemoveByTagAsync("disponibilidad", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ProcesarCaducadasAsync_EmiteSignalRYRellenaDatosDeOficinaEnEmail() {
+        var oficinaMock = new Mock<IOficinaService>();
+        var hubMock = new Mock<IHubContext<NotificacionesHub>>();
+        var clientsMock = new Mock<IHubClients>();
+        var proxyMock = new Mock<IClientProxy>();
+        hubMock.Setup(h => h.Clients).Returns(clientsMock.Object);
+        clientsMock.Setup(c => c.Group(NotificacionesHub.GrupoTrabajadoresOficina)).Returns(proxyMock.Object);
+
+        var oficinaDto = new OficinaResponseDto(
+            "Oficina Central Leganés", "Av. Universidad 1", "Leganés", "28911",
+            "+34 916 000 111", "oficina@alquiler.local", new LocalizacionDto(40.3319, -3.7635),
+            DayOfWeek.Monday, DayOfWeek.Friday, new TimeOnly(9, 0), new TimeOnly(20, 0),
+            "Lunes a Viernes de 09:00 a 20:00",
+            new ResponsableResumenDto(Guid.NewGuid(), "Elena", "Sánchez", "resp@alquiler.local", "600000000"),
+            Inicio.UtcDateTime);
+        oficinaMock.Setup(o => o.ObtenerAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<OficinaResponseDto, DomainError>(oficinaDto));
+
+        var reserva = CrearReserva(Inicio.UtcDateTime, codigo: "RES-CAD-SR");
+        _fakeTime.Advance(TimeSpan.FromMinutes(31));
+
+        _reservaRepoMock.Setup(r => r.FindPendientesCaducadasAsync(It.IsAny<DateTime>())).ReturnsAsync([reserva]);
+        _pagoRepoMock.Setup(p => p.ExistsPagoAprobadoAsync(reserva.Id)).ReturnsAsync(false);
+        _reservaRepoMock.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _catalogoMock.Setup(c => c.FindVehiculoByIdAsync(reserva.VehiculoId)).ReturnsAsync(CrearVehiculo(reserva.VehiculoId));
+        _reservaRepoMock.Setup(r => r.VehiculoTieneReservasVivasAsync(reserva.VehiculoId, reserva.Id)).ReturnsAsync(false);
+
+        ReservaCaducadaEmail? emailEnviado = null;
+        _emailMock.Setup(e => e.NotificarReservaCaducadaAsync(It.IsAny<ReservaCaducadaEmail>(), It.IsAny<CancellationToken>()))
+            .Callback<ReservaCaducadaEmail, CancellationToken>((m, _) => emailEnviado = m)
+            .Returns(Task.CompletedTask);
+
+        var sutConSignalR = new ReservaCaducidadService(
+            _reservaRepoMock.Object, _pagoRepoMock.Object, _catalogoMock.Object, _emailMock.Object,
+            _fakeTime, _cacheMock.Object, NullLogger<ReservaCaducidadService>.Instance,
+            oficinaMock.Object, hubMock.Object);
+
+        var resultado = await sutConSignalR.ProcesarCaducadasAsync();
+
+        resultado.Should().Be(1);
+        emailEnviado.Should().NotBeNull();
+        emailEnviado!.OficinaNombre.Should().Be("Oficina Central Leganés");
+        emailEnviado.OficinaDireccion.Should().Be("Av. Universidad 1");
+        proxyMock.Verify(p => p.SendCoreAsync(NotificacionEventos.ReservaCaducada, It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Once);
+        proxyMock.Verify(p => p.SendCoreAsync(NotificacionEventos.VehiculoDisponible, It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }
