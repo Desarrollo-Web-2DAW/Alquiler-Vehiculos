@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
+using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
 using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Vehiculo;
@@ -117,7 +117,7 @@ public class
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<VehiculoDto>> Create(
-        [FromForm] IFormFile foto,
+        IFormFile foto,
         [FromForm] string matricula,
         [FromForm] string marca,
         [FromForm] string modelo,
@@ -167,7 +167,7 @@ public class
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<VehiculoDto>> Update(
         string id,
-        [FromForm] IFormFile foto,
+        IFormFile foto,
         [FromForm] string matricula,
         [FromForm] string marca,
         [FromForm] string modelo,
