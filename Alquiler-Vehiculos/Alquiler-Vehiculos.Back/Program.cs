@@ -28,7 +28,7 @@ try {
     builder.Services.AddCache(builder.Configuration);
     builder.Services.AddEmailNotifications(builder.Configuration);
     builder.Services.AddTallerServices();
-    builder.Services.AddRealtimeSignalR();
+    builder.Services.AddRealtimeSignalR(builder.Configuration);
     builder.Services.AddOficinaServices();
     builder.Services.AddPolizaServices();
     builder.Services.AddExtraServices();
@@ -60,6 +60,8 @@ try {
 
     await app.InitializeDatabaseAsync();
     await app.InitializeCatalogoModuleAsync();
+    if (app.Environment.IsDevelopment())
+        await Alquiler_Vehiculos.Data.Seed.OperativaSeeder.SeedAsync(app.Services);
 
     await app.RunAsync();
 }

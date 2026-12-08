@@ -64,4 +64,20 @@ public interface IReservaService {
         string vehiculoId,
         string? motivo = null,
         Guid? usuarioId = null);
+
+    /// <summary>
+    /// CU-09, RF-46: resolución manual por el Responsable de un reembolso que quedó pendiente tras agotar reintentos.
+    /// </summary>
+    Task<Result<ReservaResponseDto, DomainError>> ReintentarReembolsoPendienteAsync(
+        Guid reservaId,
+        Guid? usuarioId = null);
+
+    /// <summary>
+    /// CU-18, RF-12: reasigna las reservas vivas de un trabajador a otro trabajador activo de Operaciones
+    /// para permitir completar su baja lógica.
+    /// </summary>
+    Task<Result<ReasignacionReservasTrabajadorDto, DomainError>> ReasignarReservasTrabajadorAsync(
+        Guid trabajadorOrigenId,
+        Guid trabajadorDestinoId,
+        Guid? usuarioId = null);
 }

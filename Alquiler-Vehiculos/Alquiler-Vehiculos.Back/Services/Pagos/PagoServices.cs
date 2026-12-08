@@ -143,6 +143,8 @@ public class PagoService(
             }
 
             var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+            var polizaId = reserva.Lineas
+                .FirstOrDefault(l => l.Tipo == TipoLineaReserva.Poliza)?.PolizaId;
 
             var eventoPago = new Evento {
                 Id = Guid.NewGuid(),
@@ -154,6 +156,7 @@ public class PagoService(
                 Marca = vehiculo?.Marca ?? string.Empty,
                 Modelo = vehiculo?.Modelo ?? string.Empty,
                 TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                PolizaId = polizaId,
                 NombrePoliza = reserva.NombrePolizaCongelada
             };
 
@@ -167,6 +170,7 @@ public class PagoService(
                 Marca = vehiculo?.Marca ?? string.Empty,
                 Modelo = vehiculo?.Modelo ?? string.Empty,
                 TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                PolizaId = polizaId,
                 NombrePoliza = reserva.NombrePolizaCongelada
             };
 

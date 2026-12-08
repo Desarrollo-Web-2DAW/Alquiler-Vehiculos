@@ -5,9 +5,11 @@ using Alquiler_Vehiculos.Dto.Oficina;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Enums;
 using Alquiler_Vehiculos.Enums.Analytics;
+using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Pagos;
 using Alquiler_Vehiculos.Errors.Reservas;
+using Alquiler_Vehiculos.Errors.Usuarios;
 using Alquiler_Vehiculos.Mappers.Reservas;
 using Alquiler_Vehiculos.Models.Analytics;
 using Alquiler_Vehiculos.Models.Email;
@@ -17,6 +19,7 @@ using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
+using Alquiler_Vehiculos.Repositories.Trabajadores;
 using Alquiler_Vehiculos.Services.Email;
 using Alquiler_Vehiculos.Services.Oficina;
 using Alquiler_Vehiculos.Services.Pagos;
@@ -43,9 +46,12 @@ public class ReservaService(
     ILogger<ReservaService> logger,
     ICacheService? cacheService = null,
     TimeProvider? timeProvider = null,
-    IHubContext<NotificacionesHub>? hubContext = null
+    IHubContext<NotificacionesHub>? hubContext = null,
+    ITarjetaService? tarjetaService = null,
+    ITrabajadorRepository? trabajadorRepository = null
 ) : IReservaService {
     private const string TagDisponibilidad = "disponibilidad";
+    private const int MaxReintentosReembolso = 3;
     private readonly FechasReservaValidator _fechasValidator = new(timeProvider);
     private readonly TimeProvider _reloj = timeProvider ?? TimeProvider.System;
 
@@ -358,7 +364,10 @@ public class ReservaService(
 
         // CU-14: si ya estaba Confirmada (pagada), gestionamos la diferencia económica
         var diferencia = Math.Round(presupuesto.Value.PrecioTotal - totalAnterior, 2, MidpointRounding.AwayFromZero);
-        Evento? eventoReembolso = null;
+        var eventosModificacion = new List<Evento>();
+        Pago? pagoModificado = null;
+        var importeReembolsadoModificacion = 0m;
+
         if (reserva.Estado == EstadoReserva.Confirmada && diferencia != 0m) {
             var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, true);
             if (pagoAprobado is not null && diferencia < 0m) {
@@ -374,11 +383,13 @@ public class ReservaService(
 
                 pagoAprobado.ImporteReembolsado = Math.Round(
                     (pagoAprobado.ImporteReembolsado ?? 0m) + importeDevolver, 2, MidpointRounding.AwayFromZero);
+                pagoModificado = pagoAprobado;
+                importeReembolsadoModificacion = importeDevolver;
 
                 // RF-43: registrar el reembolso confirmado por la pasarela.
                 var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
 
-                eventoReembolso = new Evento {
+                eventosModificacion.Add(new Evento {
                     Id = Guid.NewGuid(),
                     ReservaId = reserva.Id,
                     VehiculoId = reserva.VehiculoId,
@@ -390,30 +401,69 @@ public class ReservaService(
                     TipoCategoria = vehiculo?.Categoria ?? string.Empty,
                     PolizaId = polizaIdExistente,
                     NombrePoliza = reserva.NombrePolizaCongelada
-                };
+                });
             }
             else if (pagoAprobado is not null && diferencia > 0m) {
-                // RF-22: el CVC nunca se guarda, por lo que el suplemento queda registrado para liquidar con autorización
-                var nota = $"Suplemento por ampliación de fechas: +{diferencia:F2} {reserva.Divisa}";
-                reserva.Observaciones = string.IsNullOrWhiteSpace(reserva.Observaciones)
-                    ? nota
-                    : $"{reserva.Observaciones} | {nota}";
-                logger.LogInformation("Reserva {Codigo} ampliada: suplemento pendiente de {Diferencia} {Divisa}",
-                    reserva.Codigo, diferencia, reserva.Divisa);
+                if (tarjetaService is not null && !string.IsNullOrWhiteSpace(pagoAprobado.NumeroTarjeta)) {
+                    var numeroTarjeta = tarjetaService.DescifrarNumero(pagoAprobado.NumeroTarjeta);
+                    var cobroExtra = await pasarelaService.CobrarAsync(numeroTarjeta, diferencia, reserva.Divisa);
+                    if (!cobroExtra.Aprobado) {
+                        logger.LogWarning(
+                            "Cobro de suplemento ({Diferencia} {Divisa}) rechazado en reserva {Codigo}: {Motivo}",
+                            diferencia, reserva.Divisa, reserva.Codigo, cobroExtra.MotivoRechazo);
+                        return Result.Failure<ReservaResponseDto, DomainError>(
+                            PagoError.PagoRechazado(cobroExtra.MotivoRechazo ??
+                                                    "La pasarela rechazó el cobro del suplemento por ampliación de fechas"));
+                    }
+
+                    pagoAprobado.Importe = Math.Round(pagoAprobado.Importe + diferencia, 2, MidpointRounding.AwayFromZero);
+                    var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+                    eventosModificacion.Add(new Evento {
+                        Id = Guid.NewGuid(),
+                        ReservaId = reserva.Id,
+                        VehiculoId = reserva.VehiculoId,
+                        Tipo = TipoEvento.PagoAprobado,
+                        Fecha = _reloj.GetUtcNow().UtcDateTime,
+                        Importe = diferencia,
+                        Marca = vehiculo?.Marca ?? string.Empty,
+                        Modelo = vehiculo?.Modelo ?? string.Empty,
+                        TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+                        PolizaId = polizaIdExistente,
+                        NombrePoliza = reserva.NombrePolizaCongelada
+                    });
+                    logger.LogInformation(
+                        "Suplemento por ampliación cobrado ({Diferencia} {Divisa}) en reserva {Codigo} ({Ref})",
+                        diferencia, reserva.Divisa, reserva.Codigo, cobroExtra.ReferenciaPasarela);
+                }
+                else {
+                    var nota = $"Suplemento por ampliación de fechas: +{diferencia:F2} {reserva.Divisa}";
+                    reserva.Observaciones = string.IsNullOrWhiteSpace(reserva.Observaciones)
+                        ? nota
+                        : $"{reserva.Observaciones} | {nota}";
+                    logger.LogInformation("Reserva {Codigo} ampliada: suplemento pendiente de {Diferencia} {Divisa}",
+                        reserva.Codigo, diferencia, reserva.Divisa);
+                }
             }
         }
 
+        var ahoraMod = _reloj.GetUtcNow().UtcDateTime;
         reserva.FechaRecogida = dto.FechaRecogida;
         reserva.FechaDevolucion = dto.FechaDevolucion;
         reserva.PrecioTotal = presupuesto.Value.PrecioTotal;
         ReemplazarLineas(reserva, presupuesto.Value.Lineas, polizaIdExistente, extraIdsExistentes);
+        reserva.HistorialEstados.Add(new CambioEstadoReserva {
+            ReservaId = reserva.Id,
+            EstadoAnterior = reserva.Estado,
+            EstadoNuevo = reserva.Estado,
+            RealizadoPorUsuarioId = usuarioId,
+            Motivo = $"Modificación de fechas ({dto.FechaRecogida:yyyy-MM-dd} a {dto.FechaDevolucion:yyyy-MM-dd})",
+            FechaCambio = ahoraMod
+        });
 
         ResultadoGuardadoReserva guardado;
 
-        if (eventoReembolso is not null)
-            guardado = await reservaRepository.UpdateWithEventsAsync(
-                reserva,
-                [eventoReembolso]);
+        if (eventosModificacion.Count > 0)
+            guardado = await reservaRepository.UpdateWithEventsAsync(reserva, eventosModificacion);
         else
             guardado = await reservaRepository.UpdateAsync(reserva);
 
@@ -423,6 +473,16 @@ public class ReservaService(
         if (guardado == ResultadoGuardadoReserva.ConflictoVersion)
             return Result.Failure<ReservaResponseDto, DomainError>(
                 new ConflictError("CONFLICTO_CONCURRENCIA", "La reserva fue modificada simultáneamente; reinténtelo"));
+
+        if (pagoModificado is not null && importeReembolsadoModificacion > 0m) {
+            await NotificarReembolsoAsync(
+                reserva,
+                pagoModificado,
+                TipoReembolso.AnulacionReserva,
+                0m,
+                importeReembolsadoModificacion,
+                $"Reembolso:{reserva.Codigo}:mod-{ahoraMod:yyyyMMddHHmmss}");
+        }
 
         await InvalidarCacheDisponibilidadAsync();
         return Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
@@ -493,6 +553,28 @@ public class ReservaService(
         if (res.IsFailure) return res;
 
         await NotificarDevolucionAsync(reserva, vehiculo, diasRetraso);
+
+        // CU-24: si hubo retraso, avisamos en tiempo real y por correo al siguiente cliente afectado si existe
+        if (diasRetraso > 0) {
+            var siguientes = await reservaRepository.FindReservasVivasPorVehiculoAsync(reserva.VehiculoId);
+            var siguienteReserva = siguientes?.FirstOrDefault(r => r.Id != reserva.Id);
+
+            await EnviarNotificacionSignalRAsync(NotificacionEventos.EstadoReservaCambiado, new {
+                reservaId = reserva.Id,
+                codigo = reserva.Codigo,
+                vehiculoId = reserva.VehiculoId,
+                estadoAnterior = EstadoReserva.EnCurso.ToString(),
+                estadoNuevo = EstadoReserva.Finalizada.ToString(),
+                motivo = $"Devolución tardía ({diasRetraso} día(s) de retraso)",
+                diasRetraso,
+                siguienteReservaId = siguienteReserva?.Id,
+                fecha = fechaReal
+            });
+
+            if (siguienteReserva is not null)
+                await NotificarDevolucionTardiaAsync(siguienteReserva, vehiculo, diasRetraso, fechaReal);
+        }
+
         return res;
     }
 
@@ -508,46 +590,67 @@ public class ReservaService(
 
         reserva.MotivoCancelacion = dto?.Motivo ?? "Cancelación solicitada";
 
-        // CU-09: devolver únicamente el importe que todavía no se ha reembolsado.
+        // CU-09: devolver únicamente el importe pendiente. Si la pasarela falla, reintenta y, si se agotan,
+        // la reserva pasa a Cancelada pero el pago sigue Aprobado con constancia del fallo para el Responsable (RF-46).
         var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, true);
         var importeReembolso = 0m;
+        var reembolsoCompletado = false;
 
         if (pagoAprobado is not null) {
             importeReembolso = ObtenerImportePendienteReembolso(pagoAprobado);
 
             if (importeReembolso > 0m) {
-                var resultadoReembolso = await pasarelaService.ReembolsarAsync(
-                    pagoAprobado.ReferenciaPasarela, importeReembolso);
+                ResultadoReembolsoPasarelaDto? resultadoReembolso = null;
+                for (var intento = 1; intento <= MaxReintentosReembolso; intento++) {
+                    resultadoReembolso = await pasarelaService.ReembolsarAsync(
+                        pagoAprobado.ReferenciaPasarela, importeReembolso);
+                    if (resultadoReembolso.Aprobado) {
+                        reembolsoCompletado = true;
+                        break;
+                    }
 
-                if (!resultadoReembolso.Aprobado) {
-                    logger.LogError("Fallo al reembolsar reserva cancelada {ReservaId}: {Motivo}",
-                        reserva.Id, resultadoReembolso.MotivoError);
-                    return Result.Failure<ReservaResponseDto, DomainError>(
-                        PagoError.PagoRechazado(resultadoReembolso.MotivoError ??
-                                                "No se pudo tramitar el reembolso en la pasarela"));
+                    logger.LogWarning(
+                        "Intento {Intento}/{Max} de reembolso fallido en reserva {ReservaId}: {Motivo}",
+                        intento, MaxReintentosReembolso, reserva.Id, resultadoReembolso.MotivoError);
                 }
 
-                pagoAprobado.ImporteReembolsado = Math.Round(
-                    (pagoAprobado.ImporteReembolsado ?? 0m) + importeReembolso,
-                    2,
-                    MidpointRounding.AwayFromZero);
-
-                pagoAprobado.Estado = EstadoPago.Reembolsado;
+                if (reembolsoCompletado) {
+                    pagoAprobado.ImporteReembolsado = Math.Round(
+                        (pagoAprobado.ImporteReembolsado ?? 0m) + importeReembolso,
+                        2,
+                        MidpointRounding.AwayFromZero);
+                    pagoAprobado.Estado = EstadoPago.Reembolsado;
+                    pagoAprobado.MotivoRechazo = null;
+                }
+                else {
+                    var motivoFallo = resultadoReembolso?.MotivoError ?? "Error en la pasarela de pagos";
+                    pagoAprobado.MotivoRechazo =
+                        $"Reembolso pendiente tras {MaxReintentosReembolso} intentos ({importeReembolso:F2} {reserva.Divisa}): {motivoFallo}";
+                    var aviso = "Reembolso pendiente de revisión por Responsable (CU-09)";
+                    reserva.Observaciones = string.IsNullOrWhiteSpace(reserva.Observaciones)
+                        ? aviso
+                        : $"{reserva.Observaciones} | {aviso}";
+                    logger.LogError(
+                        "Reembolso agotó {Max} intentos en reserva cancelada {ReservaId}; queda pendiente para el Responsable: {Motivo}",
+                        MaxReintentosReembolso, reserva.Id, motivoFallo);
+                }
             }
         }
 
         var (res, _) = await AplicarYGuardarTransicionAsync(
             reserva,
             EstadoReserva.Cancelada,
-            reserva.MotivoCancelacion,
+            reembolsoCompletado || importeReembolso == 0m
+                ? reserva.MotivoCancelacion
+                : $"{reserva.MotivoCancelacion} (reembolso pendiente para Responsable)",
             usuarioId,
-            importeReembolso);
+            reembolsoCompletado ? importeReembolso : null);
 
         if (res.IsFailure) return res;
 
         await NotificarCancelacionAsync(reserva);
 
-        if (pagoAprobado is not null && importeReembolso > 0m)
+        if (pagoAprobado is not null && reembolsoCompletado && importeReembolso > 0m)
             await NotificarReembolsoAsync(reserva, pagoAprobado, TipoReembolso.AnulacionReserva, 0m);
 
         return res;
@@ -699,11 +802,11 @@ public class ReservaService(
                 }
             }
 
-            // Sin sustituto disponible en la misma categoría -> cancelar con reembolso íntegro si estaba pagada
+            // Sin sustituto disponible en la misma categoría -> cancelar con reembolso íntegro pendiente si estaba pagada
             var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, tracking: true);
             decimal? importeReembolsado = null;
             if (pagoAprobado is not null) {
-                var reembolso = ReservaPrecioCalculator.CalcularReembolsoCancelacion(pagoAprobado.Importe);
+                var reembolso = ObtenerImportePendienteReembolso(pagoAprobado);
                 if (reembolso > 0m) {
                     var resPasarela = await pasarelaService.ReembolsarAsync(pagoAprobado.ReferenciaPasarela, reembolso);
                     if (!resPasarela.Aprobado) {
@@ -711,14 +814,17 @@ public class ReservaService(
                             PagoError.PagoRechazado(resPasarela.MotivoError ?? "No se pudo reembolsar una reserva afectada por taller"));
                     }
                     pagoAprobado.Estado = EstadoPago.Reembolsado;
-                    pagoAprobado.ImporteReembolsado = reembolso;
+                    pagoAprobado.ImporteReembolsado = Math.Round(
+                        (pagoAprobado.ImporteReembolsado ?? 0m) + reembolso,
+                        2,
+                        MidpointRounding.AwayFromZero);
                     importeReembolsado = reembolso;
                 }
             }
 
             reserva.MotivoCancelacion = $"Cancelada por entrada del vehículo en taller: {motivoTexto}";
             var (resCancel, _) = await AplicarYGuardarTransicionAsync(
-                reserva, EstadoReserva.Cancelada, reserva.MotivoCancelacion, usuarioId);
+                reserva, EstadoReserva.Cancelada, reserva.MotivoCancelacion, usuarioId, importeReembolsado);
             if (resCancel.IsFailure) {
                 return Result.Failure<ResolucionTallerVehiculoDto, DomainError>(resCancel.Error);
             }
@@ -744,6 +850,169 @@ public class ReservaService(
 
         return Result.Success<ResolucionTallerVehiculoDto, DomainError>(
             new ResolucionTallerVehiculoDto(vehiculoId, reasignadas, canceladas, detalle));
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<ReservaResponseDto, DomainError>> ReintentarReembolsoPendienteAsync(
+        Guid reservaId,
+        Guid? usuarioId = null) {
+        var reserva = await reservaRepository.FindByIdAsync(reservaId, true);
+        if (reserva is null) return Result.Failure<ReservaResponseDto, DomainError>(ReservaError.NotFound(reservaId));
+
+        if (reserva.Estado is not (EstadoReserva.Cancelada or EstadoReserva.NoPresentado)) {
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                new ConflictError("REEMBOLSO_NO_APLICA",
+                    $"Solo se pueden reintentar reembolsos pendientes en reservas Cancelada o NoPresentado (actual: {reserva.Estado})"));
+        }
+
+        var pagoAprobado = await pagoRepository.FindPagoAprobadoAsync(reserva.Id, true);
+        if (pagoAprobado is null) {
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                new ConflictError("SIN_REEMBOLSO_PENDIENTE",
+                    "Esta reserva no tiene ningún pago aprobado pendiente de reembolso"));
+        }
+
+        var importePendiente = ObtenerImportePendienteReembolso(pagoAprobado);
+        var importeReembolso = reserva.Estado == EstadoReserva.NoPresentado
+            ? Math.Min(importePendiente, Math.Max(0m,
+                ReservaPrecioCalculator.CalcularReembolsoNoPresentado(pagoAprobado.Importe, reserva.PrecioBaseDiaCongelado)
+                - (pagoAprobado.ImporteReembolsado ?? 0m)))
+            : importePendiente;
+        importeReembolso = Math.Round(importeReembolso, 2, MidpointRounding.AwayFromZero);
+
+        if (importeReembolso <= 0m) {
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                new ConflictError("SIN_REEMBOLSO_PENDIENTE", "El importe ya había sido reembolsado en su totalidad"));
+        }
+
+        var resultadoReembolso = await pasarelaService.ReembolsarAsync(
+            pagoAprobado.ReferenciaPasarela, importeReembolso);
+        if (!resultadoReembolso.Aprobado) {
+            pagoAprobado.MotivoRechazo =
+                $"Reintento manual fallido ({importeReembolso:F2} {reserva.Divisa}): {resultadoReembolso.MotivoError}";
+            await reservaRepository.UpdateAsync(reserva);
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                PagoError.PagoRechazado(resultadoReembolso.MotivoError ??
+                                        "La pasarela volvió a rechazar el reembolso"));
+        }
+
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
+        pagoAprobado.ImporteReembolsado = Math.Round(
+            (pagoAprobado.ImporteReembolsado ?? 0m) + importeReembolso,
+            2,
+            MidpointRounding.AwayFromZero);
+        pagoAprobado.Estado = EstadoPago.Reembolsado;
+        pagoAprobado.MotivoRechazo = null;
+
+        reserva.HistorialEstados.Add(new CambioEstadoReserva {
+            ReservaId = reserva.Id,
+            EstadoAnterior = reserva.Estado,
+            EstadoNuevo = reserva.Estado,
+            RealizadoPorUsuarioId = usuarioId,
+            Motivo = $"Reembolso pendiente resuelto por Responsable ({importeReembolso:F2} {reserva.Divisa})",
+            FechaCambio = ahora
+        });
+
+        var vehiculo = await catalogoProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
+        var eventoReembolso = new Evento {
+            Id = Guid.NewGuid(),
+            ReservaId = reserva.Id,
+            VehiculoId = reserva.VehiculoId,
+            Tipo = TipoEvento.Reembolso,
+            Fecha = ahora,
+            Importe = importeReembolso,
+            Marca = vehiculo?.Marca ?? string.Empty,
+            Modelo = vehiculo?.Modelo ?? string.Empty,
+            TipoCategoria = vehiculo?.Categoria ?? string.Empty,
+            PolizaId = reserva.Lineas.FirstOrDefault(l => l.Tipo == TipoLineaReserva.Poliza)?.PolizaId,
+            NombrePoliza = reserva.NombrePolizaCongelada
+        };
+
+        var guardado = await reservaRepository.UpdateWithEventAsync(reserva, eventoReembolso);
+        if (guardado == ResultadoGuardadoReserva.ConflictoVersion) {
+            return Result.Failure<ReservaResponseDto, DomainError>(
+                new ConflictError("CONFLICTO_CONCURRENCIA", "La reserva fue modificada simultáneamente; reinténtelo"));
+        }
+
+        var retenido = Math.Max(0m, Math.Round(
+            pagoAprobado.Importe - (pagoAprobado.ImporteReembolsado ?? 0m),
+            2,
+            MidpointRounding.AwayFromZero));
+        await NotificarReembolsoAsync(
+            reserva,
+            pagoAprobado,
+            reserva.Estado == EstadoReserva.NoPresentado
+                ? TipoReembolso.PenalizacionNoPresentado
+                : TipoReembolso.AnulacionReserva,
+            retenido);
+
+        logger.LogInformation("Reembolso pendiente de {Importe} {Divisa} resuelto en reserva {Codigo} por {UsuarioId}",
+            importeReembolso, reserva.Divisa, reserva.Codigo, usuarioId);
+        return Result.Success<ReservaResponseDto, DomainError>(reserva.ToDto());
+    }
+
+    /// <inheritdoc />
+    public async Task<Result<ReasignacionReservasTrabajadorDto, DomainError>> ReasignarReservasTrabajadorAsync(
+        Guid trabajadorOrigenId,
+        Guid trabajadorDestinoId,
+        Guid? usuarioId = null) {
+        if (trabajadorOrigenId == Guid.Empty || trabajadorDestinoId == Guid.Empty) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                ValidationError.Create("Los identificadores de trabajador origen y destino son obligatorios"));
+        }
+
+        if (trabajadorOrigenId == trabajadorDestinoId) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                ValidationError.Create("El trabajador destino debe ser distinto del trabajador origen"));
+        }
+
+        if (trabajadorRepository is null) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                new BusinessRuleError("SERVICIO_TRABAJADORES_NO_DISPONIBLE",
+                    "No se pudo verificar el trabajador destino para reasignar reservas"));
+        }
+
+        var destino = await trabajadorRepository.GetById(trabajadorDestinoId);
+        if (destino is null) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                TrabajadorError.NotFound(trabajadorDestinoId));
+        }
+
+        if (!destino.Activo || destino.IsDeleted) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                TrabajadorError.TrabajadorInactivo(trabajadorDestinoId));
+        }
+
+        if (destino.Tipo != TipoTrabajador.Operaciones) {
+            return Result.Failure<ReasignacionReservasTrabajadorDto, DomainError>(
+                new BusinessRuleError("TRABAJADOR_NO_OPERACIONES",
+                    "Solo un trabajador activo de Operaciones puede recibir reservas reasignadas"));
+        }
+
+        var reservasVivas = await reservaRepository.FindReservasVivasPorTrabajadorAsync(trabajadorOrigenId);
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
+        var reasignadas = 0;
+
+        foreach (var reserva in reservasVivas) {
+            reserva.TrabajadorId = trabajadorDestinoId;
+            reserva.HistorialEstados.Add(new CambioEstadoReserva {
+                ReservaId = reserva.Id,
+                EstadoAnterior = reserva.Estado,
+                EstadoNuevo = reserva.Estado,
+                RealizadoPorUsuarioId = usuarioId,
+                Motivo = $"Reasignada de trabajador {trabajadorOrigenId} a {trabajadorDestinoId} (CU-18)",
+                FechaCambio = ahora
+            });
+
+            var guardado = await reservaRepository.UpdateAsync(reserva);
+            if (guardado == ResultadoGuardadoReserva.Ok) reasignadas++;
+        }
+
+        logger.LogInformation("Reasignadas {Count} reservas vivas de trabajador {Origen} a {Destino} (CU-18)",
+            reasignadas, trabajadorOrigenId, trabajadorDestinoId);
+
+        return Result.Success<ReasignacionReservasTrabajadorDto, DomainError>(
+            new ReasignacionReservasTrabajadorDto(trabajadorOrigenId, trabajadorDestinoId, reasignadas));
     }
 
     private async Task NotificarAfectacionTallerAsync(
@@ -1127,10 +1396,41 @@ public class ReservaService(
         });
     }
 
+    private async Task NotificarDevolucionTardiaAsync(
+        Reserva reservaAfectada,
+        VehiculoCatalogoDto? vehiculo,
+        int diasRetraso,
+        DateTime fechaDevolucionReal) {
+        if (reservaAfectada.Cliente is null) return;
+
+        var oficina = await ObtenerOficinaAsync();
+        await emailNotifier.NotificarDevolucionTardiaAsync(new DevolucionTardiaEmail {
+            CodigoReferencia = reservaAfectada.Codigo,
+            ClienteNombre = $"{reservaAfectada.Cliente.Nombre} {reservaAfectada.Cliente.Apellidos}",
+            ClienteEmail = reservaAfectada.Cliente.Email,
+            OficinaNombre = oficina?.Nombre ?? "Oficina Central",
+            OficinaDireccion = oficina?.Direccion ?? string.Empty,
+            OficinaTelefono = oficina?.Telefono ?? string.Empty,
+            OficinaHorario = oficina?.HorarioFormateado ?? string.Empty,
+            Detalle = $"El alquiler anterior devolvió el vehículo con {diasRetraso} día(s) de retraso.",
+            NuevaFechaRecogidaEstimada = $"{fechaDevolucionReal:dd/MM/yyyy HH:mm} UTC",
+            Alternativas = "Puedes esperar a la puesta a punto, solicitar un vehículo equivalente o cancelar sin coste.",
+            VehiculoDescripcion = vehiculo is not null
+                ? $"{vehiculo.Descripcion} ({vehiculo.Matricula})"
+                : reservaAfectada.VehiculoId
+        });
+    }
+
     private async Task NotificarReembolsoAsync(
-        Reserva reserva, Pago pago, TipoReembolso tipo, decimal importeRetenido) {
+        Reserva reserva,
+        Pago pago,
+        TipoReembolso tipo,
+        decimal importeRetenido,
+        decimal? importeReembolsadoExplicito = null,
+        string? claveIdempotencia = null) {
         var oficina = await ObtenerOficinaAsync();
         await emailNotifier.NotificarReembolsoAsync(new ReembolsoEmail {
+            ClaveIdempotencia = claveIdempotencia,
             CodigoReferencia = reserva.Codigo,
             ClienteNombre = $"{reserva.Cliente.Nombre} {reserva.Cliente.Apellidos}",
             ClienteEmail = reserva.Cliente.Email,
@@ -1139,7 +1439,7 @@ public class ReservaService(
             OficinaTelefono = oficina?.Telefono ?? string.Empty,
             OficinaHorario = oficina?.HorarioFormateado ?? string.Empty,
             Motivo = tipo,
-            ImporteReembolsado = pago.ImporteReembolsado ?? 0m,
+            ImporteReembolsado = importeReembolsadoExplicito ?? pago.ImporteReembolsado ?? 0m,
             ImporteRetenido = importeRetenido,
             MarcaTarjeta = pago.MarcaTarjeta,
             UltimosCuatroDigitos = pago.UltimosCuatroDigitos
