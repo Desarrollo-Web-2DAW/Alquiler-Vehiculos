@@ -1,0 +1,27 @@
+meta {
+  name: [408] TRABAJADORES - Restaurar como Admin (200)
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/api/trabajadores/{{trabajadorE2eId}}/restore
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Restaurar trabajador como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().activo).to.equal(true);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

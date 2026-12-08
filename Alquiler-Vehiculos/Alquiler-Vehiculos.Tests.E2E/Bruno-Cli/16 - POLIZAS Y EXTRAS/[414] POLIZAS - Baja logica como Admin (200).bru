@@ -1,0 +1,26 @@
+meta {
+  name: [414] POLIZAS - Baja logica como Admin (200)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/Poliza/{{polizaCreadaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja logica poliza como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

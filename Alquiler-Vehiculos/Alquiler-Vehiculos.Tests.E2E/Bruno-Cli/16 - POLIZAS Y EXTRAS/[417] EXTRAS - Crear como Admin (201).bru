@@ -1,0 +1,45 @@
+meta {
+  name: [417] EXTRAS - Crear como Admin (201)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/Extra
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "nombre": "{{extraE2eNombre}}",
+    "descripción": "Extra opcional creado en pruebas E2E",
+    "precioBaseDia": 7.5
+  }
+}
+
+script:pre-request {
+  bru.setVar("extraE2eNombre", `Extra E2E ${Date.now()}`);
+}
+
+tests {
+  test("Crear extra como Admin - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Crear extra como Admin - Guarda ID", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.precioBaseDia).to.equal(7.5);
+    bru.setVar("extraCreadoId", body.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

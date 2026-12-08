@@ -1,0 +1,33 @@
+meta {
+  name: [406] TRABAJADORES - Baja responsable oficina bloqueada (409)
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/api/trabajadores/{{responsableOficinaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
+  const resp = await axios.get(`${baseUrl}/api/oficina`);
+  bru.setVar("responsableOficinaId", resp.data.responsable.id);
+}
+
+tests {
+  test("Baja de responsable actual bloqueada (CU-18) - Status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

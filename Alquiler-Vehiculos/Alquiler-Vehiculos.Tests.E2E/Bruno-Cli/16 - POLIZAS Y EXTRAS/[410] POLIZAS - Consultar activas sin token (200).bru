@@ -1,0 +1,30 @@
+meta {
+  name: [410] POLIZAS - Consultar activas sin token (200)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/Poliza/activas
+  body: none
+  auth: none
+}
+
+tests {
+  test("Consultar polizas activas sin token - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Consultar polizas activas - Incluye la poliza basica de 0 EUR", function () {
+    const lista = res.getBody();
+    expect(lista).to.be.an("array").and.not.be.empty;
+    const basica = lista.find(p => p.incrementoDiario === 0);
+    expect(basica).to.not.be.undefined;
+    bru.setVar("polizaBasicaId", basica.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

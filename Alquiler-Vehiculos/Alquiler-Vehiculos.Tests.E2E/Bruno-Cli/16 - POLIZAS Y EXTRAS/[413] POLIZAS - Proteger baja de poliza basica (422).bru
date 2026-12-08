@@ -1,0 +1,26 @@
+meta {
+  name: [413] POLIZAS - Proteger baja de poliza basica (422)
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/Poliza/{{polizaBasicaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja de poliza basica protegida (RF-23) - Status 422", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

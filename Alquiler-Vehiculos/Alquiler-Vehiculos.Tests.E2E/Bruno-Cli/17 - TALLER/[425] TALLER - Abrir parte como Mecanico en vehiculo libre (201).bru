@@ -1,0 +1,51 @@
+meta {
+  name: [425] TALLER - Abrir parte como Mecanico en vehiculo libre (201)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/taller/partes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+body:json {
+  {
+    "vehiculoId": "{{vehiculoTallerId}}",
+    "descripcion": "Revision preventiva E2E (CU-07)"
+  }
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
+  const resp = await axios.get(`${baseUrl}/api/vehiculo`, {
+    headers: { Authorization: `Bearer ${bru.getVar("adminToken")}` }
+  });
+  const libre = resp.data.find(v => v.matricula === "4567FGH" && v.estado === "Disponible")
+    || resp.data.find(v => v.isActivo && v.estado === "Disponible");
+  bru.setVar("vehiculoTallerId", libre ? libre.id : "");
+}
+
+tests {
+  test("Abrir parte como Mecanico (CU-07) - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Abrir parte como Mecanico - Nace en estado Abierto (0)", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.estado).to.equal(0);
+    bru.setVar("parteTallerE2eId", body.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

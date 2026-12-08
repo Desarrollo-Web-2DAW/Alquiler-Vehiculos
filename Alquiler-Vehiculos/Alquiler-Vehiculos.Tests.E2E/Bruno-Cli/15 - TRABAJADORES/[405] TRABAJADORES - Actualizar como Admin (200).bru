@@ -1,0 +1,40 @@
+meta {
+  name: [405] TRABAJADORES - Actualizar como Admin (200)
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/trabajadores/{{trabajadorE2eId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "nombre": "Marta Actualizada",
+    "apellidos": "Serrano E2E",
+    "email": "{{trabajadorE2eEmail}}",
+    "telefono": "699887766",
+    "fechaNacimiento": "1992-04-10",
+    "dni": "{{trabajadorE2eDni}}",
+    "fechaIngreso": "2024-01-15",
+    "tipo": 0
+  }
+}
+
+tests {
+  test("Actualizar trabajador como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().nombre).to.equal("Marta Actualizada");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

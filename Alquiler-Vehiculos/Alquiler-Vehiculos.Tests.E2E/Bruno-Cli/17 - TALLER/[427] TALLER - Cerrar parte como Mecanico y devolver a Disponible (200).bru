@@ -1,0 +1,27 @@
+meta {
+  name: [427] TALLER - Cerrar parte como Mecanico y devolver a Disponible (200)
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{baseUrl}}/api/taller/partes/{{parteTallerE2eId}}/cierre
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+tests {
+  test("Cerrar parte como Mecanico (CU-07, RF-08) - Status 200 y estado Cerrado (1)", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().estado).to.equal(1);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
