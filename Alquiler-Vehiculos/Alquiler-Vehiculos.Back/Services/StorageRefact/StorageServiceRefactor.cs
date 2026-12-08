@@ -170,7 +170,7 @@ public class StorageServiceRefactor : IStorageServiceRefactor
     /// <returns>Ruta física absoluta del archivo.</returns>
     private string ResolvePath(string filename)
     {
-        var fullPath = Path.IsPathRooted(filename) ? Path.GetFullPath(filename) ç: GetFullPath(filename);
+        var fullPath = Path.IsPathRooted(filename) ? Path.GetFullPath(filename) : GetFullPath(filename);
         return fullPath;
     }
 }
