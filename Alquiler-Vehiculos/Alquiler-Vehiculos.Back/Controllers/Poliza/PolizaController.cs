@@ -17,7 +17,18 @@ namespace Alquiler_Vehiculos.Controllers.Poliza;
 public class PolizaController(IPolizaService service) : ControllerBase {
 
     /// <summary>
-    /// Consulta las pólizas no eliminadas, incluidas las desactivadas.
+    /// Consulta pública de las pólizas activas disponibles para contratar en una reserva (RF-23).
+    /// </summary>
+    [AllowAnonymous]
+    [HttpGet("activas")]
+    [ProducesResponseType(typeof(IEnumerable<PolizaDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IEnumerable<PolizaDto>>> GetActivas() {
+        var todas = await service.GetAll();
+        return Ok(todas.Where(p => p.IsActivo).ToList());
+    }
+
+    /// <summary>
+    /// Consulta las pólizas no eliminadas, incluidas las desactivadas (solo Admin).
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PolizaDto>>> GetAll() {

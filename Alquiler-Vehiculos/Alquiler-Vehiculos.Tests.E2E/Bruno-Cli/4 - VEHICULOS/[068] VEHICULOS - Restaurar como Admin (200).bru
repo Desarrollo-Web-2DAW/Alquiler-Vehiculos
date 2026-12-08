@@ -22,12 +22,15 @@ script:post-response {
   bru.setVar("restauradoFotoRuta", ruta || "");
   if (ruta) {
     const nombre = ruta.split("/").pop();
-    const descarga = await axios.get(`${bru.getEnvVar("baseUrl")}/api/fotos/${nombre}/archivo`, {
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
+    const descarga = await axios.get(`${baseUrl}/api/fotos/${nombre}/archivo`, {
       responseType: "arraybuffer",
       validateStatus: () => true
     });
     bru.setVar("restauradoFotoStatus", descarga.status);
-    bru.setVar("restauradoFotoBytes", descarga.data ? descarga.data.byteLength : 0);
+    const contentLength = descarga.headers && Number(descarga.headers["content-length"]);
+    const dataBytes = descarga.data ? (descarga.data.byteLength ?? descarga.data.length ?? 0) : 0;
+    bru.setVar("restauradoFotoBytes", contentLength || dataBytes || 0);
   }
 }
 

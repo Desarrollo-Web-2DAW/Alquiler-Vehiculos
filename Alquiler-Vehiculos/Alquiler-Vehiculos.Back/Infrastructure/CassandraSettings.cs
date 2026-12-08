@@ -6,6 +6,9 @@ namespace Alquiler_Vehiculos.Infrastructure;
 public class CassandraSettings {
     public const string SectionName = "Cassandra";
 
+    // Permite desactivar Cassandra en entornos de test o E2E sin nodo activo.
+    public bool Enabled { get; set; } = true;
+
     // Nodos de contacto del clúster.
     public string[] Hosts { get; set; } = [];
 

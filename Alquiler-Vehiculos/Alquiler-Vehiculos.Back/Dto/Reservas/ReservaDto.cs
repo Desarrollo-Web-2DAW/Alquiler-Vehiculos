@@ -130,7 +130,6 @@ public record VehiculoCatalogoDto(
     string Estado,
     string Marca = "",
     string Modelo = "");
-    string Estado);
 
 /// <summary>Entrada opcional para resolver reservas vivas de un vehículo que entra al taller (RF-07).</summary>
 public record ResolverTallerVehiculoDto(string? Motivo = null);

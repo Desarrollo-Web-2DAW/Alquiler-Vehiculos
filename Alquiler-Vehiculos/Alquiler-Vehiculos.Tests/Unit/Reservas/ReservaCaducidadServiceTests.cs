@@ -443,7 +443,7 @@ public class ReservaCaducidadServiceTests {
 
         _reservaRepoMock.Setup(r => r.FindPendientesCaducadasAsync(It.IsAny<DateTime>())).ReturnsAsync([reserva]);
         _pagoRepoMock.Setup(p => p.ExistsPagoAprobadoAsync(reserva.Id)).ReturnsAsync(false);
-        _reservaRepoMock.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _reservaRepoMock.Setup(r => r.UpdateWithEventAsync(reserva, It.IsAny<Evento>())).ReturnsAsync(ResultadoGuardadoReserva.Ok);
         _catalogoMock.Setup(c => c.FindVehiculoByIdAsync(reserva.VehiculoId)).ReturnsAsync(CrearVehiculo(reserva.VehiculoId));
         _reservaRepoMock.Setup(r => r.VehiculoTieneReservasVivasAsync(reserva.VehiculoId, reserva.Id)).ReturnsAsync(false);
 

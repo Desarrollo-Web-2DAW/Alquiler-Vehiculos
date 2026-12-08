@@ -5,11 +5,26 @@ meta {
 }
 put {
   url: {{baseUrl}}/api/vehiculo/{{vehiculoValidacionId}}
-  body: text
+  body: multipartForm
   auth: bearer
 }
 auth:bearer {
   token: {{adminToken}}
+}
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{limites_matricula}}
+  marca: {{limites_marca}}
+  modelo: {{limites_modelo}}
+  acriss: {{limites_acriss}}
+  color: {{limites_color}}
+  precioBaseDia: {{limites_precioBaseDia}}
+  plazas: {{limites_plazas}}
+  maleteroLitros: {{limites_maleteroLitros}}
+  autonomiaKm: {{limites_autonomiaKm}}
+  kilometraje: {{limites_kilometraje}}
+  fechaUltimaRevision: {{limites_fechaUltimaRevision}}
+  concesionario: {{limites_concesionario}}
 }
 script:pre-request {
   // Arrange: un solo campo inválido por petición; misma matriz para POST y PUT.
@@ -44,11 +59,12 @@ script:pre-request {
   const indice = bru.getVar("indiceLimites") || 0;
   const caso = casos[indice % casos.length];
   const metodo = indice < casos.length ? "POST" : "PUT";
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
   bru.setVar("campoLimites", caso[2]);
   bru.setVar("casoLimites", `${metodo}: ${caso[0]}=${caso[1]}`);
   bru.setVar("totalLimites", casos.length * 2);
   req.setMethod(metodo);
-  req.setUrl(`${bru.getEnvVar("baseUrl")}/api/vehiculo` + (metodo === "PUT" ? `/${bru.getVar("vehiculoValidacionId")}` : ""));
+  req.setUrl(`${baseUrl}/api/vehiculo` + (metodo === "PUT" ? `/${bru.getVar("vehiculoValidacionId")}` : ""));
   const campos = {
     matricula: bru.getVar("matriculaValidacion"), marca: bru.getVar("marcaValidacion"),
     modelo: "Modelo validacion", acriss: "ILAH", color: "Blanco", precioBaseDia: "55",
@@ -56,15 +72,9 @@ script:pre-request {
     fechaUltimaRevision: "2026-01-15", concesionario: bru.getVar("concesionarioValidacionId")
   };
   campos[caso[0]] = caso[1];
-  const boundary = "bruno-limites";
-  let cuerpo = Object.entries(campos).map(([campo, valor]) =>
-    `--${boundary}\r\nContent-Disposition: form-data; name="${campo}"\r\n\r\n${valor}\r\n`).join("");
-  // El archivo válido real se envía como bytes, no como texto convertido de JPEG.
-  const fs = require("fs");
-  const imagen = fs.readFileSync("fixtures/vehiculo.jpg");
-  const inicio = Buffer.from(cuerpo + `--${boundary}\r\nContent-Disposition: form-data; name="foto"; filename="limites.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`);
-  req.setHeader("Content-Type", `multipart/form-data; boundary=${boundary}`);
-  req.setBody(Buffer.concat([inicio, imagen, Buffer.from(`\r\n--${boundary}--\r\n`)]));
+  for (const [campo, valor] of Object.entries(campos)) {
+    bru.setVar(`limites_${campo}`, String(valor));
+  }
 }
 tests {
   // Assert

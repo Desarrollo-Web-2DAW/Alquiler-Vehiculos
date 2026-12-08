@@ -25,7 +25,6 @@ public class ReservaCaducidadService(
     IEmailNotifier emailService,
     TimeProvider timeProvider,
     ICacheService? cacheService,
-    ILogger<ReservaCaducidadService> logger) : IReservaCaducidadService {
     ILogger<ReservaCaducidadService> logger,
     IOficinaService? oficinaService = null,
     IHubContext<NotificacionesHub>? hubContext = null) : IReservaCaducidadService {
@@ -33,7 +32,6 @@ public class ReservaCaducidadService(
 
     public async Task<int> ProcesarCaducadasAsync(CancellationToken ct = default) {
         var ahora = timeProvider.GetUtcNow().UtcDateTime;
-
 
         var candidatas = (await repo.FindPendientesCaducadasAsync(ahora)).ToList();
         if (candidatas.Count == 0) return 0;
@@ -45,14 +43,6 @@ public class ReservaCaducidadService(
         }
 
         if (caducadas > 0) await InvalidarCacheDisponibilidadAsync(ct);
-            if (await IntentarCaducarReserva(reserva, ahora, ct)) {
-                caducadas++;
-            }
-        }
-
-        if (caducadas > 0) {
-            await InvalidarCacheDisponibilidadAsync(ct);
-        }
 
         return caducadas;
     }
@@ -103,9 +93,6 @@ public class ReservaCaducidadService(
             if (guardado != ResultadoGuardadoReserva.Ok) return false;
 
             caducadaEnBd = true;
-            if (vehiculo is not null)
-                await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id);
-            var vehiculo = await catalogoReservaProvider.FindVehiculoByIdAsync(reserva.VehiculoId);
             if (vehiculo is not null) {
                 await SincronizarVehiculoAsync(vehiculo.Id, vehiculo.Estado, reserva.Id, ahora, ct);
             }
@@ -137,13 +124,6 @@ public class ReservaCaducidadService(
         }
     }
 
-    private async Task SincronizarVehiculoAsync(string vehiculoId, string estadoActualVehiculo, Guid reservaId) {
-        var tieneReservas = await repo.VehiculoTieneReservasVivasAsync(vehiculoId, reservaId);
-        var nuevoEstado =
-            ReservaEstadoServices.CalcularNuevoEstadoVehiculo(EstadoReserva.Caducada, estadoActualVehiculo,
-                tieneReservas);
-        if (nuevoEstado is not null)
-            await catalogoReservaProvider.ActualizarEstadoVehiculoAsync(vehiculoId, nuevoEstado);
     private async Task SincronizarVehiculoAsync(
         string vehiculoId, string estadoActualVehiculo, Guid reservaId, DateTime ahora, CancellationToken ct) {
         var tieneReservas = await repo.VehiculoTieneReservasVivasAsync(vehiculoId, excluirReservaId: reservaId);
