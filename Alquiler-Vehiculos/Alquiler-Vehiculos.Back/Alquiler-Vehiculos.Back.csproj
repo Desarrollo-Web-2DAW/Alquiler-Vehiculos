@@ -7,7 +7,7 @@
         <RootNamespace>Alquiler_Vehiculos</RootNamespace>
         <UserSecretsId>alquiler-vehiculos-2daw-2026</UserSecretsId>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
-        <NoWarn>$(NoWarn);1591</NoWarn>
+        <NoWarn>$(NoWarn);1591;1572;1573;1574</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
