@@ -61,6 +61,18 @@ public static class SwaggerConfig {
             options.DocumentTitle = "Alquiler-Vehiculos API — Swagger";
         });
 
+        app.Lifetime.ApplicationStarted.Register(() => {
+            foreach (var url in app.Urls) {
+                var baseUrl = url
+                    .Replace("://[::]:", "://localhost:")
+                    .Replace("://0.0.0.0:", "://localhost:")
+                    .Replace("://+:", "://localhost:")
+                    .Replace("://*:", "://localhost:")
+                    .TrimEnd('/');
+                Log.Information("Swagger UI disponible en: {SwaggerUrl}", $"{baseUrl}/swagger");
+            }
+        });
+
         return app;
     }
 }
