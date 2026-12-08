@@ -22,6 +22,7 @@ try {
 
     builder.Services.Configure<ApiSettings>(builder.Configuration.GetSection("Api"));
     builder.Services.AddOpenApi();
+    builder.Services.AddSwagger();
     builder.Services.AddDatabase(builder.Configuration, builder.Environment);
     builder.Services.AddIdentityConfiguration(builder.Configuration, builder.Environment);
     builder.Services.AddControllers();
@@ -58,8 +59,10 @@ try {
     app.UseRequestLocalization(localizationOptions);
     app.UseSerilogRequestLogging();
 
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment()) {
         app.MapOpenApi();
+        app.UseSwaggerUiIfDevelopment();
+    }
     else if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
 
     app.UseCors(SignalRExtensions.CorsPolicy);
