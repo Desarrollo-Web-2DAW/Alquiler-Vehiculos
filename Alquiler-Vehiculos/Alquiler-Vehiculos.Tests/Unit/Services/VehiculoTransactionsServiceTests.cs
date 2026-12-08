@@ -50,7 +50,6 @@ public class VehiculoTransactionsServiceTests {
         _service = new VehiculoTransactionsService(
             _vehiculos.Object,
             _fotos.Object,
-            new Mock<IParteTallerService>().Object,
             _transactions.Object,
             NullLogger<VehiculoTransactionsService>.Instance);
     }
