@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
@@ -5,9 +6,12 @@ using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Middleware;
 using Alquiler_Vehiculos.Services.Analytics;
 using FluentValidation;
+using Microsoft.AspNetCore.Localization;
 using Serilog;
 
 Console.OutputEncoding = Encoding.UTF8;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 Log.Logger = SerilogConfig.Configure().CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -45,6 +49,13 @@ try {
     var app = builder.Build();
 
     app.UseGlobalExceptionHandler();
+    var localizationOptions = new RequestLocalizationOptions {
+        DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture),
+        SupportedCultures = [CultureInfo.InvariantCulture],
+        SupportedUICultures = [CultureInfo.InvariantCulture]
+    };
+    localizationOptions.RequestCultureProviders.Clear();
+    app.UseRequestLocalization(localizationOptions);
     app.UseSerilogRequestLogging();
 
     if (app.Environment.IsDevelopment())
