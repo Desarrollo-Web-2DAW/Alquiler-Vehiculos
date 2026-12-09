@@ -168,7 +168,7 @@ public class
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<VehiculoDto>> Update(
         string id,
-        [FromForm] IFormFile? foto,
+        IFormFile? foto,
         [FromForm] string matricula,
         [FromForm] string marca,
         [FromForm] string modelo,
