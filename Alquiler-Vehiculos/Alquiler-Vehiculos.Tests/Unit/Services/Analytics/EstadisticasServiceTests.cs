@@ -360,7 +360,7 @@ public class EstadisticasServiceTests {
             It.IsAny<CancellationToken>()
         ), Times.Once);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_ConVariosEventosPendientes_LosExportaTodos() {
         // Arrange
@@ -409,7 +409,7 @@ public class EstadisticasServiceTests {
             It.IsAny<CancellationToken>()
         ), Times.Once);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiFallaUnEventoFallido_IncrementaIntentosDeExportacion() {
         // Arrange
@@ -442,7 +442,7 @@ public class EstadisticasServiceTests {
         evento.IntentosExportacion.Should().Be(2);
         evento.UltimoError.Should().Contain("Nuevo error");
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiSeCancelaLaExportacion_NoMarcaEventoComoFallido() {
         // Arrange
@@ -479,7 +479,7 @@ public class EstadisticasServiceTests {
         evento.IntentosExportacion.Should().Be(0);
         evento.FechaExportacion.Should().BeNull();
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_DosEjecucionesSimultaneas_NoDuplicaLaExportacion() {
         // Arrange
@@ -528,7 +528,7 @@ public class EstadisticasServiceTests {
             It.IsAny<CancellationToken>()
         ), Times.Once);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiElErrorEsMuyLargo_LimitaUltimoErrorA2000Caracteres() {
         // Arrange
@@ -560,7 +560,7 @@ public class EstadisticasServiceTests {
         evento.UltimoError.Should().NotBeNull();
         evento.UltimoError!.Length.Should().Be(2000);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_AlExportarEvento_ConservaTodosSusDatos() {
         // Arrange
@@ -613,7 +613,7 @@ public class EstadisticasServiceTests {
         exportado.PolizaId.Should().Be(polizaId);
         exportado.NombrePoliza.Should().Be("Todo Riesgo");
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_ConReservaIdNulo_ConservaElEvento() {
         // Arrange
@@ -653,7 +653,7 @@ public class EstadisticasServiceTests {
 
         evento.EstadoExportacion.Should().Be(EstadoEventoExportacion.Exportado);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiSeCancelaAntesDeEmpezar_NoExporta() {
         // Arrange
@@ -668,7 +668,7 @@ public class EstadisticasServiceTests {
 
         repository.VerifyNoOtherCalls();
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiFallaElRecalculo_PropagaLaExcepcion() {
         // Arrange
@@ -699,7 +699,7 @@ public class EstadisticasServiceTests {
         (await context.Eventos.FindAsync(evento.Id))!
             .EstadoExportacion.Should().Be(EstadoEventoExportacion.Exportado);
     }
-    
+
     [Test]
     public async Task ProcesarEstadisticasAsync_SiFallaElGuardadoTrasExportar_NoMarcaComoExportado() {
         // Arrange

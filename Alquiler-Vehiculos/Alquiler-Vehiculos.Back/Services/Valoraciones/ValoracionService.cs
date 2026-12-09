@@ -17,21 +17,18 @@ public class ValoracionService(
     IReservaRepository reservaRepository,
     CreateValoracionValidator createValoracionValidator,
     UpdateValoracionValidator updateValoracionValidator
-) : IValoracionService
-{
+) : IValoracionService {
     /// <inheritdoc cref="IValoracionService.Create" />
     public async Task<Result<ValoracionDto, DomainError>> Create(
         CreateValoracionDto item,
-        Guid clienteId)
-    {
+        Guid clienteId) {
         Log.Debug(
             "Creando valoración para la reserva {ReservaId} del cliente {ClienteId}",
             item.ReservaId, clienteId);
-        
+
         var validationResult = await createValoracionValidator.ValidateAsync(item);
 
-        if (!validationResult.IsValid)
-        {
+        if (!validationResult.IsValid) {
             Log.Information("La valoración contiene datos no válidos");
 
             var errorsDictionary = new Dictionary<string, string[]>(
@@ -39,21 +36,21 @@ public class ValoracionService(
 
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
-        
+
         var reserva = await reservaRepository.FindByIdAsync(item.ReservaId);
 
         if (reserva is null)
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.ReservaNoEncontrada(item.ReservaId));
-        
+
         if (reserva.ClienteId != clienteId)
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.SinPermiso());
-        
+
         if (reserva.Estado != EstadoReserva.Finalizada)
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.ReservaNoFinalizada());
-        
+
         if (await repository.ExistsByReservaId(item.ReservaId))
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.ReservaYaValorada());
@@ -71,16 +68,14 @@ public class ValoracionService(
     public async Task<Result<ValoracionDto, DomainError>> Update(
         UpdateValoracionDto item,
         Guid key,
-        Guid clienteId)
-    {
+        Guid clienteId) {
         Log.Debug(
             "Actualizando valoración {Id} del cliente {ClienteId}",
             key, clienteId);
-        
+
         var validationResult = await updateValoracionValidator.ValidateAsync(item);
 
-        if (!validationResult.IsValid)
-        {
+        if (!validationResult.IsValid) {
             Log.Information("La valoración contiene datos no válidos");
 
             var errorsDictionary = new Dictionary<string, string[]>(
@@ -88,19 +83,18 @@ public class ValoracionService(
 
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
-        
+
         var existente = await repository.GetById(key);
 
         if (existente is null)
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.NotFoundValoracion(key));
-        
+
         if (existente.ClienteId != clienteId)
             return Result.Failure<ValoracionDto, DomainError>(
                 ValoracionError.SinPermiso());
-        
-        var valoracion = existente with
-        {
+
+        var valoracion = existente with {
             Puntuacion = item.Puntuacion,
             Texto = item.Texto,
             Fecha = DateTime.UtcNow
@@ -123,18 +117,17 @@ public class ValoracionService(
     /// <inheritdoc cref="IValoracionService.Delete" />
     public async Task<Result<bool, DomainError>> Delete(
         Guid key,
-        Guid clienteId)
-    {
+        Guid clienteId) {
         Log.Debug(
             "Eliminando valoración {Id} del cliente {ClienteId}",
             key, clienteId);
-        
+
         var existente = await repository.GetById(key);
 
         if (existente is null)
             return Result.Failure<bool, DomainError>(
                 ValoracionError.NotFoundValoracion(key));
-        
+
         if (existente.ClienteId != clienteId)
             return Result.Failure<bool, DomainError>(
                 ValoracionError.SinPermiso());
@@ -149,10 +142,9 @@ public class ValoracionService(
 
         return Result.Success<bool, DomainError>(true);
     }
-    
+
     /// <inheritdoc cref="IValoracionService.GetByReservaId" />
-    public async Task<Result<ValoracionDto, DomainError>> GetByReservaId(Guid reservaId)
-    {
+    public async Task<Result<ValoracionDto, DomainError>> GetByReservaId(Guid reservaId) {
         Log.Debug(
             "Consultando valoración de la reserva {ReservaId}",
             reservaId);

@@ -155,8 +155,7 @@ public class ReservaService(
         if (vehiculo.Estado is "Mantenimiento" or "Retirado") {
             disponible = false;
             motivo = $"El vehículo no está disponible (estado actual: '{vehiculo.Estado}')";
-        }
-        else {
+        } else {
             disponible = await reservaRepository.EstaVehiculoLibreAsync(vehiculo.Id, fechaRecogida, fechaDevolucion);
             if (!disponible) motivo = "El vehículo ya tiene una reserva activa en ese rango de fechas";
         }
@@ -403,8 +402,7 @@ public class ReservaService(
                     PolizaId = polizaIdExistente,
                     NombrePoliza = reserva.NombrePolizaCongelada
                 });
-            }
-            else if (pagoAprobado is not null && diferencia > 0m) {
+            } else if (pagoAprobado is not null && diferencia > 0m) {
                 if (tarjetaService is not null && !string.IsNullOrWhiteSpace(pagoAprobado.NumeroTarjeta)) {
                     var numeroTarjeta = tarjetaService.DescifrarNumero(pagoAprobado.NumeroTarjeta);
                     var cobroExtra = await pasarelaService.CobrarAsync(numeroTarjeta, diferencia, reserva.Divisa);
@@ -435,8 +433,7 @@ public class ReservaService(
                     logger.LogInformation(
                         "Suplemento por ampliación cobrado ({Diferencia} {Divisa}) en reserva {Codigo} ({Ref})",
                         diferencia, reserva.Divisa, reserva.Codigo, cobroExtra.ReferenciaPasarela);
-                }
-                else {
+                } else {
                     var nota = $"Suplemento por ampliación de fechas: +{diferencia:F2} {reserva.Divisa}";
                     reserva.Observaciones = string.IsNullOrWhiteSpace(reserva.Observaciones)
                         ? nota
@@ -622,8 +619,7 @@ public class ReservaService(
                         MidpointRounding.AwayFromZero);
                     pagoAprobado.Estado = EstadoPago.Reembolsado;
                     pagoAprobado.MotivoRechazo = null;
-                }
-                else {
+                } else {
                     var motivoFallo = resultadoReembolso?.MotivoError ?? "Error en la pasarela de pagos";
                     pagoAprobado.MotivoRechazo =
                         $"Reembolso pendiente tras {MaxReintentosReembolso} intentos ({importeReembolso:F2} {reserva.Divisa}): {motivoFallo}";
@@ -1108,8 +1104,7 @@ public class ReservaService(
                 });
 
             guardado = await reservaRepository.UpdateWithEventsAsync(reserva, eventos);
-        }
-        else {
+        } else {
             guardado = await reservaRepository.UpdateAsync(reserva);
         }
 
@@ -1189,8 +1184,7 @@ public class ReservaService(
         if (cacheService is null) return default;
         try {
             return await cacheService.GetAsync<T>(key);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogWarning(ex, "Caché no disponible al leer '{Key}'; se consulta directamente a BD", key);
             return default;
         }
@@ -1200,8 +1194,7 @@ public class ReservaService(
         if (cacheService is null) return;
         try {
             await cacheService.SetAsync(key, valor, tags: [TagDisponibilidad]);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogWarning(ex, "Caché no disponible al guardar '{Key}'", key);
         }
     }
@@ -1210,8 +1203,7 @@ public class ReservaService(
         if (cacheService is null) return;
         try {
             await cacheService.RemoveByTagAsync(TagDisponibilidad);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogWarning(ex, "Caché no disponible al invalidar etiqueta '{Tag}'", TagDisponibilidad);
         }
     }
@@ -1286,8 +1278,7 @@ public class ReservaService(
         if (hubContext is null) return;
         try {
             await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, CancellationToken.None);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
         }
     }

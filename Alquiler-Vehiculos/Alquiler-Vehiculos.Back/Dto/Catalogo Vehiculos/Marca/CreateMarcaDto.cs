@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
+namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
 
 /// <summary>
 /// Datos de entrada para crear una marca con sus modelos disponibles.

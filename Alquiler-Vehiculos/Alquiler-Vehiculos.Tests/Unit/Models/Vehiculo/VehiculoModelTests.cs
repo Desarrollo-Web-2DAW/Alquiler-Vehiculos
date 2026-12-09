@@ -12,8 +12,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models.Vehiculo;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class VehiculoModelTests
-{
+public class VehiculoModelTests {
     [TestCase(EstadoVehiculo.Disponible)]
     [TestCase(EstadoVehiculo.Reservado)]
     [TestCase(EstadoVehiculo.EnAlquiler)]
@@ -94,10 +93,8 @@ public class VehiculoModelTests
         else resultado.Error.Should().Be(Alquiler_Vehiculos.Errors.Vehiculo.VehiculoError.CambiarDeEstado(inicial.ToString(), nameof(EstadoVehiculo.Mantenimiento)));
     }
 
-    private static VehiculoModel CrearVehiculoCompleto()
-    {
-        var vehiculo = new VehiculoModel
-        {
+    private static VehiculoModel CrearVehiculoCompleto() {
+        var vehiculo = new VehiculoModel {
             FotoFk = "/uploads/vehiculos/delantera.jpg",
             Matrícula = "1234BCD",
             Marca = "Toyota",
@@ -121,8 +118,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_PorDefecto_EstadoEsDisponible()
-    {
+    public void Constructor_PorDefecto_EstadoEsDisponible() {
         // Arrange
         // No se necesitan datos previos.
 
@@ -134,8 +130,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_PorDefecto_ActivoEsTrue()
-    {
+    public void Constructor_PorDefecto_ActivoEsTrue() {
         // Arrange
         // No se necesitan datos previos.
 
@@ -147,8 +142,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_PorDefecto_ElRestoDePropiedadesTomaSuValorPorDefecto()
-    {
+    public void Constructor_PorDefecto_ElRestoDePropiedadesTomaSuValorPorDefecto() {
         // Arrange
         // No se necesitan datos previos.
 
@@ -156,8 +150,7 @@ public class VehiculoModelTests
         var vehiculo = new VehiculoModel();
 
         // Assert
-        vehiculo.Should().BeEquivalentTo(new
-        {
+        vehiculo.Should().BeEquivalentTo(new {
             Id = (string?)null,
             Marca = string.Empty,
             Modelo = string.Empty,
@@ -176,8 +169,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_PorDefecto_InicializaFotoMatriculaConcesionarioYAuditoria()
-    {
+    public void Constructor_PorDefecto_InicializaFotoMatriculaConcesionarioYAuditoria() {
         // Arrange
         var antes = DateTime.UtcNow;
 
@@ -195,15 +187,13 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_ConFotoMatriculaConcesionarioYAuditoria_ConservaValores()
-    {
+    public void Constructor_ConFotoMatriculaConcesionarioYAuditoria_ConservaValores() {
         // Arrange
         var fecha = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
         var foto = new Foto { Nombre = "coche.png", Ruta = "/uploads/vehiculos/coche.png" };
 
         // Act
-        var vehiculo = new VehiculoModel
-        {
+        var vehiculo = new VehiculoModel {
             FotoFk = "foto-001", Foto = foto, Matrícula = "1234BCD", ConesionarioFk = 10,
             CreatedAt = fecha, UpdatedAt = fecha.AddDays(1), DeletedAt = fecha.AddDays(2)
         };
@@ -219,8 +209,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Constructor_ConTodosLosValores_AsignaCadaPropiedad()
-    {
+    public void Constructor_ConTodosLosValores_AsignaCadaPropiedad() {
         // Arrange
         // Los datos se preparan en el método auxiliar.
 
@@ -228,8 +217,7 @@ public class VehiculoModelTests
         var vehiculo = CrearVehiculoCompleto();
 
         // Assert
-        vehiculo.Should().BeEquivalentTo(new
-        {
+        vehiculo.Should().BeEquivalentTo(new {
             FotoFk = "/uploads/vehiculos/delantera.jpg",
             Matrícula = "1234BCD",
             Marca = "Toyota",
@@ -252,8 +240,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Estado_AsignarRetirado_ConservaElValor()
-    {
+    public void Estado_AsignarRetirado_ConservaElValor() {
         // Arrange
         const EstadoVehiculo estado = EstadoVehiculo.Retirado;
 
@@ -266,8 +253,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Activo_AsignarFalse_ConservaElValor()
-    {
+    public void Activo_AsignarFalse_ConservaElValor() {
         // Arrange
         const bool activo = false;
 
@@ -279,8 +265,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Igualdad_DosInstanciasConMismosValores_NoSonIgualesPorReferencia()
-    {
+    public void Igualdad_DosInstanciasConMismosValores_NoSonIgualesPorReferencia() {
         // Arrange
         var original = CrearVehiculoCompleto();
         var copia = CrearVehiculoCompleto();
@@ -293,8 +278,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Igualdad_MismaInstancia_EsIgualASiMisma()
-    {
+    public void Igualdad_MismaInstancia_EsIgualASiMisma() {
         // Arrange
         var vehiculo = CrearVehiculoCompleto();
 
@@ -306,8 +290,7 @@ public class VehiculoModelTests
     }
 
     [Test]
-    public void Igualdad_CompararConNull_DevuelveFalse()
-    {
+    public void Igualdad_CompararConNull_DevuelveFalse() {
         // Arrange
         var vehiculo = CrearVehiculoCompleto();
 

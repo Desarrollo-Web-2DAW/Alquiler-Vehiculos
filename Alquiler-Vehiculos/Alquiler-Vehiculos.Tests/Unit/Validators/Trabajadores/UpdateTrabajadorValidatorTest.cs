@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Trabajadores;
+using Alquiler_Vehiculos.Dto.Trabajadores;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Validators.Trabajadores;
 using FluentAssertions;

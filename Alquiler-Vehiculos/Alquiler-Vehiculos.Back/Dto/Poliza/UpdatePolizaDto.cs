@@ -6,10 +6,10 @@ namespace Alquiler_Vehiculos.Dto.Poliza;
 public record UpdatePolizaDto {
     /// <summary>Nombre de la póliza.</summary>
     public string Nombre { get; set; } = string.Empty;
-    
+
     /// <summary>Descripción de la cobertura de la póliza.</summary>
     public string Descripcion { get; set; } = string.Empty;
-    
+
     /// <summary>Importe que se añade al precio del alquiler por cada día.</summary>
     public decimal IncrementoDiario { get; set; }
 

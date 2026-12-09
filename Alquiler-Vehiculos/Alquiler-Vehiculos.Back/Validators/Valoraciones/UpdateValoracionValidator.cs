@@ -10,14 +10,12 @@ namespace Alquiler_Vehiculos.Validators.Valoraciones;
 /// Exige una puntuación entre 1 y 5 y un texto obligatorio
 /// de entre 2 y 500 caracteres.
 /// </remarks>
-public class UpdateValoracionValidator : AbstractValidator<UpdateValoracionDto>
-{
+public class UpdateValoracionValidator : AbstractValidator<UpdateValoracionDto> {
     /// <summary>
     /// Inicializa las reglas de validación de la puntuación
     /// y el texto de la valoración.
     /// </summary>
-    public UpdateValoracionValidator()
-    {
+    public UpdateValoracionValidator() {
         RuleFor(v => v.Puntuacion)
             .InclusiveBetween(1, 5)
             .WithMessage("La puntuación debe estar comprendida entre 1 y 5.");

@@ -20,8 +20,7 @@ public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
     IFotoRepository fotoRepository,
     ITransactionManager transactionManager,
-    ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService
-{
+    ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService {
 
     /// <inheritdoc cref="IVehiculoTransactionsService.RestoreAsync" />
     /// <remarks>
@@ -31,39 +30,32 @@ public sealed class VehiculoTransactionsService(
     /// mantenimiento no se libera por esta vía.
     /// </remarks>
     public Task<Result<VehiculoModel, DomainError>> RestoreAsync(string id, CancellationToken ct = default)
-        => transactionManager.ExecuteAsync(async () =>
-        {
+        => transactionManager.ExecuteAsync(async () => {
             logger.LogInformation("Restaurando vehículo {Id}", id);
-            
+
             var vehiculo = await vehiculoRepository.GetById(id);
-            if (vehiculo is null)
-            {
+            if (vehiculo is null) {
                 return Result.Failure<VehiculoModel, DomainError>(VehiculoError.NotFoundVehiculo(id));
             }
 
-            if (vehiculo.Activo || vehiculo.Estado != EstadoVehiculo.Retirado)
-            {
+            if (vehiculo.Activo || vehiculo.Estado != EstadoVehiculo.Retirado) {
                 return Result.Failure<VehiculoModel, DomainError>(
                     VehiculoError.NoRetiradoParaRestaurar(vehiculo.Estado));
             }
-            
+
             var restaurado = await vehiculoRepository.Restore(id);
-            if (restaurado is null)
-            {
+            if (restaurado is null) {
                 var ultimo = await vehiculoRepository.GetById(id);
-                if (ultimo is null)
-                {
+                if (ultimo is null) {
                     return Result.Failure<VehiculoModel, DomainError>(VehiculoError.NotFoundVehiculo(id));
                 }
 
                 return Result.Failure<VehiculoModel, DomainError>(VehiculoError.NoRetiradoParaRestaurar(ultimo.Estado));
             }
 
-            if (!string.IsNullOrEmpty(restaurado.FotoFk))
-            {
+            if (!string.IsNullOrEmpty(restaurado.FotoFk)) {
                 var fotoRestaurada = await fotoRepository.Restore(restaurado.FotoFk);
-                if (fotoRestaurada == null)
-                {
+                if (fotoRestaurada == null) {
                     return Result.Failure<VehiculoModel, DomainError>(FotoError.NoSePudoRestaurar(restaurado.FotoFk));
                 }
             }
@@ -77,16 +69,14 @@ public sealed class VehiculoTransactionsService(
     /// escritura, no se toca ninguna fila. Si falla la baja de la foto, se revierte también la del vehículo.
     /// </remarks>
     public Task<Result<bool, DomainError>> SoftDeleteAsync(string id, CancellationToken ct = default)
-        => transactionManager.ExecuteAsync(async () =>
-        {
+        => transactionManager.ExecuteAsync(async () => {
             logger.LogInformation("Dando de baja vehículo {Id}", id);
 
             var vehiculo = await vehiculoRepository.GetById(id);
             if (vehiculo is null)
                 return Result.Failure<bool, DomainError>(VehiculoError.NotFoundVehiculo(id));
 
-            if (!await vehiculoRepository.SoftDelete(id))
-            {
+            if (!await vehiculoRepository.SoftDelete(id)) {
                 var ultimo = await vehiculoRepository.GetById(id);
                 if (ultimo is null)
                     return Result.Failure<bool, DomainError>(VehiculoError.NotFoundVehiculo(id));

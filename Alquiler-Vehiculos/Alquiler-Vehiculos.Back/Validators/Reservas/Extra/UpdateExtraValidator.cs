@@ -6,10 +6,8 @@ namespace Alquiler_Vehiculos.Validators.Reservas.Extra;
 /// <summary>
 /// Valida los datos de entrada para actualizar un extra.
 /// </summary>
-public class UpdateExtraValidator : AbstractValidator<UpdateExtraDto>
-{
-    public UpdateExtraValidator()
-    {
+public class UpdateExtraValidator : AbstractValidator<UpdateExtraDto> {
+    public UpdateExtraValidator() {
         RuleFor(v => v.Nombre)
             .NotEmpty().WithMessage("El nombre es obligatorio.")
             .MinimumLength(2).WithMessage("El nombre debe tener al menos 2 caracteres.")
@@ -19,7 +17,7 @@ public class UpdateExtraValidator : AbstractValidator<UpdateExtraDto>
             .NotEmpty().WithMessage("La descripción es obligatoria.")
             .MinimumLength(2).WithMessage("La descripción debe tener al menos 2 caracteres.")
             .MaximumLength(300).WithMessage("La descripción no puede superar los 300 caracteres.");
-        
+
         RuleFor(v => v.PrecioBaseDia)
             .GreaterThan(0)
             .WithMessage("El precio debe ser mayor que cero.")

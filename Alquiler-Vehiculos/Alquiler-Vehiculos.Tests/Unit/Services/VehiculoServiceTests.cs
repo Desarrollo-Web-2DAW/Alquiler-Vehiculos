@@ -37,8 +37,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Services;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public partial class VehiculoServiceTests
-{
+public partial class VehiculoServiceTests {
     // Id no numérico a propósito: las claves de vehículo son string.
     private const string VehiculoId = "veh-1";
     private const string Matricula = "1234BBB";
@@ -65,8 +64,7 @@ public partial class VehiculoServiceTests
     private VehiculoService _service = null!;
 
     [SetUp]
-    public void SetUp()
-    {
+    public void SetUp() {
         _repository = new Mock<IVehiculoRepository>();
         _fotoService = new Mock<IFotoService>();
         _fotoService.Setup(s => s.Create(It.IsAny<FotoCreateDto>()))
@@ -124,16 +122,14 @@ public partial class VehiculoServiceTests
     /// datos que el validador real ya habría rechazado antes (defensa en profundidad del servicio).
     /// </summary>
     private static TValidator ValidadorPermisivo<TValidator, TDto>()
-        where TValidator : AbstractValidator<TDto>
-    {
+        where TValidator : AbstractValidator<TDto> {
         var validador = new Mock<TValidator> { CallBase = false };
         validador.Setup(v => v.ValidateAsync(It.IsAny<ValidationContext<TDto>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
         return validador.Object;
     }
 
-    private static CreateVehiculoDto CrearCreateValido() => new()
-    {
+    private static CreateVehiculoDto CrearCreateValido() => new() {
         Foto = CrearArchivo(),
         Matricula = Matricula,
         Marca = "Toyota",
@@ -149,8 +145,7 @@ public partial class VehiculoServiceTests
         Concesionario = 1
     };
 
-    private static UpdateVehiculoDto CrearUpdateValido(string matricula = Matricula) => new()
-    {
+    private static UpdateVehiculoDto CrearUpdateValido(string matricula = Matricula) => new() {
         Foto = CrearArchivo(),
         Matricula = matricula,
         Marca = "Toyota",
@@ -166,8 +161,7 @@ public partial class VehiculoServiceTests
         Concesionario = 1
     };
 
-    private static VehiculoModel CrearModelo(string matricula = Matricula, string fotoFk = FotoId) => new()
-    {
+    private static VehiculoModel CrearModelo(string matricula = Matricula, string fotoFk = FotoId) => new() {
         Id = VehiculoId,
         FotoFk = fotoFk,
         Foto = new Foto { Nombre = fotoFk, Ruta = fotoFk },
@@ -190,22 +184,19 @@ public partial class VehiculoServiceTests
         CreatedAt = new DateTime(2025, 1, 1)
     };
 
-    private static Foto CrearFoto(string id = FotoId) => new()
-    {
+    private static Foto CrearFoto(string id = FotoId) => new() {
         Nombre = id,
         Ruta = id,
         Extension = ".jpg",
         Tamano = 1024
     };
 
-    private static IFormFile CrearArchivo()
-    {
+    private static IFormFile CrearArchivo() {
         var contenido = new MemoryStream([1]);
         return new FormFile(contenido, 0, contenido.Length, "foto", "coche.jpg");
     }
 
-    private static VehiculoDto CrearDto(string matricula = Matricula) => new()
-    {
+    private static VehiculoDto CrearDto(string matricula = Matricula) => new() {
         Id = VehiculoId,
         FotoRuta = FotoId,
         Matricula = matricula,
@@ -231,8 +222,7 @@ public partial class VehiculoServiceTests
     private static ValidationError ErrorDeArchivo(string mensaje) =>
         ValidationError.WithFieldErrors(new Dictionary<string, string[]> { ["archivo"] = [mensaje] });
 
-    private void VerificarCacheIntacta()
-    {
+    private void VerificarCacheIntacta() {
         _cache.Verify(c => c.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _cache.Verify(c => c.SetAsync(It.IsAny<string>(), It.IsAny<VehiculoDto>(), It.IsAny<TimeSpan?>(),
             It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -249,8 +239,7 @@ public partial class VehiculoServiceTests
     // ───────────────────────────── Lecturas ─────────────────────────────
 
     [Test]
-    public async Task GetById_IdIgualAMatricula_UsaClavesDistintas()
-    {
+    public async Task GetById_IdIgualAMatricula_UsaClavesDistintas() {
         // Arrange
         var vehiculo = CrearModelo() with { Id = Matricula };
         _repository.Setup(r => r.GetById(Matricula)).ReturnsAsync(vehiculo);
@@ -268,8 +257,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetAll_ConVehiculos_DevuelveTodosMapeados()
-    {
+    public async Task GetAll_ConVehiculos_DevuelveTodosMapeados() {
         // Arrange
         _repository.Setup(r => r.GetAll()).ReturnsAsync([CrearModelo(), CrearModelo(MatriculaNueva)]);
 
@@ -282,8 +270,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetAll_SinVehiculos_DevuelveColeccionVacia()
-    {
+    public async Task GetAll_SinVehiculos_DevuelveColeccionVacia() {
         // Arrange
         _repository.Setup(r => r.GetAll()).ReturnsAsync([]);
 
@@ -296,8 +283,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetPaged_ConVehiculos_DevuelveLaPaginaMapeadaYElTotal()
-    {
+    public async Task GetPaged_ConVehiculos_DevuelveLaPaginaMapeadaYElTotal() {
         // Arrange
         _repository.Setup(r => r.GetPaged(2, 1)).ReturnsAsync(([CrearModelo(MatriculaNueva)], 2));
 
@@ -311,8 +297,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetPaged_SinVehiculos_DevuelvePaginaVaciaYTotalCero()
-    {
+    public async Task GetPaged_SinVehiculos_DevuelvePaginaVaciaYTotalCero() {
         // Arrange
         _repository.Setup(r => r.GetPaged(1, 10)).ReturnsAsync((Enumerable.Empty<VehiculoModel>(), 0));
 
@@ -325,8 +310,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoEstaEnCache_DevuelveElDtoSinConsultarElRepositorio()
-    {
+    public async Task GetById_CuandoEstaEnCache_DevuelveElDtoSinConsultarElRepositorio() {
         // Arrange
         _cache.Setup(c => c.GetAsync<VehiculoDto>(ClaveVehiculo + VehiculoId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(CrearDto());
@@ -342,12 +326,10 @@ public partial class VehiculoServiceTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task GetDetalle_CuandoEstaEnCache_RefrescaValoraciones(bool porMatricula)
-    {
+    public async Task GetDetalle_CuandoEstaEnCache_RefrescaValoraciones(bool porMatricula) {
         // Arrange
         var clave = porMatricula ? ClaveMatricula + Matricula : ClaveVehiculo + VehiculoId;
-        var valoracion = new Valoracion
-        {
+        var valoracion = new Valoracion {
             VehiculoId = VehiculoId,
             Puntuacion = 5,
             Texto = "Excelente",
@@ -367,8 +349,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoNoEstaEnCacheYExiste_GuardaEnCachePorIdYMatricula()
-    {
+    public async Task GetById_CuandoNoEstaEnCacheYExiste_GuardaEnCachePorIdYMatricula() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
 
@@ -382,8 +363,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoNoExiste_DevuelveNotFound()
-    {
+    public async Task GetById_CuandoNoExiste_DevuelveNotFound() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync((VehiculoModel?)null);
 
@@ -398,8 +378,7 @@ public partial class VehiculoServiceTests
     // ───────────────────────────── Create ─────────────────────────────
 
     [Test]
-    public async Task Create_CuandoLosDatosNoSonValidos_DevuelveValidationErrorSinConsultarNada()
-    {
+    public async Task Create_CuandoLosDatosNoSonValidos_DevuelveValidationErrorSinConsultarNada() {
         // Arrange
         var dto = CrearCreateValido();
         dto.Matricula = "123";
@@ -415,8 +394,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoElAcrissNoEsMapeable_ElValidadorLoRechazaSinSubirFoto()
-    {
+    public async Task Create_CuandoElAcrissNoEsMapeable_ElValidadorLoRechazaSinSubirFoto() {
         // Arrange
         var dto = CrearCreateValido();
         dto.Acriss = AcrissQueFallaEnElMapper;
@@ -431,8 +409,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoLaMatriculaYaExiste_Devuelve409SinSubirFoto()
-    {
+    public async Task Create_CuandoLaMatriculaYaExiste_Devuelve409SinSubirFoto() {
         // Arrange
         _repository.Setup(r => r.ExistByMatricula(Matricula)).ReturnsAsync(true);
 
@@ -448,8 +425,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_ConcesionarioInexistente_Devuelve400SinSubirFoto()
-    {
+    public async Task Create_ConcesionarioInexistente_Devuelve400SinSubirFoto() {
         // Arrange
         _concesionarioRepository.Setup(r => r.ExistById(1)).ReturnsAsync(false);
 
@@ -469,8 +445,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoLaFotoNoEsValida_DevuelveElErrorDeFotoSinCompensar()
-    {
+    public async Task Create_CuandoLaFotoNoEsValida_DevuelveElErrorDeFotoSinCompensar() {
         // Arrange: el servicio de fotos rechaza el fichero como lo hace en la aplicación.
         var errorFoto = ErrorDeArchivo("La extensión del archivo no está permitida.");
         _fotoService.Setup(s => s.Create(It.IsAny<FotoCreateDto>()))
@@ -488,8 +463,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_SubeLaFotoEnLaCarpetaDeVehiculosConElArchivoDelDto()
-    {
+    public async Task Create_SubeLaFotoEnLaCarpetaDeVehiculosConElArchivoDelDto() {
         // Arrange
         var dto = CrearCreateValido();
         _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
@@ -504,8 +478,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_ElMapperRechazaLosDatosTrasSubirLaFoto_CompensaLaFotoNueva()
-    {
+    public async Task Create_ElMapperRechazaLosDatosTrasSubirLaFoto_CompensaLaFotoNueva() {
         // Arrange: con el validador real esta rama no se alcanza; se simula uno permisivo
         // para comprobar que el servicio no deja la foto huérfana si el mapper falla.
         var service = CrearServicio(createValidator: ValidadorPermisivo<CreateVehiculoValidator, CreateVehiculoDto>());
@@ -522,8 +495,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_ElRepositorioRechazaElVehiculo_CompensaLaFotoYDevuelveElError()
-    {
+    public async Task Create_ElRepositorioRechazaElVehiculo_CompensaLaFotoYDevuelveElError() {
         // Arrange: otra petición insertó la misma matrícula entre la comprobación y el guardado.
         _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
             .ReturnsAsync(Result.Failure<VehiculoModel, DomainError>(VehiculoError.VehiculoYaExiste(Matricula)));
@@ -539,8 +511,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_ElRepositorioLanzaExcepcion_CompensaLaFotoYPropagaLaExcepcion()
-    {
+    public async Task Create_ElRepositorioLanzaExcepcion_CompensaLaFotoYPropagaLaExcepcion() {
         // Arrange
         _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
             .ThrowsAsync(new InvalidOperationException("Fallo de persistencia"));
@@ -555,8 +526,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoTodoEsCorrecto_MapeaCreaYNoCompensa()
-    {
+    public async Task Create_CuandoTodoEsCorrecto_MapeaCreaYNoCompensa() {
         // Arrange
         _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
             .ReturnsAsync((VehiculoModel m) => Result.Success<VehiculoModel, DomainError>(m with { Id = VehiculoId }));
@@ -581,8 +551,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Create_CuandoTodoEsCorrecto_GuardaEnCachePorIdYMatricula()
-    {
+    public async Task Create_CuandoTodoEsCorrecto_GuardaEnCachePorIdYMatricula() {
         // Arrange
         _repository.Setup(r => r.Create(It.IsAny<VehiculoModel>()))
             .ReturnsAsync((VehiculoModel m) => Result.Success<VehiculoModel, DomainError>(m with { Id = VehiculoId }));
@@ -600,8 +569,7 @@ public partial class VehiculoServiceTests
 
     [TestCase("no-es-una-fecha")]
     [TestCase("9999-01-01")]
-    public async Task Create_YUpdate_FechaInvalidaOFutura_Devuelven400SinGuardar(string fecha)
-    {
+    public async Task Create_YUpdate_FechaInvalidaOFutura_Devuelven400SinGuardar(string fecha) {
         // Arrange
         var create = CrearCreateValido() with { FechaUltimaRevision = fecha };
         var update = CrearUpdateValido() with { FechaUltimaRevision = fecha };
@@ -626,16 +594,14 @@ public partial class VehiculoServiceTests
     // ───────────────────────────── Update ─────────────────────────────
 
     /// <summary>Prepara un Update que llega hasta el repositorio y lo guarda devolviendo <paramref name="guardado"/>.</summary>
-    private void PrepararUpdateCorrecto(VehiculoModel? guardado = null)
-    {
+    private void PrepararUpdateCorrecto(VehiculoModel? guardado = null) {
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
             .ReturnsAsync(guardado ?? CrearModelo(fotoFk: FotoNuevaId));
     }
 
     [Test]
-    public async Task Update_CuandoLosDatosNoSonValidos_DevuelveValidationErrorSinConsultarNada()
-    {
+    public async Task Update_CuandoLosDatosNoSonValidos_DevuelveValidationErrorSinConsultarNada() {
         // Arrange
         var dto = CrearUpdateValido();
         dto.Acriss = "ZZ";
@@ -650,8 +616,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElAcrissNoEsMapeable_ElValidadorLoRechazaSinSubirFoto()
-    {
+    public async Task Update_CuandoElAcrissNoEsMapeable_ElValidadorLoRechazaSinSubirFoto() {
         // Arrange
         var dto = CrearUpdateValido();
         dto.Acriss = AcrissQueFallaEnElMapper;
@@ -666,8 +631,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElVehiculoNoExiste_Devuelve404SinSubirFoto()
-    {
+    public async Task Update_CuandoElVehiculoNoExiste_Devuelve404SinSubirFoto() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync((VehiculoModel?)null);
 
@@ -683,8 +647,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_ConcesionarioInexistenteODadoDeBaja_Devuelve400SinSubirFoto()
-    {
+    public async Task Update_ConcesionarioInexistenteODadoDeBaja_Devuelve400SinSubirFoto() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _concesionarioRepository.Setup(r => r.GetById(1)).ReturnsAsync((ConcesionarioModel?)null);
@@ -703,8 +666,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoLaMatriculaCambiaYEstaEnUso_Devuelve409SinSubirFoto()
-    {
+    public async Task Update_CuandoLaMatriculaCambiaYEstaEnUso_Devuelve409SinSubirFoto() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.ExistByMatricula(MatriculaNueva)).ReturnsAsync(true);
@@ -720,8 +682,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoLaMatriculaNoCambia_NoConsultaDuplicados()
-    {
+    public async Task Update_CuandoLaMatriculaNoCambia_NoConsultaDuplicados() {
         // Arrange
         PrepararUpdateCorrecto();
 
@@ -734,8 +695,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoLaFotoNoEsValida_DevuelveElErrorDeFotoSinModificarNiCompensar()
-    {
+    public async Task Update_CuandoLaFotoNoEsValida_DevuelveElErrorDeFotoSinModificarNiCompensar() {
         // Arrange
         var errorFoto = ErrorDeArchivo("El tipo de contenido no está permitido.");
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
@@ -754,8 +714,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_ElMapperRechazaLosDatosTrasSubirLaFoto_CompensaLaFotoNueva()
-    {
+    public async Task Update_ElMapperRechazaLosDatosTrasSubirLaFoto_CompensaLaFotoNueva() {
         // Arrange: validador permisivo para alcanzar la rama defensiva del mapper.
         var service = CrearServicio(updateValidator: ValidadorPermisivo<UpdateVehiculoValidator, UpdateVehiculoDto>());
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
@@ -773,8 +732,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_ElRepositorioLanzaExcepcion_CompensaSoloLaFotoNuevaYPropaga()
-    {
+    public async Task Update_ElRepositorioLanzaExcepcion_CompensaSoloLaFotoNuevaYPropaga() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
@@ -791,8 +749,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_ElRepositorioNoActualiza_CompensaLaFotoNuevaYDevuelveNoActualizable()
-    {
+    public async Task Update_ElRepositorioNoActualiza_CompensaLaFotoNuevaYDevuelveNoActualizable() {
         // Arrange: el repositorio devuelve null si el vehículo está dado de baja.
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo() with { Activo = false });
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>())).ReturnsAsync((VehiculoModel?)null);
@@ -808,8 +765,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoTodoEsCorrecto_GuardaConLaFotoNuevaYBorraLaAnterior()
-    {
+    public async Task Update_CuandoTodoEsCorrecto_GuardaConLaFotoNuevaYBorraLaAnterior() {
         // Arrange
         var dto = CrearUpdateValido();
         dto.Marca = "Renault";
@@ -834,8 +790,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoTodoEsCorrecto_DevuelveElVehiculoGuardadoPorElRepositorio()
-    {
+    public async Task Update_CuandoTodoEsCorrecto_DevuelveElVehiculoGuardadoPorElRepositorio() {
         // Arrange: el repositorio conserva Id, estado y fecha de creación del vehículo existente.
         var guardado = CrearModelo(fotoFk: FotoNuevaId);
         guardado.CambiarEstadoMapper(EstadoVehiculo.Reservado);
@@ -851,8 +806,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_FallaElBorradoDeLaFotoAnterior_LaActualizacionSigueSiendoCorrecta()
-    {
+    public async Task Update_FallaElBorradoDeLaFotoAnterior_LaActualizacionSigueSiendoCorrecta() {
         // Arrange: el vehículo ya está guardado; un fallo al limpiar la foto vieja solo se registra.
         PrepararUpdateCorrecto();
         _fotoService.Setup(s => s.Compensacion(FotoId))
@@ -867,8 +821,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_MismaMatricula_InvalidaYGuardaLaCacheSinBorrarClavesDeMas()
-    {
+    public async Task Update_MismaMatricula_InvalidaYGuardaLaCacheSinBorrarClavesDeMas() {
         // Arrange
         PrepararUpdateCorrecto();
 
@@ -885,8 +838,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_CambiaLaMatricula_InvalidaLaAntiguaYLaNuevaYGuardaLaNueva()
-    {
+    public async Task Update_CambiaLaMatricula_InvalidaLaAntiguaYLaNuevaYGuardaLaNueva() {
         // Arrange
         PrepararUpdateCorrecto(CrearModelo(MatriculaNueva, FotoNuevaId));
         _repository.Setup(r => r.ExistByMatricula(MatriculaNueva)).ReturnsAsync(false);
@@ -907,16 +859,14 @@ public partial class VehiculoServiceTests
 
     // ─────────────────────── Update sin foto: se conserva la actual ───────────────────────
 
-    private static UpdateVehiculoDto CrearUpdateSinFoto(string matricula = Matricula)
-    {
+    private static UpdateVehiculoDto CrearUpdateSinFoto(string matricula = Matricula) {
         var dto = CrearUpdateValido(matricula);
         dto.Foto = null;
         return dto;
     }
 
     [Test]
-    public async Task Update_SinFoto_ConservaLaFotoActualSinSubirNiBorrarNada()
-    {
+    public async Task Update_SinFoto_ConservaLaFotoActualSinSubirNiBorrarNada() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
@@ -938,8 +888,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_SinFotoYVehiculoLeidoSinNavegacion_ConservaLaClaveDeSuFoto()
-    {
+    public async Task Update_SinFotoYVehiculoLeidoSinNavegacion_ConservaLaClaveDeSuFoto() {
         // Arrange: si la lectura no trae la navegación Foto, se conserva igualmente su FotoFk.
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo() with { Foto = null });
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
@@ -954,8 +903,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_SinFotoYElRepositorioNoActualiza_DevuelveNoActualizableSinCompensar()
-    {
+    public async Task Update_SinFotoYElRepositorioNoActualiza_DevuelveNoActualizableSinCompensar() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo() with { Activo = false });
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>())).ReturnsAsync((VehiculoModel?)null);
@@ -970,8 +918,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_SinFotoYElRepositorioLanza_PropagaSinCompensar()
-    {
+    public async Task Update_SinFotoYElRepositorioLanza_PropagaSinCompensar() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
@@ -986,8 +933,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_SinFotoYElMapperRechaza_DevuelveElErrorSinCompensar()
-    {
+    public async Task Update_SinFotoYElMapperRechaza_DevuelveElErrorSinCompensar() {
         // Arrange: validador permisivo para alcanzar la rama defensiva del mapper.
         var service = CrearServicio(updateValidator: ValidadorPermisivo<UpdateVehiculoValidator, UpdateVehiculoDto>());
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
@@ -1003,8 +949,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_SinFotoYCambioDeMatricula_InvalidaLasDosClavesDeCache()
-    {
+    public async Task Update_SinFotoYCambioDeMatricula_InvalidaLasDosClavesDeCache() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.ExistByMatricula(MatriculaNueva)).ReturnsAsync(false);
@@ -1022,8 +967,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Update_LaCacheFalla_DevuelveExitoPorqueElCambioYaEstaGuardado()
-    {
+    public async Task Update_LaCacheFalla_DevuelveExitoPorqueElCambioYaEstaGuardado() {
         // Arrange
         PrepararUpdateCorrecto();
         CacheCaida();
@@ -1040,8 +984,7 @@ public partial class VehiculoServiceTests
     // ───────────────────────────── SoftDelete ─────────────────────────────
 
     [Test]
-    public async Task SoftDelete_CuandoElVehiculoNoExiste_Devuelve404SinConsultarNadaMas()
-    {
+    public async Task SoftDelete_CuandoElVehiculoNoExiste_Devuelve404SinConsultarNadaMas() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync((VehiculoModel?)null);
 
@@ -1059,8 +1002,7 @@ public partial class VehiculoServiceTests
     [TestCase(EstadoVehiculo.EnAlquiler)]
     [TestCase(EstadoVehiculo.Mantenimiento)]
     [TestCase(EstadoVehiculo.Retirado)]
-    public async Task SoftDelete_VehiculoNoDisponible_DevuelveNoDisponibleParaBaja(EstadoVehiculo estado)
-    {
+    public async Task SoftDelete_VehiculoNoDisponible_DevuelveNoDisponibleParaBaja(EstadoVehiculo estado) {
         // Arrange
         var vehiculo = CrearModelo();
         vehiculo.CambiarEstadoMapper(estado);
@@ -1077,8 +1019,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_FallaLaConsultaDelTaller_PropagaElErrorSinDarDeBaja()
-    {
+    public async Task SoftDelete_FallaLaConsultaDelTaller_PropagaElErrorSinDarDeBaja() {
         // Arrange
         var error = new ConflictError("TALLER_NO_DISPONIBLE", "No se pudo consultar el taller.");
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
@@ -1096,8 +1037,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_ConPartesAbiertos_Devuelve409SinConsultarReservas()
-    {
+    public async Task SoftDelete_ConPartesAbiertos_Devuelve409SinConsultarReservas() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _tallerService.Setup(s => s.TienePartesAbiertosAsync(VehiculoId, It.IsAny<CancellationToken>()))
@@ -1114,8 +1054,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_ConReservasVivas_Devuelve409SinDarDeBaja()
-    {
+    public async Task SoftDelete_ConReservasVivas_Devuelve409SinDarDeBaja() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _reservaRepository.Setup(r => r.VehiculoTieneReservasVivasAsync(VehiculoId, null)).ReturnsAsync(true);
@@ -1131,8 +1070,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_LaTransaccionFalla_PropagaElErrorSinTocarLaCache()
-    {
+    public async Task SoftDelete_LaTransaccionFalla_PropagaElErrorSinTocarLaCache() {
         // Arrange: otro proceso cambió el estado entre las validaciones y la baja.
         var error = VehiculoError.NoDisponibleParaBaja(EstadoVehiculo.Reservado);
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
@@ -1148,8 +1086,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoSeDaDeBaja_InvalidaLaCachePorIdYMatricula()
-    {
+    public async Task SoftDelete_CuandoSeDaDeBaja_InvalidaLaCachePorIdYMatricula() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _transactionsService.Setup(t => t.SoftDeleteAsync(VehiculoId, It.IsAny<CancellationToken>()))
@@ -1168,8 +1105,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_LaCacheFalla_DevuelveExitoPorqueLaBajaYaEstaGuardada()
-    {
+    public async Task SoftDelete_LaCacheFalla_DevuelveExitoPorqueLaBajaYaEstaGuardada() {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
         _transactionsService.Setup(t => t.SoftDeleteAsync(VehiculoId, It.IsAny<CancellationToken>()))
@@ -1187,8 +1123,7 @@ public partial class VehiculoServiceTests
     // ───────────────────────────── Restore ─────────────────────────────
 
     [Test]
-    public async Task Restore_LaTransaccionFalla_PropagaElErrorSinTocarLaCache()
-    {
+    public async Task Restore_LaTransaccionFalla_PropagaElErrorSinTocarLaCache() {
         // Arrange
         var error = VehiculoError.NoRetiradoParaRestaurar(EstadoVehiculo.Disponible);
         _transactionsService.Setup(t => t.RestoreAsync(VehiculoId, It.IsAny<CancellationToken>()))
@@ -1203,8 +1138,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task Restore_CuandoTodoEsCorrecto_GuardaElDtoEnCachePorIdYMatricula()
-    {
+    public async Task Restore_CuandoTodoEsCorrecto_GuardaElDtoEnCachePorIdYMatricula() {
         // Arrange
         _transactionsService.Setup(t => t.RestoreAsync(VehiculoId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success<VehiculoModel, DomainError>(CrearModelo()));

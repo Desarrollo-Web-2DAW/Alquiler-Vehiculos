@@ -20,11 +20,9 @@ public class EstadisticasBackgroundWorker(
             try {
                 await Task.Delay(espera, stoppingToken);
                 await EjecutarPasadaAsync(stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+            } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
                 break;
-            }
-            catch (Exception ex) {
+            } catch (Exception ex) {
                 logger.LogError(ex, "Error durante el procesamiento nocturno de estadísticas.");
             }
         }

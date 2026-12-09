@@ -182,8 +182,7 @@ public class ParteTallerService(
                 nombreEvento,
                 datos,
                 CancellationToken.None);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogError(
                 ex,
                 "No se pudo enviar la notificación SignalR {NombreEvento}",
@@ -220,8 +219,7 @@ public class ParteTallerService(
                 await cacheService.RemoveAsync($"vehiculo:id:{vehiculo.Id}");
                 await cacheService.RemoveAsync($"vehiculo:matricula:{vehiculo.Matrícula}");
                 await cacheService.RemoveByTagAsync("disponibilidad");
-            }
-            catch (Exception ex) {
+            } catch (Exception ex) {
                 logger.LogWarning(ex, "No se pudo invalidar caché tras {TipoEvento} para vehículo {VehiculoId}",
                     tipo, vehiculoId);
             }

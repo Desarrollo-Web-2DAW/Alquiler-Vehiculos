@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.ValueGeneration;
 
 namespace Alquiler_Vehiculos.Generators;
@@ -8,7 +8,7 @@ namespace Alquiler_Vehiculos.Generators;
 /// </summary>
 public class YouTubeIdValueGenerator : ValueGenerator<string> {
     private const string Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    
+
     /// <summary>
     /// Construye un identificador de once caracteres a partir del alfabeto definido en esta clase.
     /// </summary>

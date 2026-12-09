@@ -153,9 +153,12 @@ public partial class VehiculoRepositoryTests {
     }
 
     private static QueryRequestVehiculoDto CrearFiltro(string campo, string valor) => campo switch {
-        "Marca" => new() { Marca = valor }, "Modelo" => new() { Modelo = valor },
-        "Categoria" => new() { Categoria = valor }, "Estado" => new() { Estado = valor },
-        "Combustible" => new() { Combustible = valor }, "Transmision" => new() { Transmision = valor },
+        "Marca" => new() { Marca = valor },
+        "Modelo" => new() { Modelo = valor },
+        "Categoria" => new() { Categoria = valor },
+        "Estado" => new() { Estado = valor },
+        "Combustible" => new() { Combustible = valor },
+        "Transmision" => new() { Transmision = valor },
         "PlazasMinimas" => new() { PlazasMinimas = int.Parse(valor) },
         "MaleteroLitrosMinimos" => new() { MaleteroLitrosMinimos = int.Parse(valor) },
         "AutonomiaKmMinima" => new() { AutonomiaKmMinima = int.Parse(valor) },
@@ -166,19 +169,33 @@ public partial class VehiculoRepositoryTests {
         var concesionario = await GuardarConcesionario();
         var corolla = CrearVehiculo(CrearFoto("corolla.jpg"), concesionario.Id);
         var megane = CrearVehiculo(CrearFoto("megane.jpg"), concesionario.Id) with {
-            Matrícula = "2345CDF", Marca = "Renault", Modelo = "Megane", Acriss = "CDMD",
-            Carroceria = TipoCarroceria.Hatchback, Combustible = TipoCombustible.Diesel,
-            Transmision = TipoTransmision.Manual, MaleteroLitros = 400, AutonomiaKm = 600
+            Matrícula = "2345CDF",
+            Marca = "Renault",
+            Modelo = "Megane",
+            Acriss = "CDMD",
+            Carroceria = TipoCarroceria.Hatchback,
+            Combustible = TipoCombustible.Diesel,
+            Transmision = TipoTransmision.Manual,
+            MaleteroLitros = 400,
+            AutonomiaKm = 600
         };
         megane.CambiarEstadoMapper(EstadoVehiculo.Reservado);
         var ariya = CrearVehiculo(CrearFoto("ariya.jpg"), concesionario.Id) with {
-            Matrícula = "3456FGH", Marca = "Nissan", Modelo = "Ariya", Acriss = "IFAE",
-            Carroceria = TipoCarroceria.Suv, Combustible = TipoCombustible.Electrico,
-            Plazas = 7, MaleteroLitros = 500, AutonomiaKm = 450
+            Matrícula = "3456FGH",
+            Marca = "Nissan",
+            Modelo = "Ariya",
+            Acriss = "IFAE",
+            Carroceria = TipoCarroceria.Suv,
+            Combustible = TipoCombustible.Electrico,
+            Plazas = 7,
+            MaleteroLitros = 500,
+            AutonomiaKm = 450
         };
         ariya.CambiarEstadoMapper(EstadoVehiculo.Mantenimiento);
         var retirado = CrearVehiculo(CrearFoto("retirado.jpg"), concesionario.Id) with {
-            Matrícula = "4567JKL", Activo = false, DeletedAt = Fecha
+            Matrícula = "4567JKL",
+            Activo = false,
+            DeletedAt = Fecha
         };
         retirado.CambiarEstadoMapper(EstadoVehiculo.Retirado);
         await using var db = CrearContexto();

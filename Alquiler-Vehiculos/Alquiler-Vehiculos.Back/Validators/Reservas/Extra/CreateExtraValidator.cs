@@ -6,10 +6,8 @@ namespace Alquiler_Vehiculos.Validators.Reservas.Extra;
 /// <summary>
 /// Valida los datos de entrada para crear un extra.
 /// </summary>
-public class CreateExtraValidator : AbstractValidator<CreateExtraDto>
-{
-    public CreateExtraValidator()
-    {
+public class CreateExtraValidator : AbstractValidator<CreateExtraDto> {
+    public CreateExtraValidator() {
         //NotEmpty ya cubre NotNull
         RuleFor(v => v.Nombre)
             .NotEmpty().WithMessage("El nombre es obligatorio.")

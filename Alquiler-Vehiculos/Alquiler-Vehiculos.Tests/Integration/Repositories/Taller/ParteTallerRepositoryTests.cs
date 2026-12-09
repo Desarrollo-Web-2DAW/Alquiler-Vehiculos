@@ -23,12 +23,12 @@ public class ParteTallerRepositoryTests : RepositoryTestBase {
 
     private static ParteTaller Parte(string vehiculoId, EstadoParte estado = EstadoParte.Abierto,
         DateTime? fecha = null) => new() {
-        VehiculoId = vehiculoId,
-        Descripcion = "Revisión de frenos",
-        QuienLoTramita = Guid.NewGuid(),
-        Estado = estado,
-        Fecha = fecha ?? Entrada
-    };
+            VehiculoId = vehiculoId,
+            Descripcion = "Revisión de frenos",
+            QuienLoTramita = Guid.NewGuid(),
+            Estado = estado,
+            Fecha = fecha ?? Entrada
+        };
 
     private async Task<List<ParteTaller>> LeerPartesEnBaseDeDatos() {
         await using var db = CrearContexto();

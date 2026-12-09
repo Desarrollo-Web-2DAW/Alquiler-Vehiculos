@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 /// De este modo se puede trabajar tanto usando la constante (<c>AcrissCombustibleClimatizacion.GasolinaConAire</c>)
 /// como casteando directamente desde o hacia el carácter (<c>(char)combustible</c> o <c>(AcrissCombustibleClimatizacion)'V'</c>).
 /// </remarks>
-public enum AcrissCombustibleClimatizacion
-{
+public enum AcrissCombustibleClimatizacion {
     SinEspecificarConAire = 'R',
     SinEspecificarSinAire = 'N',
     DieselConAire = 'D',

@@ -7,10 +7,10 @@ namespace Alquiler_Vehiculos.Tests.Unit.Exceptions;
 [Category("Unit")]
 public class DomainExceptionsTests {
     public static IEnumerable<TestCaseData> Constructores() {
-        yield return new TestCaseData((Func<string, Exception>) (m => new General.BusinessException(m)), (Func<string, Exception, Exception>) ((m, e) => new General.BusinessException(m, e)));
-        yield return new TestCaseData((Func<string, Exception>) (m => new General.NotFoundException(m)), (Func<string, Exception, Exception>) ((m, e) => new General.NotFoundException(m, e)));
-        yield return new TestCaseData((Func<string, Exception>) (m => new General.SerializationFailureException(m)), (Func<string, Exception, Exception>) ((m, e) => new General.SerializationFailureException(m, e)));
-        yield return new TestCaseData((Func<string, Exception>) (m => new General.ValidationException(m)), (Func<string, Exception, Exception>) ((m, e) => new General.ValidationException(m, e)));
+        yield return new TestCaseData((Func<string, Exception>)(m => new General.BusinessException(m)), (Func<string, Exception, Exception>)((m, e) => new General.BusinessException(m, e)));
+        yield return new TestCaseData((Func<string, Exception>)(m => new General.NotFoundException(m)), (Func<string, Exception, Exception>)((m, e) => new General.NotFoundException(m, e)));
+        yield return new TestCaseData((Func<string, Exception>)(m => new General.SerializationFailureException(m)), (Func<string, Exception, Exception>)((m, e) => new General.SerializationFailureException(m, e)));
+        yield return new TestCaseData((Func<string, Exception>)(m => new General.ValidationException(m)), (Func<string, Exception, Exception>)((m, e) => new General.ValidationException(m, e)));
     }
 
     [TestCaseSource(nameof(Constructores))]

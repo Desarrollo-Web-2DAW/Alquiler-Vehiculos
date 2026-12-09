@@ -2,8 +2,7 @@ using Alquiler_Vehiculos.Errors.Common;
 
 namespace Alquiler_Vehiculos.Errors.Valoraciones;
 
-public static class ValoracionError
-{
+public static class ValoracionError {
     public static NotFoundError NotFoundValoracion(Guid id) =>
         new NotFoundError(
             "VALORACION_NOT_FOUND",

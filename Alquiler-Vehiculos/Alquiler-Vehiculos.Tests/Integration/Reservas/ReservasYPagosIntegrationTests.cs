@@ -261,7 +261,7 @@ public class ReservasYPagosIntegrationTests {
         (await EnviarAsync(HttpMethod.Post, $"/api/reservas/{Guid.NewGuid()}/devolver", clienteAuth.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await EnviarAsync(HttpMethod.Post, $"/api/reservas/{Guid.NewGuid()}/no-presentado", clienteAuth.Token)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
-        [Test]
+    [Test]
     public async Task CaducidadReservaSinPago_CU06_RF40_CaducaLiberaVehiculoYEncolaCorreo() {
         // Arrange
         var (inicio, fin) = RangoLaborableFuturo(offsetSemanas: 9);

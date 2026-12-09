@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Controllers.Usuario.Trabajador;
+using Alquiler_Vehiculos.Controllers.Usuario.Trabajador;
 using Alquiler_Vehiculos.Dto.Trabajadores;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 
 namespace Alquiler_Vehiculos.Tests.Unit.Controllers;
+
 [TestFixture]
 [Category("Unit")]
 public class TrabajadorControllerTests {

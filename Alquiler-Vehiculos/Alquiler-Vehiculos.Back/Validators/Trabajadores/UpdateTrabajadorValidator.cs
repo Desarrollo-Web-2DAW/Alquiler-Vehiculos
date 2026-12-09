@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Trabajadores;
+using Alquiler_Vehiculos.Dto.Trabajadores;
 using FluentValidation;
 
 namespace Alquiler_Vehiculos.Validators.Trabajadores;

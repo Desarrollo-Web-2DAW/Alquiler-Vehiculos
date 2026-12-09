@@ -9,20 +9,18 @@ namespace Alquiler_Vehiculos.Validators.Storage;
 /// Validador encargado de comprobar que un archivo (<see cref="IFormFile"/>) cumple 
 /// con las reglas de negocio y políticas de almacenamiento definidas en la configuración.
 /// </summary>
-public class FileValidator : AbstractValidator<IFormFile>
-{
+public class FileValidator : AbstractValidator<IFormFile> {
     private StorageSettings _settings;
     private readonly int _maxFileSize;
     private readonly List<string> _allowedExtensions;
     private readonly List<string> _allowedContentTypes;
-    
+
     /// <summary>
     /// Inicializa una nueva instancia de la clase <see cref="FileValidator"/>,
     /// cargando las restricciones de tamaño, extensiones y tipos permitidos desde la configuración.
     /// </summary>
     /// <param name="settings">Objeto de configuración <see cref="StorageSettings"/> con los parámetros permitidos.</param>
-    public FileValidator(IOptions<StorageSettings> settingss)
-    {
+    public FileValidator(IOptions<StorageSettings> settingss) {
         _settings = settingss.Value;
         _maxFileSize = _settings.MaxFileSize;
         _allowedExtensions = _settings.AllowedExtensions;
@@ -34,8 +32,7 @@ public class FileValidator : AbstractValidator<IFormFile>
             .Must(file => file.Length > 0).WithMessage("Debe proporcionar una imagen con contenido.");
 
         // 2. Reglas condicionales: Se ejecutan únicamente si el archivo no es nulo
-        When(file => file != null, () =>
-        {
+        When(file => file != null, () => {
             // Regla: El tamaño del archivo no debe superar el límite máximo configurado
             RuleFor(file => file.Length)
                 .LessThanOrEqualTo(_maxFileSize)

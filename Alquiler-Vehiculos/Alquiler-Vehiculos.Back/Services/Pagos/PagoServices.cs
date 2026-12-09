@@ -180,8 +180,7 @@ public class PagoService(
             ]);
 
             await tx.CommitAsync();
-        }
-        catch {
+        } catch {
             await tx.RollbackAsync();
             await pasarelaService.ReembolsarAsync(cobro.ReferenciaPasarela, pago.Importe);
             throw;
@@ -207,8 +206,7 @@ public class PagoService(
         if (hubContext is null) return;
         try {
             await hubContext.SendToTrabajadoresAsync(nombreEvento, datos, CancellationToken.None);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogError(ex, "No se pudo enviar la notificación SignalR {NombreEvento}", nombreEvento);
         }
     }

@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Validators.Trabajadores;
+namespace Alquiler_Vehiculos.Validators.Trabajadores;
 
 public static class TrabajadorValidator {
     private static string _letrasValidas = "TRWAGMYFPDXBNJZSQVHLCKE";

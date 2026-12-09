@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 /// De este modo se puede trabajar tanto usando la constante (<c>AcrissTransmisionTraccion.ManualSinTraccionDefinida</c>)
 /// como casteando directamente desde o hacia el carácter (<c>(char)transmision</c> o <c>(AcrissTransmisionTraccion)'M'</c>).
 /// </remarks>
-public enum AcrissTransmisionTraccion
-{
+public enum AcrissTransmisionTraccion {
     ManualSinTraccionDefinida = 'M',
     Manual4Wd = 'N',
     ManualAwd = 'C',

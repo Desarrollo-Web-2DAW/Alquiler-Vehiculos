@@ -7,8 +7,7 @@ namespace Alquiler_Vehiculos.Services.Storage;
 /// Define las operaciones disponibles para gestionar el almacenamiento
 /// de archivos dentro de la aplicación.
 /// </summary>
-public interface IStorageService
-{
+public interface IStorageService {
     /// <summary>
     /// Guarda un archivo en el directorio de almacenamiento indicado,
     /// generando un nombre único para evitar colisiones.
@@ -56,7 +55,7 @@ public interface IStorageService
     /// <param name="folder">Carpeta donde se encuentra el archivo.</param>
     /// <returns>Ruta relativa del archivo.</returns>
     string GetRelativePath(string filename, string folder = "vehiculos");
-    
+
     /// <summary>
     /// Obtiene el nombre de un archivo a partir de una ruta relativa o absoluta.
     /// </summary>

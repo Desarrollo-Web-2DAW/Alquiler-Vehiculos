@@ -7,8 +7,7 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
 /// Abstracción de la unidad de trabajo transaccional.
 /// El dominio y los servicios dependen de esta interfaz, nunca de EF Core.
 /// </summary>
-public interface ITransactionManager
-{
+public interface ITransactionManager {
     /// <summary>
     /// Ejecuta <paramref name="operation"/> dentro de una transacción.
     /// Si el resultado es un fallo, o se lanza una excepción, se hace rollback

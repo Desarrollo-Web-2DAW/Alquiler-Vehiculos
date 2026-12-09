@@ -10,16 +10,14 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class ConcesionarioModelTests
-{
+public class ConcesionarioModelTests {
     private static readonly DateTime Fecha = new(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
     private static ConcesionarioModel CrearConcesionario() =>
         new(10, "Motor Norte", "Santander", "+34 942 000 111", "contacto@motornorte.es", false, Fecha, null, null);
-    
+
 
     [Test]
-    public void Constructor_ConTodosLosValores_AsignaCadaPropiedad()
-    {
+    public void Constructor_ConTodosLosValores_AsignaCadaPropiedad() {
         // Arrange
         // Los datos se preparan en el método auxiliar.
 
@@ -27,8 +25,7 @@ public class ConcesionarioModelTests
         var concesionario = CrearConcesionario();
 
         // Assert
-        concesionario.Should().BeEquivalentTo(new
-        {
+        concesionario.Should().BeEquivalentTo(new {
             Id = 10L,
             Nombre = "Motor Norte",
             Ciudad = "Santander",
@@ -38,8 +35,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Constructor_ConCadenasVacias_ConservaLasCadenasVacias()
-    {
+    public void Constructor_ConCadenasVacias_ConservaLasCadenasVacias() {
         // Arrange
         var fecha = Fecha;
 
@@ -47,8 +43,7 @@ public class ConcesionarioModelTests
         var concesionario = new ConcesionarioModel(0, string.Empty, string.Empty, string.Empty, string.Empty, false, fecha, null, null);
 
         // Assert
-        concesionario.Should().BeEquivalentTo(new
-        {
+        concesionario.Should().BeEquivalentTo(new {
             Id = 0L,
             Nombre = string.Empty,
             Ciudad = string.Empty,
@@ -56,10 +51,9 @@ public class ConcesionarioModelTests
             Email = string.Empty
         });
     }
-    
+
     [Test]
-    public void Igualdad_DosInstanciasConMismosValores_SonIguales()
-    {
+    public void Igualdad_DosInstanciasConMismosValores_SonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario();
@@ -72,8 +66,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Igualdad_ConDistintoId_NoSonIguales()
-    {
+    public void Igualdad_ConDistintoId_NoSonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario() with { Id = 11 };
@@ -86,8 +79,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Igualdad_ConDistintoNombre_NoSonIguales()
-    {
+    public void Igualdad_ConDistintoNombre_NoSonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario() with { Nombre = "Motor Sur" };
@@ -100,8 +92,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Igualdad_ConDistintaCiudad_NoSonIguales()
-    {
+    public void Igualdad_ConDistintaCiudad_NoSonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario() with { Ciudad = "Bilbao" };
@@ -114,8 +105,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Igualdad_ConDistintoTelefono_NoSonIguales()
-    {
+    public void Igualdad_ConDistintoTelefono_NoSonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario() with { Telefono = "+34 942 000 222" };
@@ -128,8 +118,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Igualdad_ConDistintoEmail_NoSonIguales()
-    {
+    public void Igualdad_ConDistintoEmail_NoSonIguales() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario() with { Email = "otro@motornorte.es" };
@@ -142,8 +131,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Equals_ConNull_DevuelveFalse()
-    {
+    public void Equals_ConNull_DevuelveFalse() {
         // Arrange
         var concesionario = CrearConcesionario();
 
@@ -155,8 +143,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Equals_ConObjetoDeOtroTipo_DevuelveFalse()
-    {
+    public void Equals_ConObjetoDeOtroTipo_DevuelveFalse() {
         // Arrange
         var concesionario = CrearConcesionario();
 
@@ -168,8 +155,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void GetHashCode_DosInstanciasConMismosValores_DevuelveElMismoHash()
-    {
+    public void GetHashCode_DosInstanciasConMismosValores_DevuelveElMismoHash() {
         // Arrange
         var concesionario = CrearConcesionario();
         var otroConcesionario = CrearConcesionario();
@@ -181,10 +167,9 @@ public class ConcesionarioModelTests
         // Assert
         hash.Should().Be(otroHash);
     }
-    
+
     [Test]
-    public void With_DevuelveNuevaInstanciaConLosCambios()
-    {
+    public void With_DevuelveNuevaInstanciaConLosCambios() {
         // Arrange
         var original = CrearConcesionario();
 
@@ -192,8 +177,7 @@ public class ConcesionarioModelTests
         var modificado = original with { Ciudad = "Bilbao", Telefono = "+34 944 000 222" };
 
         // Assert
-        modificado.Should().BeEquivalentTo(new
-        {
+        modificado.Should().BeEquivalentTo(new {
             Id = 10L,
             Nombre = "Motor Norte",
             Ciudad = "Bilbao",
@@ -203,8 +187,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void With_NoModificaLaInstanciaOriginal()
-    {
+    public void With_NoModificaLaInstanciaOriginal() {
         // Arrange
         var original = CrearConcesionario();
 
@@ -216,8 +199,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Deconstruccion_DevuelveLosValoresEnElOrdenDeclarado()
-    {
+    public void Deconstruccion_DevuelveLosValoresEnElOrdenDeclarado() {
         // Arrange
         var concesionario = CrearConcesionario();
 
@@ -234,8 +216,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void ToString_ContieneTodosLosValores()
-    {
+    public void ToString_ContieneTodosLosValores() {
         // Arrange
         var concesionario = CrearConcesionario();
 
@@ -252,8 +233,7 @@ public class ConcesionarioModelTests
     }
 
     [Test]
-    public void Constructor_ConBajaLogicaYAuditoria_ConservaLosValores()
-    {
+    public void Constructor_ConBajaLogicaYAuditoria_ConservaLosValores() {
         // Arrange
         var actualizacion = Fecha.AddDays(1);
         var baja = Fecha.AddDays(2);

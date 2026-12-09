@@ -113,11 +113,9 @@ public class ReservaCaducidadService(
 
             await NotificarCaducidadAsync(reserva, vehiculo, ct);
             return true;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+        } catch (OperationCanceledException) when (ct.IsCancellationRequested) {
             throw;
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             // RF-35: un fallo en una reserva o correo no detiene el resto del lote.
             logger.LogError(ex, "Error al caducar la reserva {ReservaId}", reserva.Id);
             return caducadaEnBd;
@@ -180,8 +178,7 @@ public class ReservaCaducidadService(
         if (cacheService is null) return;
         try {
             await cacheService.RemoveByTagAsync(TagDisponibilidad, ct);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             logger.LogWarning(ex, "Caché no disponible al invalidar etiqueta '{Tag}'", TagDisponibilidad);
         }
     }

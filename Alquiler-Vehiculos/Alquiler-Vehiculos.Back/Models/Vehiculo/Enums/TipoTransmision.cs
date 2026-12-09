@@ -1,8 +1,7 @@
 namespace Alquiler_Vehiculos.Models.Vehiculo.Enums;
 
-public enum TipoTransmision
-{
-    
+public enum TipoTransmision {
+
     Manual,
     Automatica
 }

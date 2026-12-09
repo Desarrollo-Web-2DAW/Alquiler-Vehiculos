@@ -13,11 +13,9 @@ namespace Alquiler_Vehiculos.Tests.Unit.Mappers;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class MarcaMapperTests
-{
+public class MarcaMapperTests {
     private static readonly ObjectId Id = ObjectId.Parse("000000000000000000000007");
-    private static CreateMarcaDto CrearDto() => new()
-    {
+    private static CreateMarcaDto CrearDto() => new() {
         Nombre = "Toyota",
         Pais = "Japón",
         Web = "https://www.toyota.es",
@@ -29,8 +27,7 @@ public class MarcaMapperTests
             false, new DateTime(2025, 1, 1), null, null);
 
     [Test]
-    public void ToMarca_ConDtoValido_CopiaLasPropiedadesDeNegocio()
-    {
+    public void ToMarca_ConDtoValido_CopiaLasPropiedadesDeNegocio() {
         // Arrange
         var dto = CrearDto();
 
@@ -38,8 +35,7 @@ public class MarcaMapperTests
         var modelo = dto.ToMarca(Id);
 
         // Assert
-        modelo.Should().BeEquivalentTo(new
-        {
+        modelo.Should().BeEquivalentTo(new {
             Id,
             Nombre = "Toyota",
             Pais = "Japón",
@@ -49,8 +45,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToMarca_SinId_DejaObjectIdVacioParaElDriver()
-    {
+    public void ToMarca_SinId_DejaObjectIdVacioParaElDriver() {
         // Arrange
         var dto = CrearDto();
 
@@ -62,8 +57,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToMarca_Siempre_MarcaElRegistroComoNoBorrado()
-    {
+    public void ToMarca_Siempre_MarcaElRegistroComoNoBorrado() {
         // Arrange
         var dto = CrearDto();
 
@@ -75,8 +69,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToMarca_CuandoSeCrea_RegistraLaFechaActualDeCreacion()
-    {
+    public void ToMarca_CuandoSeCrea_RegistraLaFechaActualDeCreacion() {
         // Arrange
         var antes = DateTime.UtcNow;
 
@@ -88,8 +81,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToMarca_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado()
-    {
+    public void ToMarca_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado() {
         // Arrange
         var dto = CrearDto();
 
@@ -101,8 +93,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToMarca_CopiaLaColeccionDeModelos_SinCompartirLaDelDto()
-    {
+    public void ToMarca_CopiaLaColeccionDeModelos_SinCompartirLaDelDto() {
         // Arrange
         var dto = CrearDto();
         var modelo = dto.ToMarca();
@@ -115,8 +106,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos()
-    {
+    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos() {
         // Arrange
         var modelo = CrearModelo();
 
@@ -124,8 +114,7 @@ public class MarcaMapperTests
         var dto = modelo.ToDto();
 
         // Assert
-        dto.Should().BeEquivalentTo(new
-        {
+        dto.Should().BeEquivalentTo(new {
             Id = Id.ToString(),
             Nombre = "Toyota",
             Pais = "Japón",
@@ -135,8 +124,7 @@ public class MarcaMapperTests
     }
 
     [Test]
-    public void ToDto_CopiaLaColeccionDeModelos_SinCompartirLaDelModelo()
-    {
+    public void ToDto_CopiaLaColeccionDeModelos_SinCompartirLaDelModelo() {
         // Arrange
         var modelo = CrearModelo();
         var dto = modelo.ToDto();

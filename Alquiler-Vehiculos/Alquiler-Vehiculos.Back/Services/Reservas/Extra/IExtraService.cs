@@ -9,8 +9,7 @@ namespace Alquiler_Vehiculos.Services.Reservas.Extra;
 /// Define las operaciones de gestión del catálogo de extras,
 /// incluyendo consultas, creación, actualización, bajas y restauración.
 /// </summary>
-public interface IExtraService : ICrudService<CreateExtraDto, UpdateExtraDto, ExtraDto, Guid>
-{
+public interface IExtraService : ICrudService<CreateExtraDto, UpdateExtraDto, ExtraDto, Guid> {
     /// <summary>
     /// Obtiene un extra por su nombre.
     /// </summary>
@@ -21,7 +20,7 @@ public interface IExtraService : ICrudService<CreateExtraDto, UpdateExtraDto, Ex
     /// Obtiene todos los extras, incluidos los inactivos.
     /// </summary>
     Task<Result<IEnumerable<ExtraDto>, DomainError>> GetAllHistory();
-    
+
     /// <summary>
     /// Elimina físicamente un extra de la base de datos.
     /// </summary>

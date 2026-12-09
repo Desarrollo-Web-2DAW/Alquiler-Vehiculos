@@ -2,9 +2,8 @@ using Alquiler_Vehiculos.Models.Valoraciones;
 
 namespace Alquiler_Vehiculos.Repositories.Valoraciones;
 
-public interface IValoracionesRepository
-{
-    
+public interface IValoracionesRepository {
+
     /// <summary>
     /// Comprueba si una reserva ya tiene una valoración asociada.
     /// </summary>
@@ -26,7 +25,7 @@ public interface IValoracionesRepository
     /// <param name="valoracion">Nuevos datos de la valoración.</param>
     /// <returns>Valoración actualizada o null si no existe.</returns>
     Task<Valoracion?> Update(Guid id, Valoracion valoracion);
-    
+
     /// <summary>
     /// Obtiene una valoración mediante el identificador de su reserva.
     /// </summary>
@@ -40,14 +39,14 @@ public interface IValoracionesRepository
     /// <param name="id">Identificador de la valoración.</param>
     /// <returns>True si se ha eliminado correctamente.</returns>
     Task<bool> Delete(Guid id);
-    
+
     /// <summary>
     /// Obtiene una valoración por su identificador.
     /// </summary>
     /// <param name="id">Identificador de la valoración.</param>
     /// <returns>Valoración encontrada o null si no existe.</returns>
     Task<Valoracion?> GetById(Guid id);
-    
+
     /// <summary>
     /// Obtiene todas las valoraciones asociadas a un vehículo.
     /// </summary>

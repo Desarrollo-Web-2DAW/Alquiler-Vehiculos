@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Clientes;
+using Alquiler_Vehiculos.Dto.Clientes;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using Alquiler_Vehiculos.Repositories.Clientes;
@@ -34,14 +34,14 @@ public class ClienteServiceTests {
         string email = "ana@correo.test",
         string? dni = "12345678Z",
         bool activo = true) => new() {
-        Nombre = nombre,
-        Apellidos = apellidos,
-        Email = email,
-        Telefono = "611222333",
-        FechaNacimiento = new DateOnly(1990, 1, 1),
-        Dni = dni,
-        Activo = activo
-    };
+            Nombre = nombre,
+            Apellidos = apellidos,
+            Email = email,
+            Telefono = "611222333",
+            FechaNacimiento = new DateOnly(1990, 1, 1),
+            Dni = dni,
+            Activo = activo
+        };
 
     protected static ClienteCreateDto AltaValida() => new() {
         Nombre = "Lucía",

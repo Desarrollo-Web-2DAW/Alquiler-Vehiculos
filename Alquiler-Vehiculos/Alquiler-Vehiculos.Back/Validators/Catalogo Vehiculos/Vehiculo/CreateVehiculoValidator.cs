@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
+using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 using FluentValidation;
@@ -10,30 +10,28 @@ namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Vehiculo;
 /// <summary>
 /// Valida los datos de entrada para crear un vehiculo.
 /// </summary>
-public class CreateVehiculoValidator : AbstractValidator<CreateVehiculoDto>
-{
+public class CreateVehiculoValidator : AbstractValidator<CreateVehiculoDto> {
     // Patrón estándar para matrículas españolas modernas (4 números y 3 letras, sin consonantes disonantes)
     private static readonly string _patronMatricula = "^[0-9]{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$";
-    
+
     // Patrón opcional para el código ACRISS de 4 letras exactas
     private static readonly string _patronAcriss = "^[A-Z]{4}$";
 
-    public CreateVehiculoValidator() 
-    {
+    public CreateVehiculoValidator() {
         RuleFor(v => v.Foto)
             .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("La foto es obligatoria.")
             .Must(foto => foto!.Length > 0).WithMessage("La foto es obligatoria.");
-        
+
         RuleFor(m => m.Matricula)
             .NotEmpty().WithMessage("La matrícula no puede estar vacía.")
             .Matches(_patronMatricula).WithMessage("La matrícula debe tener un formato válido (4 números y 3 letras).");
-        
+
         RuleFor(m => m.Marca)
             .NotEmpty().WithMessage("La marca no puede estar vacía.")
             .MaximumLength(100).WithMessage("La marca no puede tener más de 100 caracteres.")
             .MinimumLength(2).WithMessage("La marca no puede tener menos de 2 caracteres.");
-        
+
         RuleFor(m => m.Modelo)
             .NotEmpty().WithMessage("El modelo no puede estar vacío.")
             .MaximumLength(100).WithMessage("El modelo no puede tener más de 100 caracteres.")
@@ -86,8 +84,7 @@ public class CreateVehiculoValidator : AbstractValidator<CreateVehiculoDto>
     /// Valida que cada una de las 4 letras del código ACRISS pertenezca 
     /// a sus respectivos enums de definición (Categoría, Tipo, Transmisión y Combustible/Climatización).
     /// </summary>
-    private bool ValidarCodigoAcriss(string acriss)
-    {
+    private bool ValidarCodigoAcriss(string acriss) {
         if (string.IsNullOrEmpty(acriss) || acriss.Length != 4)
             return false;
 

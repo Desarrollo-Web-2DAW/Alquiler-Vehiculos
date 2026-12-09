@@ -13,7 +13,7 @@ namespace Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
 /// <param name="context">Contexto que proporciona la colección de marcas.</param>
 /// <param name="logger">Registrador de las operaciones del repositorio.</param>
 public class MarcaRepository(MongoDbContext context, ILogger<MarcaRepository> logger) : IMarcaRepository {
-    
+
     /// <summary>Crea una marca activa; el driver genera el ObjectId si está vacío.</summary>
     /// <param name="item">Marca que se desea guardar.</param>
     /// <returns>Marca guardada con su ObjectId y la fecha de creación en UTC.</returns>

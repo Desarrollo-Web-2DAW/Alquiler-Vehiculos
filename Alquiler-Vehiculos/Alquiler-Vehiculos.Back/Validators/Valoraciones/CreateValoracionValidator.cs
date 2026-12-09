@@ -10,14 +10,12 @@ namespace Alquiler_Vehiculos.Validators.Valoraciones;
 /// Exige una reserva, una puntuación entre 1 y 5 y un texto obligatorio
 /// de entre 2 y 500 caracteres.
 /// </remarks>
-public class CreateValoracionValidator : AbstractValidator<CreateValoracionDto>
-{
+public class CreateValoracionValidator : AbstractValidator<CreateValoracionDto> {
     /// <summary>
     /// Inicializa las reglas de validación de la reserva,
     /// la puntuación y el texto de la valoración.
     /// </summary>
-    public CreateValoracionValidator()
-    {
+    public CreateValoracionValidator() {
         RuleFor(v => v.ReservaId)
             .NotEmpty()
             .WithMessage("La reserva es obligatoria.");

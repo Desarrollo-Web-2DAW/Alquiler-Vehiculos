@@ -1,5 +1,5 @@
-﻿
-﻿using Microsoft.AspNetCore.Http;
+
+using Microsoft.AspNetCore.Http;
 
 namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 
@@ -9,7 +9,7 @@ namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
 public record UpdateVehiculoDto {
     /// <summary>Archivo de foto que se asociará al vehículo.</summary>
     public IFormFile? Foto { get; set; }
-    
+
     /// <summary>Matrícula del vehículo.</summary>
     public string Matricula { get; set; } = string.Empty;
     /// <summary>Nombre de la marca del vehículo.</summary>

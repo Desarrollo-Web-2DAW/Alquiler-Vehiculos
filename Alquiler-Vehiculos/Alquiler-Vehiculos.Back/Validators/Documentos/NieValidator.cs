@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Validators.Documentos;
+namespace Alquiler_Vehiculos.Validators.Documentos;
 
 /// <summary>
 /// Valida el NIE español: letra inicial X, Y o Z, siete dígitos y una letra de control (RF-16).

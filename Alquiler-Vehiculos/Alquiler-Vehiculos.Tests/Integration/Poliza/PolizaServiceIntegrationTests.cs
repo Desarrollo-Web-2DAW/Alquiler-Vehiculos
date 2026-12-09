@@ -41,8 +41,7 @@ public class PolizaServiceIntegrationTests : PolizaIntegrationTestBase {
 
     [OneTimeTearDown]
     public async Task EliminarRedis() {
-        try { _connection?.Dispose(); }
-        finally { await _redis.DisposeAsync(); }
+        try { _connection?.Dispose(); } finally { await _redis.DisposeAsync(); }
     }
 
     private PolizaService Servicio(Alquiler_Vehiculos.Data.Context.PostgreDbContext db) =>

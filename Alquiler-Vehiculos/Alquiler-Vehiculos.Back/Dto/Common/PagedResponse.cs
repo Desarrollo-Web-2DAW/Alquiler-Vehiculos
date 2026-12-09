@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Dto.Common;
+namespace Alquiler_Vehiculos.Dto.Common;
 
 /// <summary>
 /// Respuesta paginada tipada. Existe como tipo concreto, y no como objeto anónimo,

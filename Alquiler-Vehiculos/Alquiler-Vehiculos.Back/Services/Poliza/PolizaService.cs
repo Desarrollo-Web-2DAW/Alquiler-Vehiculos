@@ -19,7 +19,7 @@ public class PolizaService(
     UpdatePolizaValidator updatePolizaValidator,
     ILogger<PolizaService> logger
     ) : IPolizaService {
-    
+
     private string PolizaKey => "poliza:";
 
     /// <inheritdoc cref="IPolizaService.GetAll" />
@@ -62,7 +62,7 @@ public class PolizaService(
     public async Task<Result<PolizaDto, DomainError>> Update(UpdatePolizaDto item, Guid key) {
         logger.LogDebug("Actualizando póliza con ID {Id}", key);
         var validationResult = await updatePolizaValidator.ValidateAsync(item);
-        
+
         if (!validationResult.IsValid) {
             logger.LogInformation("La póliza contiene datos no válidos");
             var errorsDictionary = new Dictionary<string, string[]>(validationResult.ToDictionary());

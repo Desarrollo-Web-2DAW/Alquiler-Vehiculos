@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 /// De este modo se puede trabajar tanto usando la constante (<c>AcrissTipo.Suv</c>)
 /// como casteando directamente desde o hacia el carácter (<c>(char)tipo</c> o <c>(AcrissTipo)'F'</c>).
 /// </remarks>
-public enum AcrissTipo
-{
+public enum AcrissTipo {
     DosTresPuertas = 'B',
     DosCuatroPuertas = 'C',
     CuatroCincoPuertas = 'D',

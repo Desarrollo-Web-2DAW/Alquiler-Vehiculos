@@ -11,8 +11,7 @@ namespace Alquiler_Vehiculos.Tests.Integration.Repositories;
 [NonParallelizable]
 public partial class VehiculoRepositoryTests : RepositoryTestBase {
     [Test]
-    public async Task Create_MatriculaDeVehiculoDeBaja_ContinuaReservada()
-    {
+    public async Task Create_MatriculaDeVehiculoDeBaja_ContinuaReservada() {
         // Arrange
         var baja = await GuardarVehiculo(activo: false);
         await using var db = CrearContexto();
@@ -35,8 +34,7 @@ public partial class VehiculoRepositoryTests : RepositoryTestBase {
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Listar_ConVehiculosDeBaja_SoloDevuelveYCuentaActivos(bool conActivo)
-    {
+    public async Task Listar_ConVehiculosDeBaja_SoloDevuelveYCuentaActivos(bool conActivo) {
         // Arrange
         await GuardarVehiculo("1234BCD", activo: false);
         if (conActivo) await GuardarVehiculo("5678FGH");
@@ -56,8 +54,7 @@ public partial class VehiculoRepositoryTests : RepositoryTestBase {
     }
 
     [Test]
-    public async Task Create_MatriculaDuplicadaTrasConsultaEnOtroContexto_DevuelveConflicto()
-    {
+    public async Task Create_MatriculaDuplicadaTrasConsultaEnOtroContexto_DevuelveConflicto() {
         // Arrange
         await using var db = CrearContexto();
         var repository = new VehiculoRepository(db, NullLogger<VehiculoRepository>.Instance);
@@ -77,8 +74,7 @@ public partial class VehiculoRepositoryTests : RepositoryTestBase {
     }
 
     [Test]
-    public async Task Create_ConcesionarioInexistente_NoConfundeFkConMatriculaDuplicada()
-    {
+    public async Task Create_ConcesionarioInexistente_NoConfundeFkConMatriculaDuplicada() {
         // Arrange
         await using var db = CrearContexto();
         var repository = new VehiculoRepository(db, NullLogger<VehiculoRepository>.Instance);
@@ -245,8 +241,13 @@ public partial class VehiculoRepositoryTests : RepositoryTestBase {
         // Arrange
         var original = await GuardarVehiculo();
         var cambios = original with {
-            Id = "otro-id", Matrícula = "5678FGH", Marca = "Renault", Modelo = "Megane",
-            PrecioBaseDia = 70m, Color = TipoColor.Rojo, Kilometraje = 15000,
+            Id = "otro-id",
+            Matrícula = "5678FGH",
+            Marca = "Renault",
+            Modelo = "Megane",
+            PrecioBaseDia = 70m,
+            Color = TipoColor.Rojo,
+            Kilometraje = 15000,
             CreatedAt = Fecha.AddYears(1)
         };
         await using var db = CrearContexto();

@@ -1,15 +1,15 @@
-﻿using Alquiler_Vehiculos.Dto.Trabajadores;
+using Alquiler_Vehiculos.Dto.Trabajadores;
 using FluentValidation;
 
 namespace Alquiler_Vehiculos.Validators.Trabajadores;
 
-public class CreateTrabajadorValidator :  AbstractValidator<CreateTrabajadorDto> {
+public class CreateTrabajadorValidator : AbstractValidator<CreateTrabajadorDto> {
     private const string RegexDni = @"^[0-9]{8}[A-Za-z]$";
     public CreateTrabajadorValidator() {
-            RuleFor(x => x.Nombre)
-            .NotEmpty().WithMessage("El nombre no puede estar vacío")
-            .MinimumLength(2).WithMessage("El nombre debe tener al menos 2 caracteres")
-            .MaximumLength(100).WithMessage("El nombre no puede tener más de 100 caracteres");
+        RuleFor(x => x.Nombre)
+        .NotEmpty().WithMessage("El nombre no puede estar vacío")
+        .MinimumLength(2).WithMessage("El nombre debe tener al menos 2 caracteres")
+        .MaximumLength(100).WithMessage("El nombre no puede tener más de 100 caracteres");
         RuleFor(x => x.Apellidos)
             .NotEmpty().WithMessage("Los apellidos no pueden estar vacíos")
             .MinimumLength(2).WithMessage("Los apellidos deben tener al menos 2 caracteres")
@@ -48,6 +48,6 @@ public class CreateTrabajadorValidator :  AbstractValidator<CreateTrabajadorDto>
         RuleFor(x => x.Tipo)
             .IsInEnum().WithMessage("El tipo de trabajador debe ser Operaciones o Mecanico");
     }
-    
-   
+
+
 }

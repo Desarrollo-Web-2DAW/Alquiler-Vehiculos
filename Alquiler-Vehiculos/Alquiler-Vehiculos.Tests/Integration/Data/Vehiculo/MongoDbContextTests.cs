@@ -101,7 +101,8 @@ public class MongoDbContextTests {
         var original = CrearMarca();
         await _context.Marcas.InsertOneAsync(original);
         var modificada = original with {
-            Nombre = "Toyota actualizada", ModelosDisponibles = new List<string> { "Prius" },
+            Nombre = "Toyota actualizada",
+            ModelosDisponibles = new List<string> { "Prius" },
             UpdatedAt = Fecha.AddDays(1)
         };
 

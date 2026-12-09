@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Models.Vehiculo.Enums.ACRISS;
 /// De este modo se puede trabajar tanto usando la constante (<c>AcrissCategoria.Mini</c>)
 /// como casteando directamente desde o hacia el carácter (<c>(char)categoria</c> o <c>(AcrissCategoria)'M'</c>).
 /// </remarks>
-public enum AcrissCategoria
-{
+public enum AcrissCategoria {
     Mini = 'M',
     MiniElite = 'N',
     Economico = 'E',

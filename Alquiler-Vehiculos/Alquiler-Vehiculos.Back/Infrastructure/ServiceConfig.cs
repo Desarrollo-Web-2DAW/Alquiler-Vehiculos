@@ -22,8 +22,8 @@ public static class ServicesConfig {
         services.Configure<StorageSettings>(
             configuration.GetSection(StorageSettings.SectionName)
         );
-        
-       services.AddScoped<StorageService>();
+
+        services.AddScoped<StorageService>();
 
         Log.Information("Servicios registrados correctamente.");
         return services;

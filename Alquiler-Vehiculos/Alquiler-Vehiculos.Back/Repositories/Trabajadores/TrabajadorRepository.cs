@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Alquiler_Vehiculos.Repositories.Trabajadores;
 
 public class TrabajadorRepository(AppDbContextUsuarios db, ILogger<TrabajadorRepository> log) : ITrabajadorRepository {
-    
+
     public async Task<IReadOnlyList<Trabajador>> GetAll() {
         return await db.Trabajadores
             .AsNoTracking()
@@ -21,7 +21,7 @@ public class TrabajadorRepository(AppDbContextUsuarios db, ILogger<TrabajadorRep
             .AsNoTracking()
             .Where(c => !c.IsDeleted)
             .FirstOrDefaultAsync(c => c.Id == id);
-            
+
     }
 
     public async Task<Trabajador?> GetByNombre(string nombre) {
@@ -65,7 +65,7 @@ public class TrabajadorRepository(AppDbContextUsuarios db, ILogger<TrabajadorRep
 
     public async Task<bool> Delete(Guid id) {
         var trabajador = await db.Trabajadores
-            .FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted );
+            .FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted);
         if (trabajador is null) return false;
         var ahora = DateTime.UtcNow;
         trabajador.Activo = false;
@@ -82,7 +82,7 @@ public class TrabajadorRepository(AppDbContextUsuarios db, ILogger<TrabajadorRep
         await db.SaveChangesAsync();
         log.LogInformation("Trabajador dado de baja. Id: {Id}", id);
         return true;
-            
+
     }
 
     public async Task<Trabajador?> Restore(Guid id) {

@@ -1,20 +1,16 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations.Catalogo
-{
+namespace Alquiler_Vehiculos.Migrations.Catalogo {
     /// <inheritdoc />
-    public partial class AddPartesTaller : Migration
-    {
+    public partial class AddPartesTaller : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "partes_taller",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Fecha = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     QuienLoTramita = table.Column<Guid>(type: "uuid", nullable: false),
@@ -22,8 +18,7 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     VehiculoId = table.Column<string>(type: "character varying(11)", maxLength: 11, nullable: false),
                     Estado = table.Column<int>(type: "integer", nullable: false)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_partes_taller", x => x.Id);
                     table.ForeignKey(
                         name: "FK_partes_taller_Vehiculos_VehiculoId",
@@ -52,8 +47,7 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.DropTable(
                 name: "partes_taller");
         }

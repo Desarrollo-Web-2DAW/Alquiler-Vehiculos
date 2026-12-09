@@ -142,8 +142,12 @@ public class ConcesionarioRepositoryTests : RepositoryTestBase {
         // Arrange
         var original = await GuardarConcesionario();
         var cambios = original with {
-            Id = 999, Nombre = "Nuevo", Ciudad = "Toledo", Telefono = "925000000",
-            Email = "nuevo@example.com", CreatedAt = Fecha.AddYears(1)
+            Id = 999,
+            Nombre = "Nuevo",
+            Ciudad = "Toledo",
+            Telefono = "925000000",
+            Email = "nuevo@example.com",
+            CreatedAt = Fecha.AddYears(1)
         };
         await using var db = CrearContexto();
         var repository = new ConcesionarioRepository(db, NullLogger<ConcesionarioRepository>.Instance);

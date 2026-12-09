@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Validators.Reservas;
+using Alquiler_Vehiculos.Validators.Reservas;
 using FluentAssertions;
 
 namespace Alquiler_Vehiculos.Tests.Unit.Validators;

@@ -8,8 +8,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models.Vehiculo.Enums;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class AcrissCombustibleClimatizacionTests
-{
+public class AcrissCombustibleClimatizacionTests {
     [TestCase(AcrissCombustibleClimatizacion.SinEspecificarConAire, 'R')]
     [TestCase(AcrissCombustibleClimatizacion.SinEspecificarSinAire, 'N')]
     [TestCase(AcrissCombustibleClimatizacion.DieselConAire, 'D')]
@@ -30,8 +29,7 @@ public class AcrissCombustibleClimatizacionTests
     [TestCase(AcrissCombustibleClimatizacion.EtanolSinAire, 'X')]
     public void Valor_CasteadoAChar_DevuelveSuCodigoAcriss(
         AcrissCombustibleClimatizacion valor,
-        char codigoEsperado)
-    {
+        char codigoEsperado) {
         // Arrange
         // El valor se recibe del caso de prueba.
 
@@ -43,8 +41,7 @@ public class AcrissCombustibleClimatizacionTests
     }
 
     [Test]
-    public void Codigo_CasteadoAlEnum_DevuelveSuValor()
-    {
+    public void Codigo_CasteadoAlEnum_DevuelveSuValor() {
         // Arrange
         var valores = Enum.GetValues<AcrissCombustibleClimatizacion>();
 
@@ -56,8 +53,7 @@ public class AcrissCombustibleClimatizacionTests
     }
 
     [Test]
-    public void Valores_NoTienenDuplicados()
-    {
+    public void Valores_NoTienenDuplicados() {
         // Arrange
         var valores = Enum.GetValues<AcrissCombustibleClimatizacion>();
 
@@ -69,8 +65,7 @@ public class AcrissCombustibleClimatizacionTests
     }
 
     [Test]
-    public void Valores_SonLetrasMayusculasAscii()
-    {
+    public void Valores_SonLetrasMayusculasAscii() {
         // Arrange
         var valores = Enum.GetValues<AcrissCombustibleClimatizacion>();
 
@@ -82,8 +77,7 @@ public class AcrissCombustibleClimatizacionTests
     }
 
     [Test]
-    public void Valor_NoDefinido_NoEsReconocidoPorElEnum()
-    {
+    public void Valor_NoDefinido_NoEsReconocidoPorElEnum() {
         // Arrange
         const char codigoInexistente = 'O';
 

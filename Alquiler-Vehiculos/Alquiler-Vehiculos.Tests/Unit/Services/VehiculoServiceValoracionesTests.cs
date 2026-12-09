@@ -11,13 +11,11 @@ namespace Alquiler_Vehiculos.Tests.Unit.Services;
 /// Tests de <see cref="Alquiler_Vehiculos.Services.Vehiculo.VehiculoService"/> centrados en las
 /// valoraciones que se añaden a cada vehículo en GetAll, GetPaged, GetById y GetByMatricula.
 /// </summary>
-public partial class VehiculoServiceTests
-{
+public partial class VehiculoServiceTests {
     private const string OtroVehiculoId = "veh-2";
     private static readonly DateTime FechaValoracion = new(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
 
-    private static Valoracion CrearValoracion(string vehiculoId, int puntuacion, string texto, int dias = 0) => new()
-    {
+    private static Valoracion CrearValoracion(string vehiculoId, int puntuacion, string texto, int dias = 0) => new() {
         Id = Guid.NewGuid(),
         ReservaId = Guid.NewGuid(),
         ClienteId = Guid.NewGuid(),
@@ -35,8 +33,7 @@ public partial class VehiculoServiceTests
     // ---------------------------------------------------------------- GetAll
 
     [Test]
-    public async Task GetAll_ConValoraciones_IncluyeEnCadaVehiculoSoloLasSuyas()
-    {
+    public async Task GetAll_ConValoraciones_IncluyeEnCadaVehiculoSoloLasSuyas() {
         // Arrange
         var v1a = CrearValoracion(VehiculoId, 5, "Genial", dias: 2);
         var v1b = CrearValoracion(VehiculoId, 3, "Normal", dias: 1);
@@ -62,8 +59,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetAll_VehiculoSinValoraciones_DevuelveListaVaciaNoNula()
-    {
+    public async Task GetAll_VehiculoSinValoraciones_DevuelveListaVaciaNoNula() {
         // Arrange
         _repository.Setup(r => r.GetAll()).ReturnsAsync([CrearModelo()]);
 
@@ -75,8 +71,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetAll_SinVehiculos_NoConsultaValoraciones()
-    {
+    public async Task GetAll_SinVehiculos_NoConsultaValoraciones() {
         // Arrange
         _repository.Setup(r => r.GetAll()).ReturnsAsync([]);
 
@@ -88,8 +83,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetAll_ConsultaLasValoracionesDeUnaEnUna()
-    {
+    public async Task GetAll_ConsultaLasValoracionesDeUnaEnUna() {
         // Arrange: el DbContext no admite operaciones simultáneas.
         _repository.Setup(r => r.GetAll()).ReturnsAsync([
             CrearModelo(),
@@ -108,8 +102,7 @@ public partial class VehiculoServiceTests
     // ---------------------------------------------------------------- GetPaged
 
     [Test]
-    public async Task GetPaged_ConValoraciones_IncluyeLasDeCadaVehiculoDeLaPaginaYConservaElTotal()
-    {
+    public async Task GetPaged_ConValoraciones_IncluyeLasDeCadaVehiculoDeLaPaginaYConservaElTotal() {
         // Arrange
         var v1 = CrearValoracion(VehiculoId, 4, "Bien");
         var v2 = CrearValoracion(OtroVehiculoId, 2, "Regular");
@@ -132,8 +125,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetPaged_PaginaVacia_NoConsultaValoraciones()
-    {
+    public async Task GetPaged_PaginaVacia_NoConsultaValoraciones() {
         // Arrange
         _repository.Setup(r => r.GetPaged(3, 10)).ReturnsAsync((Enumerable.Empty<VehiculoModel>(), 4));
 
@@ -147,8 +139,7 @@ public partial class VehiculoServiceTests
     }
 
     [Test]
-    public async Task GetPaged_ConsultaLasValoracionesDeUnaEnUna()
-    {
+    public async Task GetPaged_ConsultaLasValoracionesDeUnaEnUna() {
         // Arrange
         _repository.Setup(r => r.GetPaged(1, 3)).ReturnsAsync(([
             CrearModelo(),
@@ -168,8 +159,7 @@ public partial class VehiculoServiceTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task GetDetalle_FueraDeCache_IncluyeValoracionesYLasGuardaEnCache(bool porMatricula)
-    {
+    public async Task GetDetalle_FueraDeCache_IncluyeValoracionesYLasGuardaEnCache(bool porMatricula) {
         // Arrange
         var valoracion = CrearValoracion(VehiculoId, 5, "Excelente");
         ConfigurarValoraciones(VehiculoId, valoracion);
@@ -197,8 +187,7 @@ public partial class VehiculoServiceTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task GetDetalle_EnCacheConValoracionesAntiguas_LasSustituyePorLasActuales(bool porMatricula)
-    {
+    public async Task GetDetalle_EnCacheConValoracionesAntiguas_LasSustituyePorLasActuales(bool porMatricula) {
         // Arrange
         var antigua = CrearValoracion(VehiculoId, 1, "Antigua");
         var actual = CrearValoracion(VehiculoId, 5, "Actual");
@@ -220,8 +209,7 @@ public partial class VehiculoServiceTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task GetDetalle_FueraDeCacheSinValoraciones_DevuelveListaVacia(bool porMatricula)
-    {
+    public async Task GetDetalle_FueraDeCacheSinValoraciones_DevuelveListaVacia(bool porMatricula) {
         // Arrange
         if (porMatricula)
             _repository.Setup(r => r.GetByMatricula(Matricula)).ReturnsAsync(CrearModelo());
@@ -239,8 +227,7 @@ public partial class VehiculoServiceTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task GetDetalle_VehiculoInexistente_NoConsultaValoraciones(bool porMatricula)
-    {
+    public async Task GetDetalle_VehiculoInexistente_NoConsultaValoraciones(bool porMatricula) {
         // Arrange
         _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync((VehiculoModel?)null);
         _repository.Setup(r => r.GetByMatricula(Matricula)).ReturnsAsync((VehiculoModel?)null);
@@ -261,14 +248,12 @@ public partial class VehiculoServiceTests
     /// Hace que cada consulta de valoraciones tarde un poco y devuelve una función que
     /// informa del máximo de consultas que llegaron a estar en curso a la vez.
     /// </summary>
-    private Func<int> ConfigurarValoracionesLentas()
-    {
+    private Func<int> ConfigurarValoracionesLentas() {
         var enCurso = 0;
         var maximo = 0;
         _valoracionesRepository
             .Setup(r => r.GetByVehiculoId(It.IsAny<string>()))
-            .Returns(async () =>
-            {
+            .Returns(async () => {
                 var actuales = Interlocked.Increment(ref enCurso);
                 InterlockedMax(ref maximo, actuales);
                 await Task.Delay(20);
@@ -278,8 +263,7 @@ public partial class VehiculoServiceTests
         return () => maximo;
     }
 
-    private static void InterlockedMax(ref int destino, int valor)
-    {
+    private static void InterlockedMax(ref int destino, int valor) {
         int actual;
         while (valor > (actual = Volatile.Read(ref destino)))
             if (Interlocked.CompareExchange(ref destino, valor, actual) == actual)

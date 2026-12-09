@@ -24,8 +24,7 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
 /// <param name="logger">Logger del gestor transaccional.</param>
 public sealed class EfTransactionManager(
     PostgreDbContext context,
-    ILogger<EfTransactionManager> logger) : ITransactionManager
-{
+    ILogger<EfTransactionManager> logger) : ITransactionManager {
     /// <inheritdoc cref="ITransactionManager.ExecuteAsync{T}" />
     /// <remarks>
     /// Se considera éxito únicamente un <see cref="Result{T,E}"/> en estado exitoso:
@@ -33,37 +32,31 @@ public sealed class EfTransactionManager(
     /// </remarks>
     public async Task<Result<T, DomainError>> ExecuteAsync<T>(
         Func<Task<Result<T, DomainError>>> operation,
-        CancellationToken ct = default)
-    {
+        CancellationToken ct = default) {
         ArgumentNullException.ThrowIfNull(operation);
 
-        if (context.Database.CurrentTransaction is not null)
-        {
+        if (context.Database.CurrentTransaction is not null) {
             logger.LogDebug("Ya existe una transacción ambiente: se reutiliza en lugar de abrir otra.");
             return await operation();
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
 
-        try
-        {
+        try {
             var result = await operation();
 
-            if (result.IsFailure)
-            {
+            if (result.IsFailure) {
                 await transaction.RollbackAsync(ct);
                 logger.LogWarning(
                     "Transacción revertida por fallo de negocio: {Error}", result.Error);
                 return result;
             }
-            
+
             await context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
 
             return result;
-        }
-        catch
-        {
+        } catch {
             await RevertirAsync(transaction);
             throw;
         }
@@ -74,14 +67,10 @@ public sealed class EfTransactionManager(
     /// </summary>
     /// <param name="transaction">Transacción en curso.</param>
     private async Task RevertirAsync(
-        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction)
-    {
-        try
-        {
+        Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) {
+        try {
             await transaction.RollbackAsync(CancellationToken.None);
-        }
-        catch (Exception rollbackError)
-        {
+        } catch (Exception rollbackError) {
             logger.LogError(rollbackError, "No se pudo revertir la transacción.");
         }
     }

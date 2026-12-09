@@ -8,8 +8,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models.Vehiculo.Enums;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class AcrissTransmisionTraccionTests
-{
+public class AcrissTransmisionTraccionTests {
     [TestCase(AcrissTransmisionTraccion.ManualSinTraccionDefinida, 'M')]
     [TestCase(AcrissTransmisionTraccion.Manual4Wd, 'N')]
     [TestCase(AcrissTransmisionTraccion.ManualAwd, 'C')]
@@ -21,8 +20,7 @@ public class AcrissTransmisionTraccionTests
     [TestCase(AcrissTransmisionTraccion.AutomatizacionNivel5, 'F')]
     public void Valor_CasteadoAChar_DevuelveSuCodigoAcriss(
         AcrissTransmisionTraccion valor,
-        char codigoEsperado)
-    {
+        char codigoEsperado) {
         // Arrange
         // El valor se recibe del caso de prueba.
 
@@ -34,8 +32,7 @@ public class AcrissTransmisionTraccionTests
     }
 
     [Test]
-    public void Codigo_CasteadoAlEnum_DevuelveSuValor()
-    {
+    public void Codigo_CasteadoAlEnum_DevuelveSuValor() {
         // Arrange
         var valores = Enum.GetValues<AcrissTransmisionTraccion>();
 
@@ -47,8 +44,7 @@ public class AcrissTransmisionTraccionTests
     }
 
     [Test]
-    public void Valores_NoTienenDuplicados()
-    {
+    public void Valores_NoTienenDuplicados() {
         // Arrange
         var valores = Enum.GetValues<AcrissTransmisionTraccion>();
 
@@ -60,8 +56,7 @@ public class AcrissTransmisionTraccionTests
     }
 
     [Test]
-    public void Valores_SonLetrasMayusculasAscii()
-    {
+    public void Valores_SonLetrasMayusculasAscii() {
         // Arrange
         var valores = Enum.GetValues<AcrissTransmisionTraccion>();
 
@@ -73,8 +68,7 @@ public class AcrissTransmisionTraccionTests
     }
 
     [Test]
-    public void Valor_NoDefinido_NoEsReconocidoPorElEnum()
-    {
+    public void Valor_NoDefinido_NoEsReconocidoPorElEnum() {
         // Arrange
         const char codigoInexistente = 'E';
 

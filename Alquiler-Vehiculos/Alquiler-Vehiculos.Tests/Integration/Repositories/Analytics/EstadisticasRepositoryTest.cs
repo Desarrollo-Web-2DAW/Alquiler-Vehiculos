@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Analytics;
+using Alquiler_Vehiculos.Dto.Analytics;
 using Alquiler_Vehiculos.Enums.Analytics;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Repositories.Analytics;

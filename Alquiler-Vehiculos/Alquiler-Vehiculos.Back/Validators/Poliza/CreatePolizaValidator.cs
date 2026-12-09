@@ -7,7 +7,7 @@ namespace Alquiler_Vehiculos.Validators.Poliza;
 /// Valida los datos de entrada para crear una póliza.
 /// </summary>
 public class CreatePolizaValidator : AbstractValidator<CreatePolizaDto> {
-    
+
     /// <summary>Define las reglas genéricas de creación de una póliza.</summary>
     public CreatePolizaValidator() {
         RuleFor(p => p.Nombre)

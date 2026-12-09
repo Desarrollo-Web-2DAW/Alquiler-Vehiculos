@@ -23,14 +23,12 @@ namespace Alquiler_Vehiculos.Tests.Unit.Mappers;
 /// </remarks>
 [TestFixture]
 [Category("Unit")]
-public class VehiculoMapperTests
-{
+public class VehiculoMapperTests {
     [TestCase("5")]
     [TestCase("999")]
     [TestCase("-1")]
     [TestCase("Desconocido")]
-    public void Color_TextoNumericoOValorNoDefinido_SeRechazaSinLanzarExcepcion(string texto)
-    {
+    public void Color_TextoNumericoOValorNoDefinido_SeRechazaSinLanzarExcepcion(string texto) {
         // Arrange
         var create = CrearDto() with { Color = texto };
         var update = CrearUpdateDto() with { Color = texto };
@@ -53,8 +51,7 @@ public class VehiculoMapperTests
     [TestCase(1, "BCDEFGHJKLMNPQRSTVW")]
     [TestCase(2, "MNCABDQHF")]
     [TestCase(3, "CDEFHILMQSUVXZ")] // R/N (sin especificar) y A/B (hidrógeno) se rechazan
-    public void Acriss_TodasLasLetras_ValidadoresYMapeadoresCoinciden(int posicion, string admitidas)
-    {
+    public void Acriss_TodasLasLetras_ValidadoresYMapeadoresCoinciden(int posicion, string admitidas) {
         // Arrange
         var createValidator = new CreateVehiculoValidator();
         var updateValidator = new UpdateVehiculoValidator();
@@ -88,8 +85,7 @@ public class VehiculoMapperTests
     // C = Compacto, L = Berlina, D = Automática AWD, H = Híbrido.
     private const string AcrissValido = "CLDH";
 
-    private static CreateVehiculoDto CrearDto(string acriss = AcrissValido) => new()
-    {
+    private static CreateVehiculoDto CrearDto(string acriss = AcrissValido) => new() {
         Foto = CrearArchivo(),
         Matricula = "1234BCD",
         Marca = "Toyota",
@@ -105,8 +101,7 @@ public class VehiculoMapperTests
         Concesionario = 10L
     };
 
-    private static UpdateVehiculoDto CrearUpdateDto(string acriss = AcrissValido) => new()
-    {
+    private static UpdateVehiculoDto CrearUpdateDto(string acriss = AcrissValido) => new() {
         Foto = CrearArchivo(),
         Matricula = "1234BCD",
         Marca = "Toyota",
@@ -127,18 +122,15 @@ public class VehiculoMapperTests
         return new FormFile(contenido, 0, contenido.Length, "foto", "delantera.jpg");
     }
 
-    private static Foto CrearFoto() => new()
-    {
+    private static Foto CrearFoto() => new() {
         Nombre = "delantera.jpg",
         Ruta = "/uploads/vehiculos/delantera.jpg",
         Extension = ".jpg",
         Tamano = 1024
     };
 
-    private static VehiculoModel CrearModelo()
-    {
-        var vehiculo = new VehiculoModel
-        {
+    private static VehiculoModel CrearModelo() {
+        var vehiculo = new VehiculoModel {
             Id = "vehiculo-01",
             FotoFk = "delantera.jpg",
             Foto = CrearFoto(),
@@ -172,8 +164,7 @@ public class VehiculoMapperTests
         $"C{tipo}{transmision}{combustible}";
 
     [Test]
-    public void ToVehiculo_ConAcrissValido_DevuelveExito()
-    {
+    public void ToVehiculo_ConAcrissValido_DevuelveExito() {
         // Arrange
         var dto = CrearDto();
 
@@ -185,8 +176,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConDtoValido_CopiaLosDatosDelVehiculo()
-    {
+    public void ToVehiculo_ConDtoValido_CopiaLosDatosDelVehiculo() {
         // Arrange
         var dto = CrearDto();
         var foto = CrearFoto();
@@ -195,8 +185,7 @@ public class VehiculoMapperTests
         var resultado = dto.ToVehiculo(foto);
 
         // Assert
-        resultado.Value.Should().BeEquivalentTo(new
-        {
+        resultado.Value.Should().BeEquivalentTo(new {
             FotoFk = "delantera.jpg",
             Foto = foto,
             Matrícula = "1234BCD",
@@ -215,8 +204,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConFoto_UsaElNombreComoClaveForaneaYConservaLaReferencia()
-    {
+    public void ToVehiculo_ConFoto_UsaElNombreComoClaveForaneaYConservaLaReferencia() {
         // Arrange
         var foto = CrearFoto();
 
@@ -229,8 +217,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_CuandoSeCrea_NaceDisponibleYActivo()
-    {
+    public void ToVehiculo_CuandoSeCrea_NaceDisponibleYActivo() {
         // Arrange
         var dto = CrearDto();
 
@@ -246,8 +233,7 @@ public class VehiculoMapperTests
     [TestCase("ROJO", TipoColor.Rojo)]
     [TestCase("fucsia", TipoColor.Fucsia)]
     public void ToVehiculo_ConColorEnCualquierCombinacionDeMayusculas_MapeaElTipoDeColor(
-        string color, TipoColor esperado)
-    {
+        string color, TipoColor esperado) {
         // Arrange
         var dto = CrearDto();
         dto.Color = color;
@@ -260,8 +246,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConFechaValida_ConvierteElTextoAFecha()
-    {
+    public void ToVehiculo_ConFechaValida_ConvierteElTextoAFecha() {
         // Arrange
         var dto = CrearDto();
         dto.FechaUltimaRevision = "2026-10-01";
@@ -276,8 +261,7 @@ public class VehiculoMapperTests
     [TestCase("no-es-una-fecha")]
     [TestCase("9999-01-01")]
     [TestCase("2026-02-30")]
-    public void Fecha_InvalidaOFutura_ValidadoresYMapeadoresLaRechazan(string texto)
-    {
+    public void Fecha_InvalidaOFutura_ValidadoresYMapeadoresLaRechazan(string texto) {
         // Arrange
         var dto = CrearDto() with { FechaUltimaRevision = texto };
         var update = CrearUpdateDto() with { FechaUltimaRevision = texto };
@@ -298,8 +282,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_CuandoSeCrea_RegistraLaFechaActualDeCreacion()
-    {
+    public void ToVehiculo_CuandoSeCrea_RegistraLaFechaActualDeCreacion() {
         // Arrange
         var antes = DateTime.UtcNow;
 
@@ -311,8 +294,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado()
-    {
+    public void ToVehiculo_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado() {
         // Arrange
         var dto = CrearDto();
 
@@ -324,8 +306,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConAcrissDemasiadoCorto_LanzaIndexOutOfRange()
-    {
+    public void ToVehiculo_ConAcrissDemasiadoCorto_LanzaIndexOutOfRange() {
         // Arrange
         var dto = CrearDto("C");
 
@@ -356,8 +337,7 @@ public class VehiculoMapperTests
     [TestCase('M', TipoCarroceria.Monovolumen)]
     [TestCase('L', TipoCarroceria.Sedan)]
     public void ToVehiculo_ConSegundaLetraDelCatalogo_MapeaLaCarroceria(
-        char letra, TipoCarroceria esperada)
-    {
+        char letra, TipoCarroceria esperada) {
         // Arrange
         var dto = CrearDto(CrearAcriss(letra));
 
@@ -382,8 +362,7 @@ public class VehiculoMapperTests
     [TestCase('Y')]
     [TestCase('Z')]
     [TestCase('c')]
-    public void ToVehiculo_ConSegundaLetraNoMapeable_DevuelveErrorDeCarroceria(char letra)
-    {
+    public void ToVehiculo_ConSegundaLetraNoMapeable_DevuelveErrorDeCarroceria(char letra) {
         // Arrange
         var dto = CrearDto(CrearAcriss(letra));
 
@@ -396,8 +375,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConCualquierAcrissTipoDelCatalogo_SoloFallaSiEstaFueraDelMapaDeCarrocerias()
-    {
+    public void ToVehiculo_ConCualquierAcrissTipoDelCatalogo_SoloFallaSiEstaFueraDelMapaDeCarrocerias() {
         // Arrange
         var tipos = Enum.GetValues<AcrissTipo>();
 
@@ -419,8 +397,7 @@ public class VehiculoMapperTests
     [TestCase('E')]
     [TestCase('S')]
     [TestCase('X')]
-    public void ToVehiculo_AlCambiarLaPrimeraLetra_MantieneLaCarroceria(char categoria)
-    {
+    public void ToVehiculo_AlCambiarLaPrimeraLetra_MantieneLaCarroceria(char categoria) {
         // Arrange
         var dto = CrearDto($"{categoria}LDH");
 
@@ -441,8 +418,7 @@ public class VehiculoMapperTests
     [TestCase('H', TipoTransmision.Automatica)]      // AutomatizacionNivel4
     [TestCase('F', TipoTransmision.Automatica)]      // AutomatizacionNivel5
     public void ToVehiculo_ConTerceraLetraDelCatalogo_MapeaLaTransmision(
-        char letra, TipoTransmision esperada)
-    {
+        char letra, TipoTransmision esperada) {
         // Arrange
         var dto = CrearDto(CrearAcriss('L', letra));
 
@@ -455,8 +431,7 @@ public class VehiculoMapperTests
 
     [TestCase('V')] // letra fuera del catálogo
     [TestCase('Y')] // letra fuera del catálogo
-    public void ToVehiculo_ConTerceraLetraFueraDelCatalogo_DevuelveErrorDeTransmision(char letra)
-    {
+    public void ToVehiculo_ConTerceraLetraFueraDelCatalogo_DevuelveErrorDeTransmision(char letra) {
         // Arrange
         var dto = CrearDto(CrearAcriss('L', letra));
 
@@ -468,8 +443,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculo_ConCualquierTransmisionDelCatalogo_NoFallaPorTransmision()
-    {
+    public void ToVehiculo_ConCualquierTransmisionDelCatalogo_NoFallaPorTransmision() {
         // Arrange
         var transmisiones = Enum.GetValues<AcrissTransmisionTraccion>();
 
@@ -503,8 +477,7 @@ public class VehiculoMapperTests
     [TestCase('U', TipoCombustible.Gasolina)]  // EtanolConAire
     [TestCase('X', TipoCombustible.Gasolina)]  // EtanolSinAire
     public void ToVehiculo_ConCuartaLetraDelCatalogo_MapeaElCombustible(
-        char letra, TipoCombustible esperado)
-    {
+        char letra, TipoCombustible esperado) {
         // Arrange
         var dto = CrearDto(CrearAcriss('L', 'A', letra));
 
@@ -519,8 +492,7 @@ public class VehiculoMapperTests
     [TestCase('N', true)]  // SinEspecificarSinAire
     [TestCase('A', false)] // HidrogenoConAire
     [TestCase('B', false)] // HidrogenoSinAire
-    public void ToVehiculoYToVehiculoModel_ConCombustibleRechazado_DevuelveErrorEspecifico(char letra, bool sinEspecificar)
-    {
+    public void ToVehiculoYToVehiculoModel_ConCombustibleRechazado_DevuelveErrorEspecifico(char letra, bool sinEspecificar) {
         // Arrange
         var acriss = CrearAcriss('L', 'A', letra);
         var esperado = sinEspecificar
@@ -540,8 +512,7 @@ public class VehiculoMapperTests
 
     [TestCase('K')] // letra fuera del catálogo
     [TestCase('Y')] // letra fuera del catálogo
-    public void ToVehiculo_ConCuartaLetraFueraDelCatalogo_DevuelveErrorDeCombustible(char letra)
-    {
+    public void ToVehiculo_ConCuartaLetraFueraDelCatalogo_DevuelveErrorDeCombustible(char letra) {
         // Arrange
         var dto = CrearDto(CrearAcriss('L', 'A', letra));
 
@@ -554,8 +525,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculoModel_ConDtoValido_MapeaMarcaModeloConcesionarioYFoto()
-    {
+    public void ToVehiculoModel_ConDtoValido_MapeaMarcaModeloConcesionarioYFoto() {
         // Arrange
         var dto = CrearUpdateDto();
         var foto = CrearFoto();
@@ -564,8 +534,7 @@ public class VehiculoMapperTests
         var resultado = dto.ToVehiculoModel(foto);
 
         // Assert
-        resultado.Value.Should().BeEquivalentTo(new
-        {
+        resultado.Value.Should().BeEquivalentTo(new {
             FotoFk = "delantera.jpg",
             Foto = foto,
             Matrícula = "1234BCD",
@@ -582,8 +551,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToVehiculoModel_ConSegundaLetraNoMapeable_DevuelveErrorDeCarroceria()
-    {
+    public void ToVehiculoModel_ConSegundaLetraNoMapeable_DevuelveErrorDeCarroceria() {
         // Arrange
         var dto = CrearUpdateDto(CrearAcriss('X'));
 
@@ -596,8 +564,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos()
-    {
+    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos() {
         // Arrange
         var modelo = CrearModelo();
 
@@ -605,8 +572,7 @@ public class VehiculoMapperTests
         var dto = modelo.ToDto();
 
         // Assert
-        dto.Should().BeEquivalentTo(new
-        {
+        dto.Should().BeEquivalentTo(new {
             Id = "vehiculo-01",
             FotoRuta = "/uploads/vehiculos/delantera.jpg",
             Matricula = "1234BCD",
@@ -630,8 +596,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToDto_ConModelo_IncluyeElIdGeneradoPorElServidor()
-    {
+    public void ToDto_ConModelo_IncluyeElIdGeneradoPorElServidor() {
         // Arrange
         var modelo = CrearModelo();
 
@@ -644,8 +609,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToDto_ConFechaDeUltimaRevision_LaFormateaComoAnioMesDia()
-    {
+    public void ToDto_ConFechaDeUltimaRevision_LaFormateaComoAnioMesDia() {
         // Arrange
         var modelo = CrearModelo() with { FechaUltimaRevision = new DateTime(2025, 3, 9) };
 
@@ -657,8 +621,7 @@ public class VehiculoMapperTests
     }
 
     [Test]
-    public void ToDto_ConVehiculoInactivo_DevuelveIsActivoFalse()
-    {
+    public void ToDto_ConVehiculoInactivo_DevuelveIsActivoFalse() {
         // Arrange
         var modelo = CrearModelo() with { Activo = false };
 

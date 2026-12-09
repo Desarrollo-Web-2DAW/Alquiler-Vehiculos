@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Generators;
+namespace Alquiler_Vehiculos.Generators;
 
 /// <summary>
 /// Atributo personalizado diseñado para marcar propiedades que representan 

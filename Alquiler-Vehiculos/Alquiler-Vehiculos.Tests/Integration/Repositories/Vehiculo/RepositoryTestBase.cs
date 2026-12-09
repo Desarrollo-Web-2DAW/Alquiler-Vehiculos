@@ -73,7 +73,8 @@ public abstract class RepositoryTestBase {
         var concesionario = await GuardarConcesionario();
         await using var db = CrearContexto();
         var vehiculo = CrearVehiculo(CrearFoto($"{matricula}.jpg"), concesionario.Id) with {
-            Matrícula = matricula, Activo = activo,
+            Matrícula = matricula,
+            Activo = activo,
             DeletedAt = activo ? null : Fecha
         };
         vehiculo.CambiarEstadoMapper(activo ? EstadoVehiculo.Disponible : EstadoVehiculo.Retirado);

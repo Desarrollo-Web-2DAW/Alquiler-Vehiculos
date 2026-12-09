@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
+namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
 
 /// <summary>
 /// Filtros opcionales para consultar el catálogo de vehículos (RF-06).
@@ -10,7 +10,7 @@
 /// El perfil del usuario no forma parte de los filtros: se obtiene de la autenticación.
 /// </remarks>
 public record QueryRequestVehiculoDto {
-    
+
     /// <summary>
     /// Texto que debe contener la marca, sin distinguir mayúsculas y minúsculas.
     /// </summary>

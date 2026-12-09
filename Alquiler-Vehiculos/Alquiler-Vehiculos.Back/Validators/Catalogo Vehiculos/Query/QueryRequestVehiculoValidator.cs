@@ -9,7 +9,7 @@ namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Query;
 /// No consulta reservas ni comprueba el horario de oficina.
 /// </summary>
 public class QueryRequestVehiculoValidator : AbstractValidator<QueryRequestVehiculoDto> {
-    
+
     /// <summary>
     /// Define las clasificaciones admitidas, los mínimos numéricos y las reglas de fechas.
     /// Los filtros no proporcionados no limitan la búsqueda.

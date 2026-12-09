@@ -15,8 +15,8 @@ public static class ReservaError {
             $"No se permite pasar una reserva de '{origen}' a '{destino}'");
 
     public static ConflictError NoModificable(EstadoReserva estadoActual) =>
-        
-        
+
+
         new("RESERVA_NO_MODIFICABLE",
             $"No se pueden modificar las fechas de una reserva en estado '{estadoActual}'");
 

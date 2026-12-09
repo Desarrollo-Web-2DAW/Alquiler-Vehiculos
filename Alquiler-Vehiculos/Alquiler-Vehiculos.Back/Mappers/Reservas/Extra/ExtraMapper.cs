@@ -7,8 +7,7 @@ namespace Alquiler_Vehiculos.Mappers.Reservas.Extra;
 /// Clase estática que proporciona métodos de extensión
 /// para intercambiar datos entre los DTO y la entidad Extra.
 /// </summary>
-public static class ExtraMapper
-{
+public static class ExtraMapper {
     /// <summary>
     /// Parte de un <see cref="CreateExtraDto"/> para crear un modelo Extra.
     /// </summary>
@@ -19,8 +18,7 @@ public static class ExtraMapper
     /// Identificador opcional del extra. Por defecto se genera al insertar.
     /// </param>
     /// <returns>Una instancia de <see cref="Extra"/>.</returns>
-    public static Models.Reservas.Extra ToModel(this CreateExtraDto dto, Guid id = default)
-    {
+    public static Models.Reservas.Extra ToModel(this CreateExtraDto dto, Guid id = default) {
         return new Models.Reservas.Extra(
             Id: id,
             Nombre: dto.Nombre,
@@ -38,8 +36,7 @@ public static class ExtraMapper
     /// </summary>
     /// <param name="extra">Modelo del extra.</param>
     /// <returns>Un <see cref="ExtraDto"/> con todos sus datos y metadatos.</returns>
-    public static ExtraDto ToDto(this Models.Reservas.Extra extra)
-    {
+    public static ExtraDto ToDto(this Models.Reservas.Extra extra) {
         return new ExtraDto(
             Id: extra.Id,
             Nombre: extra.Nombre,

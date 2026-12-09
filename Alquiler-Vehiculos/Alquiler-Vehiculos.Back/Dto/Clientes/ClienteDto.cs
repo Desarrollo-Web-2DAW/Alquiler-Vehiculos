@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Dto.Clientes;
+namespace Alquiler_Vehiculos.Dto.Clientes;
 
 /// <summary>
 /// Datos para dar de alta un cliente de mostrador (RF-13, RF-14).

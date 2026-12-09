@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Errors.Common;
 
 namespace Alquiler_Vehiculos.Errors.Usuarios;
 

@@ -168,7 +168,9 @@ public class MarcaRepositoryTests {
         var original = CrearMarca();
         await _context.Marcas.InsertOneAsync(original);
         var cambios = CrearMarca(OtroId, "Toyota actualizada", true) with {
-            Pais = "Japón actualizado", Web = "https://example.com", ModelosDisponibles = new List<string> { "Prius" }
+            Pais = "Japón actualizado",
+            Web = "https://example.com",
+            ModelosDisponibles = new List<string> { "Prius" }
         };
 
         // Act

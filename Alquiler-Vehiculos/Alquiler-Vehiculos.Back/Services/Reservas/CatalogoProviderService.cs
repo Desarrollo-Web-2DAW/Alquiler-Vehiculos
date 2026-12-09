@@ -73,8 +73,7 @@ public class CatalogoReservaProvider(
             try {
                 await cacheService.RemoveAsync($"vehiculo:id:{vehiculo.Id}");
                 await cacheService.RemoveAsync($"vehiculo:matricula:{vehiculo.Matrícula}");
-            }
-            catch (Exception ex) {
+            } catch (Exception ex) {
                 logger.LogWarning(ex, "No se pudo invalidar caché del vehículo {VehiculoId}", vehiculo.Id);
             }
         }

@@ -10,30 +10,28 @@ namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Vehiculo;
 /// <summary>
 /// Valida los datos de entrada para actualizar un vehiculo.
 /// </summary>
-public class UpdateVehiculoValidator : AbstractValidator<UpdateVehiculoDto>
-{
+public class UpdateVehiculoValidator : AbstractValidator<UpdateVehiculoDto> {
     // Patrón estándar para matrículas españolas modernas (4 números y 3 letras, sin consonantes disonantes)
     private static readonly string _patronMatricula = "^[0-9]{4}[BCDFGHJKLMNPRSTVWXYZ]{3}$";
-    
+
     // Patrón opcional para el código ACRISS de 4 letras exactas
     private static readonly string _patronAcriss = "^[A-Z]{4}$";
 
-    public UpdateVehiculoValidator() 
-    {
+    public UpdateVehiculoValidator() {
         // La foto es opcional: sin ella se conserva la actual. Si se envía, no puede estar vacía.
         RuleFor(v => v.Foto)
             .Must(foto => foto!.Length > 0).WithMessage("La foto enviada está vacía.")
             .When(v => v.Foto is not null);
-        
+
         RuleFor(m => m.Matricula)
             .NotEmpty().WithMessage("La matrícula no puede estar vacía.")
             .Matches(_patronMatricula).WithMessage("La matrícula debe tener un formato válido (4 números y 3 letras).");
-        
+
         RuleFor(m => m.Marca)
             .NotEmpty().WithMessage("La marca no puede estar vacía.")
             .MaximumLength(100).WithMessage("La marca no puede tener más de 100 caracteres.")
             .MinimumLength(2).WithMessage("La marca no puede tener menos de 2 caracteres.");
-        
+
         RuleFor(m => m.Modelo)
             .NotEmpty().WithMessage("El modelo no puede estar vacío.")
             .MaximumLength(100).WithMessage("El modelo no puede tener más de 100 caracteres.")
@@ -50,7 +48,7 @@ public class UpdateVehiculoValidator : AbstractValidator<UpdateVehiculoDto>
             .Must(acriss => acriss[3] is not ('A' or 'B'))
             .WithMessage(_ => VehiculoError.CombustibleNoContemplado().Message)
             .Must(ValidarCodigoAcriss).WithMessage("El código ACRISS contiene valores no válidos en sus letras.");
-            
+
         RuleFor(v => v.Color)
             .NotEmpty().WithMessage("El color no puede estar vacío.")
             .Must(col => !int.TryParse(col, out _) && Enum.TryParse<TipoColor>(col, true, out var color)
@@ -86,8 +84,7 @@ public class UpdateVehiculoValidator : AbstractValidator<UpdateVehiculoDto>
     /// Valida que cada una de las 4 letras del código ACRISS pertenezca 
     /// a sus respectivos enums de definición (Categoría, Tipo, Transmisión y Combustible/Climatización).
     /// </summary>
-    private bool ValidarCodigoAcriss(string acriss)
-    {
+    private bool ValidarCodigoAcriss(string acriss) {
         if (string.IsNullOrEmpty(acriss) || acriss.Length != 4)
             return false;
 

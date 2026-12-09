@@ -12,11 +12,9 @@ namespace Alquiler_Vehiculos.Repositories.Valoraciones;
 public class ValoracionesRepository(
     AppDbContextUsuarios context,
     ILogger<ValoracionesRepository> logger
-) : IValoracionesRepository
-{
+) : IValoracionesRepository {
     /// <inheritdoc cref="IValoracionesRepository.ExistsByReservaId" />
-    public async Task<bool> ExistsByReservaId(Guid reservaId)
-    {
+    public async Task<bool> ExistsByReservaId(Guid reservaId) {
         logger.LogDebug(
             "Comprobando si existe una valoración para la reserva {ReservaId}",
             reservaId);
@@ -27,8 +25,7 @@ public class ValoracionesRepository(
     }
 
     /// <inheritdoc cref="IValoracionesRepository.Create" />
-    public async Task<Valoracion> Create(Valoracion valoracion)
-    {
+    public async Task<Valoracion> Create(Valoracion valoracion) {
         logger.LogInformation(
             "Creando valoración para la reserva {ReservaId}",
             valoracion.ReservaId);
@@ -40,8 +37,7 @@ public class ValoracionesRepository(
     }
 
     /// <inheritdoc cref="IValoracionesRepository.Update" />
-    public async Task<Valoracion?> Update(Guid id, Valoracion item)
-    {
+    public async Task<Valoracion?> Update(Guid id, Valoracion item) {
         logger.LogInformation(
             "Actualizando valoración con ID: {Id}",
             id);
@@ -54,8 +50,7 @@ public class ValoracionesRepository(
 
         // Solo cambian los datos editables (puntuación, texto y fecha de la valoración);
         // reserva, cliente, vehículo y auditoría de creación se conservan.
-        var actualizado = existente with
-        {
+        var actualizado = existente with {
             Puntuacion = item.Puntuacion,
             Texto = item.Texto,
             Fecha = item.Fecha,
@@ -70,8 +65,7 @@ public class ValoracionesRepository(
     }
 
     /// <inheritdoc cref="IValoracionesRepository.Delete" />
-    public async Task<bool> Delete(Guid id)
-    {
+    public async Task<bool> Delete(Guid id) {
         logger.LogInformation(
             "Eliminando valoración con ID: {Id}",
             id);
@@ -80,10 +74,9 @@ public class ValoracionesRepository(
             .Where(v => v.Id == id)
             .ExecuteDeleteAsync() > 0;
     }
-    
+
     /// <inheritdoc cref="IValoracionesRepository.GetById" />
-    public async Task<Valoracion?> GetById(Guid id)
-    {
+    public async Task<Valoracion?> GetById(Guid id) {
         logger.LogDebug(
             "Obteniendo valoración por ID: {Id}",
             id);
@@ -92,10 +85,9 @@ public class ValoracionesRepository(
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.Id == id);
     }
-    
+
     /// <inheritdoc cref="IValoracionesRepository.GetByReservaId" />
-    public async Task<Valoracion?> GetByReservaId(Guid reservaId)
-    {
+    public async Task<Valoracion?> GetByReservaId(Guid reservaId) {
         logger.LogDebug(
             "Obteniendo valoración de la reserva {ReservaId}",
             reservaId);
@@ -104,10 +96,9 @@ public class ValoracionesRepository(
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.ReservaId == reservaId);
     }
-    
+
     /// <inheritdoc cref="IValoracionesRepository.GetByVehiculoId" />
-    public async Task<IEnumerable<Valoracion>> GetByVehiculoId(string vehiculoId)
-    {
+    public async Task<IEnumerable<Valoracion>> GetByVehiculoId(string vehiculoId) {
         logger.LogDebug(
             "Obteniendo valoraciones del vehículo {VehiculoId}",
             vehiculoId);

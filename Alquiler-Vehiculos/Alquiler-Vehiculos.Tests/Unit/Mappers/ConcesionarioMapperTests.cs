@@ -10,10 +10,8 @@ namespace Alquiler_Vehiculos.Tests.Unit.Mappers;
 /// Cubren la traducción DTO → modelo, la traducción modelo → DTO y las garantías
 /// que añade el mapper (id opcional y campos de auditoría).
 /// </summary>
-public class ConcesionarioMapperTests
-{
-    private static CreateConcesionarioDto CrearDto() => new()
-    {
+public class ConcesionarioMapperTests {
+    private static CreateConcesionarioDto CrearDto() => new() {
         Nombre = "Motor Norte",
         Ciudad = "Santander",
         Telefono = "+34 942 000 111",
@@ -25,8 +23,7 @@ public class ConcesionarioMapperTests
             false, new DateTime(2025, 1, 1), null, null);
 
     [Test]
-    public void ToConcesionario_ConDtoValido_CopiaLasPropiedadesDeNegocio()
-    {
+    public void ToConcesionario_ConDtoValido_CopiaLasPropiedadesDeNegocio() {
         // Arrange
         var dto = CrearDto();
 
@@ -34,8 +31,7 @@ public class ConcesionarioMapperTests
         var modelo = dto.ToConcesionario(10);
 
         // Assert
-        modelo.Should().BeEquivalentTo(new
-        {
+        modelo.Should().BeEquivalentTo(new {
             Id = 10L,
             Nombre = "Motor Norte",
             Ciudad = "Santander",
@@ -45,8 +41,7 @@ public class ConcesionarioMapperTests
     }
 
     [Test]
-    public void ToConcesionario_SinId_AsignaIdCero()
-    {
+    public void ToConcesionario_SinId_AsignaIdCero() {
         // Arrange
         var dto = CrearDto();
 
@@ -58,8 +53,7 @@ public class ConcesionarioMapperTests
     }
 
     [Test]
-    public void ToConcesionario_Siempre_MarcaElRegistroComoNoBorrado()
-    {
+    public void ToConcesionario_Siempre_MarcaElRegistroComoNoBorrado() {
         // Arrange
         var dto = CrearDto();
 
@@ -71,8 +65,7 @@ public class ConcesionarioMapperTests
     }
 
     [Test]
-    public void ToConcesionario_CuandoSeCrea_RegistraLaFechaActualDeCreacion()
-    {
+    public void ToConcesionario_CuandoSeCrea_RegistraLaFechaActualDeCreacion() {
         // Arrange
         var antes = DateTime.UtcNow;
 
@@ -84,8 +77,7 @@ public class ConcesionarioMapperTests
     }
 
     [Test]
-    public void ToConcesionario_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado()
-    {
+    public void ToConcesionario_CuandoSeCrea_NoTieneFechaDeModificacionNiDeBorrado() {
         // Arrange
         var dto = CrearDto();
 
@@ -97,8 +89,7 @@ public class ConcesionarioMapperTests
     }
 
     [Test]
-    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos()
-    {
+    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos() {
         // Arrange
         var modelo = CrearModelo();
 
@@ -106,8 +97,7 @@ public class ConcesionarioMapperTests
         var dto = modelo.ToDto();
 
         // Assert
-        dto.Should().BeEquivalentTo(new
-        {
+        dto.Should().BeEquivalentTo(new {
             Nombre = "Motor Norte",
             Ciudad = "Santander",
             Telefono = "+34 942 000 111",

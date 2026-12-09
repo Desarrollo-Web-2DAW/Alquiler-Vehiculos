@@ -6,8 +6,7 @@ using CSharpFunctionalExtensions;
 
 namespace Alquiler_Vehiculos.Services.Vehiculo;
 
-public interface IVehiculoService : ICrudService<CreateVehiculoDto, UpdateVehiculoDto, VehiculoDto, string>
-{
+public interface IVehiculoService : ICrudService<CreateVehiculoDto, UpdateVehiculoDto, VehiculoDto, string> {
     /// <summary>
     /// Obtiene un vehículo por su matrícula.
     /// </summary>
@@ -39,7 +38,7 @@ public interface IVehiculoService : ICrudService<CreateVehiculoDto, UpdateVehicu
     /// <param name="pageSize">Cantidad de vehículos por página.</param>
     /// <returns>Los vehículos de la página y el total de registros.</returns>
     Task<(IEnumerable<VehiculoDto> Items, int TotalItems)> GetPaged(int page, int pageSize);
-    
+
     /// <summary>
     /// Cambia la propiedad Activo de un vehiculo de false a true.
     /// </summary>

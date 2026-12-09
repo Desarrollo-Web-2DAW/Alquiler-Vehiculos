@@ -7,7 +7,6 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Concesonario;
 /// Interfaz que define las operaciones del servicio de Concesionario.
 /// Hereda las operaciones CRUD.
 /// </summary>
-public interface IConcesionarioService : ICrudService<CreateConcesionarioDto, UpdateConcesionarioDto, ConcesionarioDto, long>
-{
-    
+public interface IConcesionarioService : ICrudService<CreateConcesionarioDto, UpdateConcesionarioDto, ConcesionarioDto, long> {
+
 }

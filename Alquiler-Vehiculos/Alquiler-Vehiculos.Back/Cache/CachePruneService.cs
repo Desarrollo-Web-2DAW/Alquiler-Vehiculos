@@ -19,17 +19,14 @@ public class CachePruneService(ICacheService cache, IOptions<CacheOptions> optio
                     if (pruned > 0) {
                         logger.LogDebug("Caché: tarea de poda ha limpiado {Count} entradas", pruned);
                     }
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
+                } catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) {
                     break;
-                }
-                catch (Exception ex) {
+                } catch (Exception ex) {
                     // la poda nunca debe tumbar la aplicación: se registra y se reintenta en el próximo tick
                     logger.LogError(ex, "Caché: error en la tarea de poda");
                 }
             }
-        }
-        catch (OperationCanceledException) {
+        } catch (OperationCanceledException) {
             // apagado normal de la tarea
         }
     }

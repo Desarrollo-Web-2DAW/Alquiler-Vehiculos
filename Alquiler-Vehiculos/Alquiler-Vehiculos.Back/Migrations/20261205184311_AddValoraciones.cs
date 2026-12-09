@@ -1,20 +1,16 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations
-{
+namespace Alquiler_Vehiculos.Migrations {
     /// <inheritdoc />
-    public partial class AddValoraciones : Migration
-    {
+    public partial class AddValoraciones : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "valoraciones",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ReservaId = table.Column<Guid>(type: "uuid", nullable: false),
                     VehiculoId = table.Column<string>(type: "character varying(11)", maxLength: 11, nullable: false),
@@ -25,8 +21,7 @@ namespace Alquiler_Vehiculos.Migrations
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_valoraciones", x => x.Id);
                     table.ForeignKey(
                         name: "FK_valoraciones_clientes_ClienteId",
@@ -60,8 +55,7 @@ namespace Alquiler_Vehiculos.Migrations
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.DropTable(
                 name: "valoraciones");
         }

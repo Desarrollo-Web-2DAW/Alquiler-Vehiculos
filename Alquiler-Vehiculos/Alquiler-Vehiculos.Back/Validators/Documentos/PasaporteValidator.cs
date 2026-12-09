@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Validators.Documentos;
+namespace Alquiler_Vehiculos.Validators.Documentos;
 
 /// <summary>
 /// Valida el número de pasaporte con el dígito de control de la zona MRZ (RF-18).

@@ -236,17 +236,17 @@ public class VehiculoControllerTests {
 
     private static IEnumerable<TestCaseData> CasosVisibilidad() {
         foreach (var porMatricula in new[] { false, true })
-        foreach (var perfil in new[] {
+            foreach (var perfil in new[] {
             (Rol: "", Autenticado: false), (Rol: "Cliente", Autenticado: true),
             (Rol: "Trabajador", Autenticado: true), (Rol: "Responsable", Autenticado: true),
             (Rol: "Admin", Autenticado: true), (Rol: "Admin", Autenticado: false)
         })
-        foreach (var estado in Enum.GetValues<EstadoVehiculo>())
-        foreach (var activo in new[] { false, true }) {
-            var personal = perfil.Autenticado && perfil.Rol is "Trabajador" or "Responsable" or "Admin";
-            var visible = personal || (activo && estado == EstadoVehiculo.Disponible);
-            yield return new TestCaseData(porMatricula, perfil.Rol, perfil.Autenticado, estado, activo, visible);
-        }
+                foreach (var estado in Enum.GetValues<EstadoVehiculo>())
+                    foreach (var activo in new[] { false, true }) {
+                        var personal = perfil.Autenticado && perfil.Rol is "Trabajador" or "Responsable" or "Admin";
+                        var visible = personal || (activo && estado == EstadoVehiculo.Disponible);
+                        yield return new TestCaseData(porMatricula, perfil.Rol, perfil.Autenticado, estado, activo, visible);
+                    }
     }
 
     [TestCaseSource(nameof(CasosVisibilidad))]

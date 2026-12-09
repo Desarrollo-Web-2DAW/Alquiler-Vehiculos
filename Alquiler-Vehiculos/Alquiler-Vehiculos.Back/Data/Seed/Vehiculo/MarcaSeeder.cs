@@ -8,7 +8,7 @@ namespace Alquiler_Vehiculos.Data.Seed.Vehiculo;
 
 /// <summary>Datos iniciales de marcas y modelos disponibles del catálogo.</summary>
 public static class MarcaSeeder {
-    
+
     /// <summary>Inserta las marcas solo si la colección está vacía, sin borrar datos existentes.</summary>
     public static async Task SeedAsync(MongoDbContext context) {
         if (await context.Marcas.Find(FilterDefinition<MarcaModel>.Empty).AnyAsync()) {

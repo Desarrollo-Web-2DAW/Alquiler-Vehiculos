@@ -16,9 +16,9 @@ public static class StorageConfig {
     /// <returns>La colección de servicios para permitir encadenar otros registros.</returns>
     public static IServiceCollection AddStorage(this IServiceCollection services, IConfiguration configuration) {
         Log.Information("Registrando servicio de almacenamiento de imagenes..");
-        
+
         services.Configure<StorageSettings>(configuration.GetSection(StorageSettings.SectionName));
-        
+
         services.AddScoped<IFotoService, FotoService>();
         return services.AddScoped<IStorageService, StorageService>();
     }

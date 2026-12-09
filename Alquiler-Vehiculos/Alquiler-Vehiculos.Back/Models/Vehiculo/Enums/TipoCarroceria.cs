@@ -1,8 +1,7 @@
 namespace Alquiler_Vehiculos.Models.Vehiculo.Enums;
 
 //El tipo de carroceria que un vehículo tiene
-public enum TipoCarroceria
-{
+public enum TipoCarroceria {
     Suv,
     TodoTerreno,
     Familiar,

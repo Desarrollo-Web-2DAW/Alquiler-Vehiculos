@@ -50,8 +50,10 @@ public class AuthServiceTests {
     [TearDown]
     public void TearDown() => _db.Dispose();
 
-    private SignupDto Alta() => new() { Email = "nueva@example.com", Password = _password,
-        Nombre = " Lucia ", Apellidos = " Fuertes ", Telefono = "600123456", FechaNacimiento = new(2000, 1, 1), Dni = " 12345678z " };
+    private SignupDto Alta() => new() {
+        Email = "nueva@example.com", Password = _password,
+        Nombre = " Lucia ", Apellidos = " Fuertes ", Telefono = "600123456", FechaNacimiento = new(2000, 1, 1), Dni = " 12345678z "
+    };
 
     [TestCase(false)]
     [TestCase(true)]
@@ -91,8 +93,12 @@ public class AuthServiceTests {
     [TestCase("pasaporte", false)]
     public async Task SignUpAsync_DocumentoAlternativo_NormalizaYDetectaDuplicados(string documento, bool duplicado) {
         // Arrange
-        var dto = Alta() with { Dni = " ", Nie = documento == "nie" ? " x1234567l " : null,
-            Pasaporte = documento == "pasaporte" ? " aaa1234565 " : null, NumeroPermisoConducir = " permiso123 " };
+        var dto = Alta() with {
+            Dni = " ",
+            Nie = documento == "nie" ? " x1234567l " : null,
+            Pasaporte = documento == "pasaporte" ? " aaa1234565 " : null,
+            NumeroPermisoConducir = " permiso123 "
+        };
         var nie = documento == "nie" ? "X1234567L" : null;
         var pasaporte = documento == "pasaporte" ? "AAA1234565" : null;
         var permisoEsperado = documento == "pasaporte" ? "PERMISO123" : null;

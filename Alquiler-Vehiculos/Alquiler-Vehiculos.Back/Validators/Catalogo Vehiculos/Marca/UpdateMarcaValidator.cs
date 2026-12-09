@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
+using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
 using FluentValidation;
 
 namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Marca;
@@ -13,7 +13,7 @@ namespace Alquiler_Vehiculos.Validators.Catalogo_Vehiculos.Marca;
 /// La regla de web comprueba contenido y longitud, pero no el formato de URL.
 /// </remarks>
 public class UpdateMarcaValidator : AbstractValidator<UpdateMarcaDto> {
-    
+
     /// <summary>
     /// Inicializa las reglas del nombre, el país, la web, la colección de modelos
     /// disponibles y cada nombre contenido en ella.
@@ -23,17 +23,17 @@ public class UpdateMarcaValidator : AbstractValidator<UpdateMarcaDto> {
             .NotEmpty().WithMessage("El nombre no puede estar vacío.")
             .MaximumLength(100).WithMessage("El nombre no puede tener más de 100 caracteres.")
             .MinimumLength(2).WithMessage("El nombre no puede tener menos de 2 caracteres.");
-        
+
         RuleFor(m => m.Pais)
             .NotEmpty().WithMessage("El pais no puede estar vacío.")
             .MaximumLength(100).WithMessage("El pais no puede tener más de 100 caracteres.")
             .MinimumLength(2).WithMessage("El pais no puede tener menos de 2 caracteres.");
-        
+
         RuleFor(m => m.Web)
             .NotEmpty().WithMessage("La web no puede estar vacía.")
             .MaximumLength(100).WithMessage("La web no puede tener más de 100 caracteres.")
             .MinimumLength(2).WithMessage("La web no puede tener menos de 2 caracteres.");
-        
+
         RuleFor(m => m.ModelosDisponibles)
             .NotEmpty()
             .WithMessage("La marca debe tener al menos un modelo disponible");

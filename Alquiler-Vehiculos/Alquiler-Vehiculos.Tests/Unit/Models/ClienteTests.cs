@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Models.Usuarios.Clientes;
+using Alquiler_Vehiculos.Models.Usuarios.Clientes;
 using FluentAssertions;
 
 namespace Alquiler_Vehiculos.Tests.Unit.Models;

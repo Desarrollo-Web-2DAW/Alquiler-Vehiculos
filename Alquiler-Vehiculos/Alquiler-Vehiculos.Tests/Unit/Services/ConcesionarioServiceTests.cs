@@ -19,8 +19,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Services;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class ConcesionarioServiceTests
-{
+public class ConcesionarioServiceTests {
     private const long IdExistente = 5;
     private const string TelefonoValido = "942000111";
     private const string EmailValido = "contacto@motornorte.es";
@@ -31,8 +30,7 @@ public class ConcesionarioServiceTests
     private ConcesionarioService _service = null!;
 
     [SetUp]
-    public void SetUp()
-    {
+    public void SetUp() {
         _repository = new Mock<IConcesionarioRepository>();
         _cache = new Mock<ICacheService>();
 
@@ -47,16 +45,14 @@ public class ConcesionarioServiceTests
             new UpdateConcesionarioValidator());
     }
 
-    private static CreateConcesionarioDto CrearCreateValido() => new()
-    {
+    private static CreateConcesionarioDto CrearCreateValido() => new() {
         Nombre = "Motor Norte",
         Ciudad = "Santander",
         Telefono = TelefonoValido,
         Email = EmailValido
     };
 
-    private static UpdateConcesionarioDto CrearUpdateValido(string telefono = TelefonoValido) => new()
-    {
+    private static UpdateConcesionarioDto CrearUpdateValido(string telefono = TelefonoValido) => new() {
         Nombre = "Motor Norte",
         Ciudad = "Santander",
         Telefono = telefono,
@@ -67,8 +63,7 @@ public class ConcesionarioServiceTests
         new(id, "Motor Norte", "Santander", telefono, EmailValido, false,
             new DateTime(2025, 1, 1), null, null);
 
-    private static ConcesionarioDto CrearDtoEsperado(string telefono = TelefonoValido, long id = IdExistente) => new()
-    {
+    private static ConcesionarioDto CrearDtoEsperado(string telefono = TelefonoValido, long id = IdExistente) => new() {
         Id = id,
         Nombre = "Motor Norte",
         Ciudad = "Santander",
@@ -80,8 +75,7 @@ public class ConcesionarioServiceTests
         new() { Id = id, Matrícula = matricula };
 
     [Test]
-    public async Task GetAll_ConConcesionarios_DevuelveTodosMapeados()
-    {
+    public async Task GetAll_ConConcesionarios_DevuelveTodosMapeados() {
         // Arrange
         _repository.Setup(r => r.GetAll())
             .ReturnsAsync([CrearModelo(TelefonoValido, 1), CrearModelo("942000222", 2)]);
@@ -96,8 +90,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task GetAll_SinConcesionarios_DevuelveColeccionVacia()
-    {
+    public async Task GetAll_SinConcesionarios_DevuelveColeccionVacia() {
         // Arrange
         _repository.Setup(r => r.GetAll()).ReturnsAsync([]);
 
@@ -111,8 +104,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoEstaEnCache_DevuelveElDtoSinConsultarElRepositorio()
-    {
+    public async Task GetById_CuandoEstaEnCache_DevuelveElDtoSinConsultarElRepositorio() {
         // Arrange
         _cache.Setup(c => c.GetAsync<ConcesionarioDto>(ClaveConcesionario, It.IsAny<CancellationToken>()))
             .ReturnsAsync(CrearDtoEsperado());
@@ -132,8 +124,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoNoEstaEnCacheYExiste_LoGuardaEnCacheYDevuelveElDto()
-    {
+    public async Task GetById_CuandoNoEstaEnCacheYExiste_LoGuardaEnCacheYDevuelveElDto() {
         // Arrange
         _cache.Setup(c => c.GetAsync<ConcesionarioDto>(ClaveConcesionario, It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConcesionarioDto?)null);
@@ -156,8 +147,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task GetById_CuandoNoExiste_DevuelveNotFound()
-    {
+    public async Task GetById_CuandoNoExiste_DevuelveNotFound() {
         // Arrange
         _cache.Setup(c => c.GetAsync<ConcesionarioDto>(ClaveConcesionario, It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConcesionarioDto?)null);
@@ -176,8 +166,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Create_ConDatosInvalidos_DevuelveValidationErrorConLosCampos()
-    {
+    public async Task Create_ConDatosInvalidos_DevuelveValidationErrorConLosCampos() {
         // Arrange
         var dto = CrearCreateValido();
         dto.Telefono = "123";
@@ -195,8 +184,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Create_ConTelefonoDuplicado_DevuelveConflict()
-    {
+    public async Task Create_ConTelefonoDuplicado_DevuelveConflict() {
         // Arrange
         var dto = CrearCreateValido();
         _repository.Setup(r => r.ExistsByTelefono(TelefonoValido)).ReturnsAsync(true);
@@ -211,8 +199,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Create_ConDatosValidos_CreaYDevuelveElDto()
-    {
+    public async Task Create_ConDatosValidos_CreaYDevuelveElDto() {
         // Arrange
         var dto = CrearCreateValido();
         _repository.Setup(r => r.ExistsByTelefono(TelefonoValido)).ReturnsAsync(false);
@@ -232,8 +219,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_ConDatosInvalidos_DevuelveValidationErrorSinConsultarElRepositorio()
-    {
+    public async Task Update_ConDatosInvalidos_DevuelveValidationErrorSinConsultarElRepositorio() {
         // Arrange
         var dto = CrearUpdateValido();
         dto.Email = "no-es-un-email";
@@ -250,8 +236,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoNoExiste_DevuelveNotFound()
-    {
+    public async Task Update_CuandoNoExiste_DevuelveNotFound() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync((ConcesionarioModel?)null);
 
@@ -266,8 +251,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElTelefonoCambiaYEstaEnUso_DevuelveConflict()
-    {
+    public async Task Update_CuandoElTelefonoCambiaYEstaEnUso_DevuelveConflict() {
         // Arrange
         const string telefonoNuevo = "942000222";
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
@@ -283,8 +267,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElTelefonoNoCambia_NoCompruebaDuplicadosYActualiza()
-    {
+    public async Task Update_CuandoElTelefonoNoCambia_NoCompruebaDuplicadosYActualiza() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(IdExistente, It.IsAny<ConcesionarioModel>()))
@@ -304,8 +287,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElTelefonoCambiaYEstaLibre_ActualizaCorrectamente()
-    {
+    public async Task Update_CuandoElTelefonoCambiaYEstaLibre_ActualizaCorrectamente() {
         // Arrange
         const string telefonoNuevo = "942000222";
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
@@ -328,8 +310,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoActualiza_InvalidaLaCacheDelConcesionarioYDeSusVehiculos()
-    {
+    public async Task Update_CuandoActualiza_InvalidaLaCacheDelConcesionarioYDeSusVehiculos() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(IdExistente, It.IsAny<ConcesionarioModel>()))
@@ -351,8 +332,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoElRepositorioNoDevuelveLaEntidad_DevuelveNotFoundYNoInvalidaCache()
-    {
+    public async Task Update_CuandoElRepositorioNoDevuelveLaEntidad_DevuelveNotFoundYNoInvalidaCache() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.Update(IdExistente, It.IsAny<ConcesionarioModel>()))
@@ -368,8 +348,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task Update_CuandoActualiza_ConservaElIdYLaFechaDeCreacionDelRegistroExistente()
-    {
+    public async Task Update_CuandoActualiza_ConservaElIdYLaFechaDeCreacionDelRegistroExistente() {
         // Arrange
         var existente = CrearModelo();
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(existente);
@@ -385,8 +364,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoTieneVehiculos_PermiteLaBajaEInvalidaLaCache()
-    {
+    public async Task SoftDelete_CuandoTieneVehiculos_PermiteLaBajaEInvalidaLaCache() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.HasVehiculos(IdExistente)).ReturnsAsync(true);
@@ -406,8 +384,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoNoExiste_DevuelveNotFound()
-    {
+    public async Task SoftDelete_CuandoNoExiste_DevuelveNotFound() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync((ConcesionarioModel?)null);
 
@@ -425,8 +402,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoYaEstaInactivo_DevuelveNotFoundSinBorrarNiInvalidarCache()
-    {
+    public async Task SoftDelete_CuandoYaEstaInactivo_DevuelveNotFoundSinBorrarNiInvalidarCache() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente))
             .ReturnsAsync(CrearModelo() with { IsDeleted = true });
@@ -445,8 +421,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoElRepositorioFalla_DevuelveBorradoError()
-    {
+    public async Task SoftDelete_CuandoElRepositorioFalla_DevuelveBorradoError() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.SoftDelete(IdExistente)).ReturnsAsync(false);
@@ -464,8 +439,7 @@ public class ConcesionarioServiceTests
     }
 
     [Test]
-    public async Task SoftDelete_CuandoSeBorra_DevuelveTrueEInvalidaLaCache()
-    {
+    public async Task SoftDelete_CuandoSeBorra_DevuelveTrueEInvalidaLaCache() {
         // Arrange
         _repository.Setup(r => r.GetById(IdExistente)).ReturnsAsync(CrearModelo());
         _repository.Setup(r => r.SoftDelete(IdExistente)).ReturnsAsync(true);

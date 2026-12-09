@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Data.Context;
+using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
@@ -28,15 +28,15 @@ public class TrabajadorRepositoryTests {
         string email = "laura.garcia@empresa.es",
         string dni = "12345678Z",
         TipoTrabajador tipo = TipoTrabajador.Operaciones) => new() {
-        Nombre = nombre,
-        Apellidos = apellidos,
-        Email = email,
-        Telefono = "611222333",
-        FechaNacimiento = new DateOnly(1995, 5, 10),
-        Dni = dni,
-        FechaIngreso = new DateOnly(2024, 3, 1),
-        Tipo = tipo
-    };
+            Nombre = nombre,
+            Apellidos = apellidos,
+            Email = email,
+            Telefono = "611222333",
+            FechaNacimiento = new DateOnly(1995, 5, 10),
+            Dni = dni,
+            FechaIngreso = new DateOnly(2024, 3, 1),
+            Tipo = tipo
+        };
     [OneTimeSetUp]
     public async Task ArrancarPostgres() {
         await _postgres.StartAsync();
@@ -265,7 +265,7 @@ public class TrabajadorRepositoryTests {
         emailEnUso.Should().BeTrue();
         dniEnUsoOtro.Should().BeTrue();
     }
-        [Test]
+    [Test]
     public async Task GetByNombre_TrabajadorExistente_LoDevuelve() {
         // Arrange
         var trabajador = CrearTrabajador(nombre: "María", email: "maria@empresa.es", dni: "12345678Z");

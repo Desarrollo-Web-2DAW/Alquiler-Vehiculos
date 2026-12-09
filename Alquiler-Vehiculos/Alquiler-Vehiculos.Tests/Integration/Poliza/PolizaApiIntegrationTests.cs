@@ -70,12 +70,9 @@ public class PolizaApiIntegrationTests {
             _client?.Dispose();
             if (_factory is not null) await _factory.DisposeAsync();
         } finally {
-            try { await _catalogo.DisposeAsync(); }
-            finally {
-                try { await _redis.DisposeAsync(); }
-                finally {
-                    try { await _postgres.DisposeAsync(); }
-                    finally {
+            try { await _catalogo.DisposeAsync(); } finally {
+                try { await _redis.DisposeAsync(); } finally {
+                    try { await _postgres.DisposeAsync(); } finally {
                         foreach (var (key, value) in _entornoAnterior) Environment.SetEnvironmentVariable(key, value);
                     }
                 }

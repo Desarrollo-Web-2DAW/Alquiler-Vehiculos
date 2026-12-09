@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Errors.Common;
+using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using CSharpFunctionalExtensions;
 
@@ -14,7 +14,7 @@ public interface ITrabajadorRepository {
     Task<bool> Delete(Guid id);
     Task<Trabajador?> Restore(Guid id);
     Task<bool> EmailEnUso(string email, Guid? excluirId = null);
-    Task<bool> DniEnUso(string dni,  Guid? excluirId = null);
+    Task<bool> DniEnUso(string dni, Guid? excluirId = null);
     Task<bool> EsResponsableOficinaAsync(Guid trabajadorId);
     Task<bool> TieneReservasVivasAsync(Guid trabajadorId);
 }

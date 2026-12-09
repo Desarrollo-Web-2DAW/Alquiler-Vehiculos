@@ -14,11 +14,9 @@ namespace Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 /// Repositorio de Vehiculos que implementa las operaciones CRUD
 /// utilizando Entity Framework Core.
 /// </summary>
-public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoRepository> logger) : IVehiculoRepository
-{
+public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoRepository> logger) : IVehiculoRepository {
     /// <inheritdoc cref="IVehiculoRepository.Create" />
-    public async Task<Result<VehiculoModel, DomainError>> Create(VehiculoModel item)
-    {
+    public async Task<Result<VehiculoModel, DomainError>> Create(VehiculoModel item) {
         logger.LogInformation("Creando Vehiculo: {matricula}", item.Matrícula);
 
         // La foto puede llegar leída sin tracking aunque ya esté insertada (el StorageService la
@@ -46,12 +44,11 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.SoftDelete" />
-    public async Task<bool> SoftDelete(string key)
-    {
+    public async Task<bool> SoftDelete(string key) {
         logger.LogInformation("Baja lógica de Vehiculo {Id}", key);
 
         var ahora = DateTime.UtcNow;
-        
+
         var filas = await context.Vehiculos
             .Where(v => v.Id == key && v.Activo && v.Estado == EstadoVehiculo.Disponible)
             .ExecuteUpdateAsync(setters => setters
@@ -65,8 +62,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
 
     /// <inheritdoc cref="IVehiculoRepository.CambiarEstado" />
     public async Task<bool> CambiarEstado(string key, EstadoVehiculo esperado, EstadoVehiculo nuevo,
-        CancellationToken ct = default)
-    {
+        CancellationToken ct = default) {
         logger.LogInformation("Cambiando estado del vehículo {Id} de {Esperado} a {Nuevo}", key, esperado, nuevo);
 
         var ahora = DateTime.UtcNow;
@@ -89,8 +85,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.GetById" />
-    public async Task<VehiculoModel?> GetById(string key)
-    {
+    public async Task<VehiculoModel?> GetById(string key) {
         logger.LogDebug("Obteniendo Vehiculo por ID: {Key}", key);
         return await context.Vehiculos
             .AsNoTracking()
@@ -99,8 +94,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.Update" />
-    public async Task<VehiculoModel?> Update(string key, VehiculoModel item)
-    {
+    public async Task<VehiculoModel?> Update(string key, VehiculoModel item) {
         logger.LogInformation("Actualizando Vehiculo ID: {Id}", key);
 
         VehiculoModel? existente = await context.Vehiculos.FirstOrDefaultAsync(f => f.Id == key);
@@ -138,8 +132,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.GetAll" />
-    public async Task<IEnumerable<VehiculoModel>> GetAll()
-    {
+    public async Task<IEnumerable<VehiculoModel>> GetAll() {
         logger.LogDebug("Obteniendo todos los Vehiculos");
         return await context.Vehiculos.Where(f => f.Activo).OrderBy(f => f.Matrícula)
             .AsNoTracking()
@@ -220,8 +213,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <summary>Recupera una página de Vehiculos con su categoría y el total de registros.</summary>
-    public async Task<(IEnumerable<VehiculoModel> Items, int TotalItems)> GetPaged(int page, int pageSize)
-    {
+    public async Task<(IEnumerable<VehiculoModel> Items, int TotalItems)> GetPaged(int page, int pageSize) {
         logger.LogDebug("Obteniendo página {Page} de Vehiculos con tamaño {PageSize}", page, pageSize);
         var query = context.Vehiculos
             .Where(f => f.Activo)
@@ -239,8 +231,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.GetByMatricula" />
-    public async Task<VehiculoModel?> GetByMatricula(string matricula)
-    {
+    public async Task<VehiculoModel?> GetByMatricula(string matricula) {
         logger.LogDebug("Obteniendo Vehiculo por matricula: {matricula}", matricula);
         return await context.Vehiculos
             .AsNoTracking()
@@ -249,8 +240,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.ExistByMatricula" />
-    public async Task<bool> ExistByMatricula(string matricula)
-    {
+    public async Task<bool> ExistByMatricula(string matricula) {
         logger.LogDebug("Verificando existencia de Vehiculo por matricula: {Matricula}", matricula);
         return await context.Vehiculos
             // Se incluye el histórico: una matrícula de baja sigue reservada por el índice único.
@@ -259,8 +249,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.ExistById" />
-    public async Task<bool> ExistById(string key)
-    {
+    public async Task<bool> ExistById(string key) {
         logger.LogDebug("Verificando existencia de Vehiculo por Id: {Id}", key);
         return await context.Vehiculos
             // Comprueba existencia física, incluidos los vehículos dados de baja.
@@ -269,8 +258,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     }
 
     /// <inheritdoc cref="IVehiculoRepository.Restore" />
-    public async Task<VehiculoModel?> Restore(string key)
-    {
+    public async Task<VehiculoModel?> Restore(string key) {
         logger.LogInformation("Restaurando vehiculo {Id} solo si esta retirado", key);
 
         var ahora = DateTime.UtcNow;

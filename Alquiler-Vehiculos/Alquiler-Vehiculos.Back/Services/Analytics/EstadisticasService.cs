@@ -33,8 +33,7 @@ public class EstadisticasService(
 
             if (eventos.Count == 0) {
                 logger.LogInformation("No hay eventos pendientes de exportación.");
-            }
-            else {
+            } else {
                 // Convertimos los eventos de PostgreSQL a los DTO que espera Cassandra.
                 var eventosDto = eventos.Select(e => new EventoEstadisticaDto(
                     e.Id,
@@ -66,12 +65,10 @@ public class EstadisticasService(
                     await context.SaveChangesAsync(ct);
 
                     logger.LogInformation("Se han exportado {Total} eventos a Cassandra.", eventos.Count);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested) {
+                } catch (OperationCanceledException) when (ct.IsCancellationRequested) {
                     // No marcamos como fallidos los eventos si se cancela el proceso.
                     throw;
-                }
-                catch (Exception ex) {
+                } catch (Exception ex) {
                     // Si falla la exportación, conservamos los eventos para poder reintentarlos.
                     var error = ex.Message.Length > 2000
                         ? ex.Message[..2000]
@@ -85,8 +82,7 @@ public class EstadisticasService(
 
                     try {
                         await context.SaveChangesAsync(CancellationToken.None);
-                    }
-                    catch (Exception errorGuardado) {
+                    } catch (Exception errorGuardado) {
                         logger.LogError(errorGuardado, "No se pudo guardar el estado fallido de los eventos.");
                     }
 
@@ -100,8 +96,7 @@ public class EstadisticasService(
             await ActualizarPolizasMasContratadasAsync(ct);
             await ActualizarCategoriasMasAlquiladasAsync(ct);
             await ActualizarOcupacionFlotaAsync(ct);
-        }
-        finally {
+        } finally {
             ProcesamientoLock.Release();
         }
     }

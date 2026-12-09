@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Enums.Taller;
+using Alquiler_Vehiculos.Enums.Taller;
 using Alquiler_Vehiculos.Generators;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Taller;
@@ -13,8 +13,8 @@ namespace Alquiler_Vehiculos.Data.Context;
 /// Utiliza una base de datos distinta de la del contexto de usuarios.
 /// </summary>
 /// <param name="options">Opciones de conexión y proveedor de Entity Framework Core.</param>
-public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbContext(options) {
-    
+public class PostgreDbContext(DbContextOptions<PostgreDbContext> options) : DbContext(options) {
+
     /// <summary>Vehículos del catálogo.</summary>
     public DbSet<VehiculoModel> Vehiculos => Set<VehiculoModel>();
     /// <summary>Fotografías identificadas por su nombre.</summary>
@@ -62,9 +62,9 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(v => v.Matrícula)
                 .HasMaxLength(7)
                 .IsRequired();
-            
+
             entity.HasIndex(v => v.Matrícula).IsUnique();
-            
+
             entity.Property(v => v.Marca).IsRequired();
             entity.Property(v => v.Modelo).IsRequired();
             entity.Property(v => v.Acriss).IsRequired();
@@ -73,11 +73,11 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(v => v.Transmision).IsRequired();
             entity.Property(v => v.Estado).IsRequired();
             entity.Property(v => v.Color).IsRequired();
-            
+
             entity.Property(v => v.PrecioBaseDia)
                 .HasPrecision(18, 2)
                 .IsRequired();
-            
+
             entity.Property(v => v.Plazas).IsRequired();
             entity.Property(v => v.MaleteroLitros).IsRequired();
             entity.Property(v => v.AutonomiaKm).IsRequired();
@@ -88,7 +88,7 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
                 .WithMany()
                 .HasForeignKey(v => v.ConesionarioFk)
                 .OnDelete(DeleteBehavior.Restrict);
-            
+
             entity.Property(v => v.Activo).IsRequired();
             entity.HasIndex(v => v.Marca);
             entity.HasIndex(v => v.Modelo);
@@ -96,7 +96,7 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.HasIndex(v => v.Estado);
             entity.HasIndex(v => v.Combustible);
         });
-        
+
         modelBuilder.Entity<Foto>(entity => {
             entity.HasKey(f => f.Nombre);
             entity.HasIndex(f => f.Ruta).IsUnique();
@@ -106,7 +106,7 @@ public class PostgreDbContext (DbContextOptions<PostgreDbContext> options) : DbC
             entity.Property(f => f.Activo).IsRequired();
 
         });
-        
+
         modelBuilder.Entity<ConcesionarioModel>(entity => {
             entity.HasKey(c => c.Id);
             entity.Property(c => c.Id).ValueGeneratedOnAdd();

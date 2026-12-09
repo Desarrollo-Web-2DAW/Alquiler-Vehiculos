@@ -1,21 +1,17 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations.Catalogo
-{
+namespace Alquiler_Vehiculos.Migrations.Catalogo {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
-    {
+    public partial class InitialCreate : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "Concesionarios",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     Nombre = table.Column<string>(type: "text", nullable: false),
@@ -27,15 +23,13 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_Concesionarios", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
                 name: "Fotos",
-                columns: table => new
-                {
+                columns: table => new {
                     Nombre = table.Column<string>(type: "text", nullable: false),
                     Ruta = table.Column<string>(type: "text", nullable: false),
                     Extension = table.Column<string>(type: "text", nullable: false),
@@ -45,15 +39,13 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_Fotos", x => x.Nombre);
                 });
 
             migrationBuilder.CreateTable(
                 name: "Vehiculos",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<string>(type: "text", nullable: false),
                     FotoFk = table.Column<string>(type: "text", nullable: false),
                     Matrícula = table.Column<string>(type: "character varying(7)", maxLength: 7, nullable: false),
@@ -77,8 +69,7 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_Vehiculos", x => x.Id);
                     table.ForeignKey(
                         name: "FK_Vehiculos_Concesionarios_ConesionarioFk",
@@ -150,8 +141,7 @@ namespace Alquiler_Vehiculos.Migrations.Catalogo
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.DropTable(
                 name: "Vehiculos");
 

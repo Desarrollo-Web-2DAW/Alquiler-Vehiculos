@@ -84,7 +84,9 @@ public class CreateMarcaValidatorTests {
             case "Web": dto.Web = valor; break;
         }
         var campo = propiedad switch {
-            "Nombre" => "El nombre", "Pais" => "El pais", _ => "La web"
+            "Nombre" => "El nombre",
+            "Pais" => "El pais",
+            _ => "La web"
         };
         var mensaje = longitud < 2
             ? $"{campo} no puede tener menos de 2 caracteres."

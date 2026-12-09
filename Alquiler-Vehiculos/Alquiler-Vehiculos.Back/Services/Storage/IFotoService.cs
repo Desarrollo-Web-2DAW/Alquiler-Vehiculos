@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Services.Storage;
 /// se da de baja o se restaura, pero nunca se modifica. Cambiar la foto de un
 /// recurso consiste en crear una nueva y retirar la anterior.
 /// </summary>
-public interface IFotoService
-{
+public interface IFotoService {
     /// <summary>Valida el archivo, lo guarda en disco y persiste su registro.</summary>
     Task<Result<Foto, DomainError>> Create(FotoCreateDto dto);
 

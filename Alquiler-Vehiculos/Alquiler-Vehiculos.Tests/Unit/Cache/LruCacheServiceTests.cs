@@ -122,7 +122,7 @@ public class LruCacheServiceTests {
         // Act & Assert: lectura cada 50 s, siempre dentro de la ventana móvil
         for (var i = 0; i < 11; i++) {
             _clock.Advance(TimeSpan.FromSeconds(50));
-            (await cache.GetAsync<string>("clave")).Should().Be("valor", $"la lectura {i +  1} ocurre a los {50 * (i + 1)} s");
+            (await cache.GetAsync<string>("clave")).Should().Be("valor", $"la lectura {i + 1} ocurre a los {50 * (i + 1)} s");
         }
 
         // 600 s desde la escritura: exactamente la vida máxima

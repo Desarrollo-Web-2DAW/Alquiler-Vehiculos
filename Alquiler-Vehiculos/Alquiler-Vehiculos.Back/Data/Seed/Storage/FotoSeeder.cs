@@ -8,7 +8,7 @@ namespace Alquiler_Vehiculos.Data.Seed.Storage;
 
 /// <summary>Datos iniciales de las fotos del catálogo, sin modificar archivos físicos.</summary>
 public static class FotoSeeder {
-    
+
     private static readonly string[] Matriculas = [
         "1234BCD", "2345CDF", "3456DFG", "4567FGH", "5678GHJ", "6789HJK",
         "7890JKL", "8901KLM", "9012MNP", "0123NPR", "1357PRS", "2468RST"

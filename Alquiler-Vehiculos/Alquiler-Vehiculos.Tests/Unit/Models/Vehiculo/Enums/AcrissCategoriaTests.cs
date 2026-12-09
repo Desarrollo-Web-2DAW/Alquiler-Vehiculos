@@ -10,8 +10,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models.Vehiculo.Enums;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class AcrissCategoriaTests
-{
+public class AcrissCategoriaTests {
     [TestCase(AcrissCategoria.Mini, 'M')]
     [TestCase(AcrissCategoria.MiniElite, 'N')]
     [TestCase(AcrissCategoria.Economico, 'E')]
@@ -32,8 +31,7 @@ public class AcrissCategoriaTests
     [TestCase(AcrissCategoria.Especial, 'X')]
     public void Valor_CasteadoAChar_DevuelveSuCodigoAcriss(
         AcrissCategoria valor,
-        char codigoEsperado)
-    {
+        char codigoEsperado) {
         // Arrange
         // El valor se recibe del caso de prueba.
 
@@ -45,8 +43,7 @@ public class AcrissCategoriaTests
     }
 
     [Test]
-    public void Codigo_CasteadoAlEnum_DevuelveSuValor()
-    {
+    public void Codigo_CasteadoAlEnum_DevuelveSuValor() {
         // Arrange
         var valores = Enum.GetValues<AcrissCategoria>();
 
@@ -58,8 +55,7 @@ public class AcrissCategoriaTests
     }
 
     [Test]
-    public void Valores_NoTienenDuplicados()
-    {
+    public void Valores_NoTienenDuplicados() {
         // Arrange
         var valores = Enum.GetValues<AcrissCategoria>();
 
@@ -71,8 +67,7 @@ public class AcrissCategoriaTests
     }
 
     [Test]
-    public void Valores_SonLetrasMayusculasAscii()
-    {
+    public void Valores_SonLetrasMayusculasAscii() {
         // Arrange
         var valores = Enum.GetValues<AcrissCategoria>();
 
@@ -84,8 +79,7 @@ public class AcrissCategoriaTests
     }
 
     [Test]
-    public void Valor_NoDefinido_NoEsReconocidoPorElEnum()
-    {
+    public void Valor_NoDefinido_NoEsReconocidoPorElEnum() {
         // Arrange
         const char codigoInexistente = 'A';
 

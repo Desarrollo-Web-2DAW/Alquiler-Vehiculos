@@ -5,7 +5,7 @@ namespace Alquiler_Vehiculos.Infrastructure;
 
 /// <summary>Registro de las dependencias del módulo de pólizas.</summary>
 public static class PolizaConfig {
-    
+
     /// <summary>
     /// Registra el repositorio y el servicio de pólizas.
     /// Los validadores se registran mediante AddValidatorsFromAssemblyContaining en Program.

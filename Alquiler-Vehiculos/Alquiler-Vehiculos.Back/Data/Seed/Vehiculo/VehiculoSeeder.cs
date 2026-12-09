@@ -14,7 +14,7 @@ namespace Alquiler_Vehiculos.Data.Seed.Vehiculo;
 /// las relaciones de las matrículas indicadas en BuildVehiculos antes de ofrecer la API.
 /// </summary>
 public static class VehiculoSeeder {
-    
+
     /// <summary>
     /// Inserta la flota solo si la tabla está vacía. Requiere marcas, concesionarios
     /// y las fotos previamente insertadas por FotoSeeder.
@@ -118,15 +118,24 @@ public static class VehiculoSeeder {
         reservado.CambiarEstadoMapper(EstadoVehiculo.Reservado);
         transit.CambiarEstadoMapper(EstadoVehiculo.Mantenimiento);
         var enAlquiler = megane with {
-            Matrícula = "0123NPR", Color = TipoColor.Rojo, Kilometraje = 21000, PrecioBaseDia = 48m
+            Matrícula = "0123NPR",
+            Color = TipoColor.Rojo,
+            Kilometraje = 21000,
+            PrecioBaseDia = 48m
         };
         enAlquiler.CambiarEstadoMapper(EstadoVehiculo.EnAlquiler);
         var corollaReservado = corolla with {
-            Matrícula = "1357PRS", Color = TipoColor.Negro, Kilometraje = 9000, PrecioBaseDia = 58m
+            Matrícula = "1357PRS",
+            Color = TipoColor.Negro,
+            Kilometraje = 9000,
+            PrecioBaseDia = 58m
         };
         corollaReservado.CambiarEstadoMapper(EstadoVehiculo.Reservado);
         var disponible = transit with {
-            Matrícula = "2468RST", Color = TipoColor.Azul, Kilometraje = 30000, PrecioBaseDia = 90m
+            Matrícula = "2468RST",
+            Color = TipoColor.Azul,
+            Kilometraje = 30000,
+            PrecioBaseDia = 90m
         };
         disponible.CambiarEstadoMapper(EstadoVehiculo.Disponible);
         var retirado = new VehiculoModel {

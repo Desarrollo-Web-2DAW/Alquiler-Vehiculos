@@ -23,8 +23,7 @@ public class GlobalExceptionHandler(
     public async Task InvokeAsync(HttpContext context) {
         try {
             await next(context);
-        }
-        catch (Exception ex) {
+        } catch (Exception ex) {
             var errorId = Guid.NewGuid().ToString()[..8];
 
             logger.LogError(ex, "Excepción no manejada. ErrorId: {ErrorId}, Message: {Message}",

@@ -7,7 +7,7 @@ namespace Alquiler_Vehiculos.Validators.Poliza;
 /// Valida los datos de entrada para actualizar una póliza.
 /// </summary>
 public class UpdatePolizaValidator : AbstractValidator<UpdatePolizaDto> {
-    
+
     /// <summary>Define las reglas genéricas de actualización de una póliza.</summary>
     public UpdatePolizaValidator() {
         RuleFor(p => p.Nombre)

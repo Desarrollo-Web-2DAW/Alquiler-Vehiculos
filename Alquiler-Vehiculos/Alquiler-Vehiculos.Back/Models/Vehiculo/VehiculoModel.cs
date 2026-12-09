@@ -6,8 +6,7 @@ using CSharpFunctionalExtensions;
 
 namespace Alquiler_Vehiculos.Models.Vehiculo;
 
-public record VehiculoModel
-{
+public record VehiculoModel {
     public string Id { get; init; } = null!;
     public string FotoFk { get; init; } = string.Empty;
     public Foto Foto { get; init; } = null!;
@@ -32,50 +31,41 @@ public record VehiculoModel
     public DateTime? UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
 
-    public Result<bool, DomainError> MarcarVehiculoDisponible()
-    {
-        if (Estado != EstadoVehiculo.Retirado)
-        {
+    public Result<bool, DomainError> MarcarVehiculoDisponible() {
+        if (Estado != EstadoVehiculo.Retirado) {
             Estado = EstadoVehiculo.Disponible;
             return true;
         }
 
         return Result.Failure<bool, DomainError>(VehiculoError.CambiarDeEstado(this.Estado.ToString(), nameof(EstadoVehiculo.Disponible)));
     }
-    
-    public Result<bool, DomainError> MarcarVehiculoReservado(EstadoVehiculo estado)
-    {
-        if (Estado != EstadoVehiculo.Retirado && Estado == EstadoVehiculo.Disponible)
-        {
+
+    public Result<bool, DomainError> MarcarVehiculoReservado(EstadoVehiculo estado) {
+        if (Estado != EstadoVehiculo.Retirado && Estado == EstadoVehiculo.Disponible) {
             Estado = EstadoVehiculo.Reservado;
             return true;
         }
-        return Result.Failure<bool, DomainError>(VehiculoError.CambiarDeEstado(this.Estado.ToString(),  nameof(EstadoVehiculo.Reservado)));
+        return Result.Failure<bool, DomainError>(VehiculoError.CambiarDeEstado(this.Estado.ToString(), nameof(EstadoVehiculo.Reservado)));
     }
-    
-    public Result<bool, DomainError> MarcarVehiculoAlquilado()
-    {
-        if (Estado != EstadoVehiculo.Retirado  && Estado == EstadoVehiculo.Reservado)
-        {
+
+    public Result<bool, DomainError> MarcarVehiculoAlquilado() {
+        if (Estado != EstadoVehiculo.Retirado && Estado == EstadoVehiculo.Reservado) {
             Estado = EstadoVehiculo.EnAlquiler;
             return true;
         }
         return Result.Failure<bool, DomainError>(VehiculoError.CambiarDeEstado(this.Estado.ToString(), nameof(EstadoVehiculo.EnAlquiler)));
     }
-    
-    public Result<bool, DomainError> MeterVehiculoTaller()
-    {
-        if (Estado != EstadoVehiculo.Retirado)
-        {
+
+    public Result<bool, DomainError> MeterVehiculoTaller() {
+        if (Estado != EstadoVehiculo.Retirado) {
             Estado = EstadoVehiculo.Mantenimiento;
             return true;
         }
         return Result.Failure<bool, DomainError>(VehiculoError.CambiarDeEstado(this.Estado.ToString(), nameof(EstadoVehiculo.Mantenimiento)));
     }
 
-    public void CambiarEstadoMapper(EstadoVehiculo estado)
-    {
+    public void CambiarEstadoMapper(EstadoVehiculo estado) {
         Estado = estado;
     }
-    
+
 }

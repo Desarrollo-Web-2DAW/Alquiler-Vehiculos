@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
+using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Marca;
 using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Services.Vehiculo.Marca;
@@ -15,7 +15,7 @@ namespace Alquiler_Vehiculos.Controllers.Vehiculo;
 [Route("api/[controller]")]
 [Authorize(Policy = PolicyNames.Admin)]
 public class MarcaController(IMarcaService service) : ControllerBase {
-    
+
     /// <summary>
     /// Consulta las marcas activas del catálogo.
     /// </summary>

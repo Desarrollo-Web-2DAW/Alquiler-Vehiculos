@@ -39,17 +39,17 @@ public class TrabajadorServiceTests {
         string email = "laura.garcia@empresa.es",
         string dni = "12345678Z",
         bool activo = true) => new() {
-        Id = id ?? Guid.NewGuid(),
-        Nombre = "Laura",
-        Apellidos = "García Pérez",
-        Email = email,
-        Telefono = "611222333",
-        FechaNacimiento = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-25),
-        Dni = dni,
-        FechaIngreso = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-1),
-        Tipo = TipoTrabajador.Operaciones,
-        Activo = activo
-    };
+            Id = id ?? Guid.NewGuid(),
+            Nombre = "Laura",
+            Apellidos = "García Pérez",
+            Email = email,
+            Telefono = "611222333",
+            FechaNacimiento = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-25),
+            Dni = dni,
+            FechaIngreso = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-1),
+            Tipo = TipoTrabajador.Operaciones,
+            Activo = activo
+        };
     private static CreateTrabajadorDto CrearCreateDtoValido() => new() {
         Nombre = "Laura",
         Apellidos = "García Pérez",
@@ -64,15 +64,15 @@ public class TrabajadorServiceTests {
     private static UpdateTrabajadorDto CrearUpdateDtoValido(
         string email = "laura.garcia@empresa.es",
         string dni = "12345678Z") => new() {
-        Nombre = "Laura Editada",
-        Apellidos = "García López",
-        Email = email,
-        Telefono = "699888777",
-        FechaNacimiento = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-25),
-        Dni = dni,
-        FechaIngreso = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-1),
-        Tipo = TipoTrabajador.Mecanico
-    };
+            Nombre = "Laura Editada",
+            Apellidos = "García López",
+            Email = email,
+            Telefono = "699888777",
+            FechaNacimiento = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-25),
+            Dni = dni,
+            FechaIngreso = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-1),
+            Tipo = TipoTrabajador.Mecanico
+        };
     // ── GetAllAsync / GetByIdAsync ───────────────────────────────────────
     [Test]
     public async Task GetAllAsync_ConTrabajadores_DevuelveListaMapeada() {

@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Storage;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
@@ -17,7 +17,7 @@ namespace Alquiler_Vehiculos.Controllers.Vehiculo;
 [ApiController]
 [Route("api/[controller]")]
 public class FotosController(IFotoService service, IStorageService storage) : ControllerBase {
-    
+
     /// <summary>
     /// Consulta los metadatos de las fotografías activas sin identificarse.
     /// </summary>

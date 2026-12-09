@@ -7,8 +7,7 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// <summary>
 /// Casos de uso transaccionales de la entidad Vehículo.
 /// </summary>
-public interface IVehiculoTransactionsService
-{
+public interface IVehiculoTransactionsService {
     /// <summary>Restaura un vehículo retirado y su foto asociada.</summary>
     Task<Result<VehiculoModel, DomainError>> RestoreAsync(string id, CancellationToken ct = default);
 

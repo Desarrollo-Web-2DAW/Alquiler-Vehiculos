@@ -14,7 +14,7 @@ namespace Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 /// el CRUD compartido por los demás repositorios.
 /// </summary>
 public interface IVehiculoRepository {
-    
+
     /// <summary>
     /// Crea un vehículo en el repositorio.
     /// </summary>
@@ -74,21 +74,21 @@ public interface IVehiculoRepository {
     /// <param name="key">Identificador del vehículo.</param>
     /// <returns>True si existe o false si no existe.</returns>
     Task<bool> ExistById(string key);
-    
+
     /// <summary>
     /// Comprueba si una matrícula está registrada, incluidos los vehículos dados de baja.
     /// </summary>
     /// <param name="matricula">Matrícula que se desea comprobar.</param>
     /// <returns>True si la matrícula está registrada o false si no lo está.</returns>
     Task<bool> ExistByMatricula(string matricula);
-    
+
     /// <summary>
     /// Obtiene un vehículo por su matrícula, incluidos los dados de baja.
     /// </summary>
     /// <param name="matricula">Matrícula del vehículo que se desea consultar.</param>
     /// <returns>El vehículo encontrado o null si no existe.</returns>
     Task<VehiculoModel?> GetByMatricula(string matricula);
-    
+
     /// <summary>
     /// Cuenta los vehículos activos y recupera la página solicitada, ordenada por matrícula.
     /// </summary>
@@ -96,7 +96,7 @@ public interface IVehiculoRepository {
     /// <param name="pageSize">Número máximo de elementos por página.</param>
     /// <returns>Elementos de la página y total de registros.</returns>
     Task<(IEnumerable<VehiculoModel> Items, int TotalItems)> GetPaged(int page, int pageSize);
-    
+
     /// <summary>
     /// Reactiva un vehículo por su identificador, <b>solo si está retirado</b>,
     /// dejándolo Disponible y con Activo en true.

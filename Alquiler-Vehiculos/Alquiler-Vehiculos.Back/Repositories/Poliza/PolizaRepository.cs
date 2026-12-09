@@ -8,7 +8,7 @@ namespace Alquiler_Vehiculos.Repositories.Poliza;
 /// Repositorio de pólizas mediante Entity Framework Core.
 /// </summary>
 public class PolizaRepository(PostgreDbContext context, ILogger<PolizaRepository> logger) : IPolizaRepository {
-    
+
     /// <inheritdoc cref="IPolizaRepository.Create" />
     public async Task<PolizaModel> Create(PolizaModel item) {
         logger.LogInformation("Creando póliza: {Nombre}", item.Nombre);

@@ -1,7 +1,6 @@
 namespace Alquiler_Vehiculos.Models.Vehiculo.Enums;
 
-public enum EstadoVehiculo
-{
+public enum EstadoVehiculo {
     Disponible,
     Reservado,
     EnAlquiler,

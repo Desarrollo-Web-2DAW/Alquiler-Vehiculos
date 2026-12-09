@@ -8,8 +8,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Models.Vehiculo.Enums;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class AcrissTipoTests
-{
+public class AcrissTipoTests {
     [TestCase(AcrissTipo.DosTresPuertas, 'B')]
     [TestCase(AcrissTipo.DosCuatroPuertas, 'C')]
     [TestCase(AcrissTipo.CuatroCincoPuertas, 'D')]
@@ -33,8 +32,7 @@ public class AcrissTipoTests
     [TestCase(AcrissTipo.FurgonetaComercial, 'K')]
     public void Valor_CasteadoAChar_DevuelveSuCodigoAcriss(
         AcrissTipo valor,
-        char codigoEsperado)
-    {
+        char codigoEsperado) {
         // Arrange
         // El valor y el código esperado se reciben del caso de prueba.
 
@@ -46,8 +44,7 @@ public class AcrissTipoTests
     }
 
     [Test]
-    public void Codigo_CasteadoAlEnum_DevuelveSuValor()
-    {
+    public void Codigo_CasteadoAlEnum_DevuelveSuValor() {
         // Arrange
         var valores = Enum.GetValues<AcrissTipo>();
 
@@ -59,8 +56,7 @@ public class AcrissTipoTests
     }
 
     [Test]
-    public void Valores_NoTienenDuplicados()
-    {
+    public void Valores_NoTienenDuplicados() {
         // Arrange
         var valores = Enum.GetValues<AcrissTipo>();
 
@@ -72,8 +68,7 @@ public class AcrissTipoTests
     }
 
     [Test]
-    public void Valores_SonLetrasMayusculasAscii()
-    {
+    public void Valores_SonLetrasMayusculasAscii() {
         // Arrange
         var valores = Enum.GetValues<AcrissTipo>();
 
@@ -86,8 +81,7 @@ public class AcrissTipoTests
 
     [TestCase('A')]
     [TestCase('Y')]
-    public void Valor_NoDefinido_NoEsReconocidoPorElEnum(char codigoInexistente)
-    {
+    public void Valor_NoDefinido_NoEsReconocidoPorElEnum(char codigoInexistente) {
         // Arrange
         // La flota no admite el tipo de dos ruedas ('Y'), según RF-03.
 

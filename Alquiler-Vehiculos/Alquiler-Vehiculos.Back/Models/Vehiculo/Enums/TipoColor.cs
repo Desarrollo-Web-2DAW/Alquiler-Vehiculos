@@ -1,7 +1,6 @@
 namespace Alquiler_Vehiculos.Models.Vehiculo.Enums;
 
-public enum TipoColor
-{
+public enum TipoColor {
     Rojo,
     Verde,
     Naranja,

@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Models.Usuarios.Clientes;
+namespace Alquiler_Vehiculos.Models.Usuarios.Clientes;
 
 /// <summary>
 /// Persona que alquila (RF-13, RF-14).

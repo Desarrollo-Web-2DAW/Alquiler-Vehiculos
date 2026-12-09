@@ -96,10 +96,12 @@ public class UsuariosModelTests {
         };
 
         // Assert
-        cliente.Should().BeEquivalentTo(new { Id = id, Nombre = "Lucia", Apellidos = "Fuertes", Email = "cliente@example.com", Telefono = "600123456",
+        cliente.Should().BeEquivalentTo(new {
+            Id = id, Nombre = "Lucia", Apellidos = "Fuertes", Email = "cliente@example.com", Telefono = "600123456",
             FechaNacimiento = new DateOnly(2000, 1, 1), Dni = "12345678Z", Nie = "X1234567L", Pasaporte = "ABC123",
             NumeroPermisoConducir = "PERMISO123", Activo = false, IsDeleted = true,
-            CreatedAt = fecha, UpdatedAt = fecha.AddDays(1), DeletedAt = fecha.AddDays(1) });
+            CreatedAt = fecha, UpdatedAt = fecha.AddDays(1), DeletedAt = fecha.AddDays(1)
+        });
     }
 
     [Test]
@@ -116,9 +118,11 @@ public class UsuariosModelTests {
         };
 
         // Assert
-        trabajador.Should().BeEquivalentTo(new { Id = id, Nombre = "Ana", Apellidos = "Lopez", Email = "trabajador@example.com", Telefono = "600123456",
+        trabajador.Should().BeEquivalentTo(new {
+            Id = id, Nombre = "Ana", Apellidos = "Lopez", Email = "trabajador@example.com", Telefono = "600123456",
             FechaNacimiento = new DateOnly(1990, 1, 1), Dni = "12345678Z", FechaIngreso = new DateOnly(2020, 1, 1), Tipo = TipoTrabajador.Operaciones,
-            Activo = false, IsDeleted = true, CreatedAt = fecha, UpdatedAt = fecha.AddDays(1), DeletedAt = fecha.AddDays(1) });
+            Activo = false, IsDeleted = true, CreatedAt = fecha, UpdatedAt = fecha.AddDays(1), DeletedAt = fecha.AddDays(1)
+        });
     }
 
     [Test]
@@ -129,8 +133,10 @@ public class UsuariosModelTests {
         var fecha = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         // Act
-        var cuentaCliente = new User { ClienteId = cliente.Id, Cliente = cliente, IsDeleted = true,
-            DeletedAt = fecha, CreatedAt = fecha.AddDays(-1), UpdatedAt = fecha };
+        var cuentaCliente = new User {
+            ClienteId = cliente.Id, Cliente = cliente, IsDeleted = true,
+            DeletedAt = fecha, CreatedAt = fecha.AddDays(-1), UpdatedAt = fecha
+        };
         var cuentaTrabajador = new User { TrabajadorId = trabajador.Id, Trabajador = trabajador };
 
         // Assert

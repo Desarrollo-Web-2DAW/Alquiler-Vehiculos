@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Enums;
+namespace Alquiler_Vehiculos.Enums;
 
 public enum ResultadoGuardadoReserva {
     Ok,

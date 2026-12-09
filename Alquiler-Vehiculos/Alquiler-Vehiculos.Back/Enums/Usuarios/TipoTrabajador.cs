@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Enums.Usuarios;
+namespace Alquiler_Vehiculos.Enums.Usuarios;
 
 /// <summary>
 /// Tipo de trabajador (RF-12). Solo el tipo <see cref="Mecanico"/> abre y cierra partes (RF-08).

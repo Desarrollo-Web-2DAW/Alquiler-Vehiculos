@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Analytics;
+using Alquiler_Vehiculos.Dto.Analytics;
 using Alquiler_Vehiculos.Enums.Analytics;
 using Cassandra;
 using ISession = Cassandra.ISession;
@@ -73,7 +73,7 @@ public class EstadisticasRepository(ISession session) : IEstadisticasRepository 
             }
         }
     }
-    
+
     public async Task ReemplazarModelosMasReservadosAsync(string periodo, IEnumerable<ModeloMasReservadoDto> modelos, CancellationToken ct = default) {
         ct.ThrowIfCancellationRequested();
 

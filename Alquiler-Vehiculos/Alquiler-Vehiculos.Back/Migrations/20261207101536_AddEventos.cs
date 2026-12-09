@@ -1,20 +1,16 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations
-{
+namespace Alquiler_Vehiculos.Migrations {
     /// <inheritdoc />
-    public partial class AddEventos : Migration
-    {
+    public partial class AddEventos : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "eventos",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ReservaId = table.Column<Guid>(type: "uuid", nullable: true),
                     VehiculoId = table.Column<string>(type: "character varying(11)", maxLength: 11, nullable: false),
@@ -31,8 +27,7 @@ namespace Alquiler_Vehiculos.Migrations
                     IntentosExportacion = table.Column<int>(type: "integer", nullable: false),
                     UltimoError = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_eventos", x => x.Id);
                     table.ForeignKey(
                         name: "FK_eventos_reservas_ReservaId",
@@ -54,8 +49,7 @@ namespace Alquiler_Vehiculos.Migrations
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.DropTable(
                 name: "eventos");
         }

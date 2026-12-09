@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Alquiler_Vehiculos.Repositories.Storage;
 
-public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> logger) : IFotoRepository   
-{
+public class FotoRepository(PostgreDbContext context, ILogger<FotoRepository> logger) : IFotoRepository {
     /// <inheritdoc cref="IFotoRepository.Create" />
     public async Task<Foto> Create(Foto item) {
         logger.LogInformation("Creando Foto {Nombre} en {Ruta}", item.Nombre, item.Ruta);
@@ -13,7 +12,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         await context.SaveChangesAsync();
         return item;
     }
-    
+
     /// <inheritdoc cref="IFotoRepository.SoftDelete" />
     public async Task<bool> SoftDelete(string key) {
         logger.LogInformation("Realizando borrado lógico de Foto ID: {Id}", key);
@@ -30,7 +29,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         return true;
     }
 
-   /// <inheritdoc cref="IFotoRepository.GetById" />
+    /// <inheritdoc cref="IFotoRepository.GetById" />
     public async Task<Foto?> GetById(string key) {
         logger.LogDebug("Obteniendo Foto por ID: {Key}", key);
         return await context.Set<Foto>()
@@ -39,13 +38,12 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
     }
 
     /// <inheritdoc cref="IFotoRepository.Update" />
-    public async Task<Foto?> Update(string key, Foto item) 
-    {
+    public async Task<Foto?> Update(string key, Foto item) {
         logger.LogInformation("Actualizando Foto ID: {Id}", key);
-    
+
         Foto? existente = await context.Set<Foto>().FirstOrDefaultAsync(f => f.Nombre == key);
         if (existente == null || existente.DeletedAt != null) return null;
-        
+
         var actualizado = existente with {
             Ruta = item.Ruta,
             Extension = item.Extension,
@@ -54,10 +52,10 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             UpdatedAt = DateTime.UtcNow,
             DeletedAt = item.DeletedAt
         };
-        
+
         context.Entry(existente).CurrentValues.SetValues(actualizado);
         await context.SaveChangesAsync();
-    
+
         return actualizado;
     }
 
@@ -71,8 +69,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
     }
 
     /// <inheritdoc cref="IFotoRepository.ExistById" />
-    public async Task<bool> ExistById(string name)
-    {
+    public async Task<bool> ExistById(string name) {
         logger.LogDebug("Verificando existencia de Foto por Id: {Name}", name);
         return await context.Set<Foto>()
             .IgnoreQueryFilters()
@@ -81,8 +78,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
     }
 
     /// <inheritdoc cref="IFotoRepository.IsReferencedByVehicle" />
-    public async Task<bool> IsReferencedByVehicle(string name)
-    {
+    public async Task<bool> IsReferencedByVehicle(string name) {
         logger.LogDebug("Comprobando si algún vehículo referencia la Foto: {Name}", name);
         // Se incluyen los vehículos dados de baja: su foto forma parte del histórico (RF-48).
         return await context.Vehiculos
@@ -92,34 +88,32 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
     }
 
     /// <inheritdoc cref="IFotoRepository.Restore" />
-    public async Task<Foto?> Restore(string name)
-    {
+    public async Task<Foto?> Restore(string name) {
         logger.LogInformation("Restaurando Foto ID: {Id}", name);
-        
+
         Foto? existente = await context.Set<Foto>().FirstOrDefaultAsync(f => f.Nombre == name);
         if (existente == null) return null;
-        
+
         var actualizado = existente with {
             Activo = true,
             UpdatedAt = DateTime.UtcNow,
             DeletedAt = null
         };
-        
+
         context.Entry(existente).CurrentValues.SetValues(actualizado);
         await context.SaveChangesAsync();
-    
+
         return actualizado;
     }
-    
+
     /// <inheritdoc cref="IFotoRepository.HardDelete" />
-    public async Task<bool> HardDelete(string name)
-    {
+    public async Task<bool> HardDelete(string name) {
         logger.LogInformation("Realizando el borrado físico de la foto con el ID: {Name}", name);
-        
+
         var rowsAffected = await context.Set<Foto>()
             .Where(f => f.Nombre == name)
             .ExecuteDeleteAsync();
-        
+
         return rowsAffected > 0;
     }
 }

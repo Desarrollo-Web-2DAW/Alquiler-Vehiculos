@@ -3,18 +3,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations
-{
+namespace Alquiler_Vehiculos.Migrations {
     /// <inheritdoc />
-    public partial class AddOficina : Migration
-    {
+    public partial class AddOficina : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "oficina",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Nombre = table.Column<string>(type: "text", nullable: false),
                     Direccion = table.Column<string>(type: "text", nullable: false),
@@ -32,8 +28,7 @@ namespace Alquiler_Vehiculos.Migrations
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_oficina", x => x.Id);
                     table.CheckConstraint("CK_oficina_unica", "\"Id\" = '11111111-1111-1111-1111-111111111111'");
                     table.ForeignKey(
@@ -51,8 +46,7 @@ namespace Alquiler_Vehiculos.Migrations
         }
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.DropTable(
                 name: "oficina");
         }

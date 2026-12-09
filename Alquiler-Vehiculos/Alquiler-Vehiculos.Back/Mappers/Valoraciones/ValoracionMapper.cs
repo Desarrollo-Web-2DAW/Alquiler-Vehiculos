@@ -8,8 +8,7 @@ using Alquiler_Vehiculos.Models.Valoraciones;
 /// Clase estática que sirve como base para crear métodos de extensión
 /// para intercambiar datos entre las entidades de Valoracion y sus DTOs.
 /// </summary>
-public static class ValoracionMapper
-{
+public static class ValoracionMapper {
     /// <summary>
     /// Parte de un <see cref="CreateValoracionDto"/> para crear una
     /// entidad <see cref="Valoracion"/>.
@@ -21,10 +20,8 @@ public static class ValoracionMapper
     public static Valoracion ToModel(
         this CreateValoracionDto dto,
         Guid clienteId,
-        string vehiculoId)
-    {
-        return new Valoracion
-        {
+        string vehiculoId) {
+        return new Valoracion {
             ReservaId = dto.ReservaId,
             VehiculoId = vehiculoId,
             ClienteId = clienteId,
@@ -41,8 +38,7 @@ public static class ValoracionMapper
     /// </summary>
     /// <param name="valoracion">Entidad de valoración.</param>
     /// <returns>DTO <see cref="ValoracionDto"/>.</returns>
-    public static ValoracionDto ToDto(this Valoracion valoracion)
-    {
+    public static ValoracionDto ToDto(this Valoracion valoracion) {
         return new ValoracionDto(
             Id: valoracion.Id,
             Puntuacion: valoracion.Puntuacion,

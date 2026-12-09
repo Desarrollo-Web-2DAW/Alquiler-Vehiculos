@@ -178,7 +178,7 @@ public class UpdateVehiculoValidatorTests {
         // Arrange
         var dto = CrearDtoValido();
         AsignarTexto(dto, campo, new string('a', longitud));
-        
+
         // Ajustamos el artículo y nombre según la propiedad real
         var nombre = campo == "Marca" ? "La marca" : "El modelo";
         var mensaje = longitud < 2 ? $"{nombre} no puede tener menos de 2 caracteres."
@@ -189,12 +189,9 @@ public class UpdateVehiculoValidatorTests {
 
         // Assert
         resultado.IsValid.Should().Be(valido);
-        if (valido) 
-        {
+        if (valido) {
             resultado.Errors.Should().BeEmpty();
-        }
-        else 
-        {
+        } else {
             resultado.Errors.Should().ContainSingle(e => e.PropertyName == campo && e.ErrorMessage == mensaje);
         }
     }

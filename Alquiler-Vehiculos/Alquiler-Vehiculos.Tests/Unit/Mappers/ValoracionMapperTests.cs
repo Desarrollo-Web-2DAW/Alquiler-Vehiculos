@@ -12,8 +12,7 @@ namespace Alquiler_Vehiculos.Tests.Unit.Mappers;
 /// </summary>
 [TestFixture]
 [Category("Unit")]
-public class ValoracionMapperTests
-{
+public class ValoracionMapperTests {
     private static readonly Guid Id = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid ReservaId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid ClienteId = Guid.Parse("33333333-3333-3333-3333-333333333333");
@@ -22,8 +21,7 @@ public class ValoracionMapperTests
 
     private static CreateValoracionDto CrearDto() => new(ReservaId, 5, "Excelente experiencia");
 
-    private static Valoracion CrearModelo() => new()
-    {
+    private static Valoracion CrearModelo() => new() {
         Id = Id,
         ReservaId = ReservaId,
         VehiculoId = VehiculoId,
@@ -36,8 +34,7 @@ public class ValoracionMapperTests
     };
 
     [Test]
-    public void ToModel_ConDtoValido_CopiaLasPropiedadesDeNegocio()
-    {
+    public void ToModel_ConDtoValido_CopiaLasPropiedadesDeNegocio() {
         // Arrange
         var dto = CrearDto();
 
@@ -45,8 +42,7 @@ public class ValoracionMapperTests
         var modelo = dto.ToModel(ClienteId, VehiculoId);
 
         // Assert
-        modelo.Should().BeEquivalentTo(new
-        {
+        modelo.Should().BeEquivalentTo(new {
             ReservaId,
             VehiculoId,
             ClienteId,
@@ -56,8 +52,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToModel_Siempre_GeneraUnIdNuevo()
-    {
+    public void ToModel_Siempre_GeneraUnIdNuevo() {
         // Arrange
         var dto = CrearDto();
 
@@ -71,8 +66,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToModel_CuandoSeCrea_RegistraLaFechaActualDeCreacionYValoracion()
-    {
+    public void ToModel_CuandoSeCrea_RegistraLaFechaActualDeCreacionYValoracion() {
         // Arrange
         var antes = DateTime.UtcNow;
 
@@ -85,8 +79,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToModel_CuandoSeCrea_NoTieneFechaDeModificacion()
-    {
+    public void ToModel_CuandoSeCrea_NoTieneFechaDeModificacion() {
         // Act
         var modelo = CrearDto().ToModel(ClienteId, VehiculoId);
 
@@ -95,8 +88,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToModel_UsaClienteYVehiculoRecibidosPorParametro()
-    {
+    public void ToModel_UsaClienteYVehiculoRecibidosPorParametro() {
         // Arrange
         var otroCliente = Guid.NewGuid();
         const string otroVehiculo = "000000000000000000000099";
@@ -110,8 +102,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos()
-    {
+    public void ToDto_ConModelo_DevuelveUnDtoConLosMismosDatos() {
         // Arrange
         var modelo = CrearModelo();
 
@@ -123,8 +114,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToDto_NoExponeDatosInternos()
-    {
+    public void ToDto_NoExponeDatosInternos() {
         // Act
         var propiedades = typeof(ValoracionDto).GetProperties().Select(p => p.Name);
 
@@ -133,8 +123,7 @@ public class ValoracionMapperTests
     }
 
     [Test]
-    public void ToModel_YToDto_IdaYVuelta_ConservaPuntuacionYTexto()
-    {
+    public void ToModel_YToDto_IdaYVuelta_ConservaPuntuacionYTexto() {
         // Arrange
         var dto = CrearDto();
 

@@ -1,9 +1,9 @@
-﻿using Alquiler_Vehiculos.Enums.Usuarios;
+using Alquiler_Vehiculos.Enums.Usuarios;
 
 namespace Alquiler_Vehiculos.Dto.Trabajadores;
 
 public class TrabajadorResponseDto {
-    public Guid Id  { get; set; }
+    public Guid Id { get; set; }
     public string Nombre { get; set; } = string.Empty;
     public string Apellidos { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;

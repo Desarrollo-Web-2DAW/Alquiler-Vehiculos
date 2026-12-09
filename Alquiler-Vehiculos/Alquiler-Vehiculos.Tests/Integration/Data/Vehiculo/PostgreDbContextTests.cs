@@ -64,15 +64,15 @@ public class PostgreDbContextTests {
 
     private static VehiculoModel CrearVehiculo(Foto foto, long concesionario,
         string matricula = "1234BCD", decimal precio = 45.50m, bool incluirFoto = true) => new() {
-        FotoFk = foto.Nombre, Foto = incluirFoto ? foto : null!, Matrícula = matricula,
-        Marca = "Toyota", Modelo = "Corolla", Acriss = "ILAH",
-        Carroceria = TipoCarroceria.Sedan, Combustible = TipoCombustible.Hibrido,
-        Transmision = TipoTransmision.Automatica,
-        Color = TipoColor.Azul, PrecioBaseDia = precio, Plazas = 5,
-        MaleteroLitros = 361, AutonomiaKm = 700, Kilometraje = 12000,
-        FechaUltimaRevision = Fecha, ConesionarioFk = concesionario, Activo = true,
-        CreatedAt = Fecha
-    };
+            FotoFk = foto.Nombre, Foto = incluirFoto ? foto : null!, Matrícula = matricula,
+            Marca = "Toyota", Modelo = "Corolla", Acriss = "ILAH",
+            Carroceria = TipoCarroceria.Sedan, Combustible = TipoCombustible.Hibrido,
+            Transmision = TipoTransmision.Automatica,
+            Color = TipoColor.Azul, PrecioBaseDia = precio, Plazas = 5,
+            MaleteroLitros = 361, AutonomiaKm = 700, Kilometraje = 12000,
+            FechaUltimaRevision = Fecha, ConesionarioFk = concesionario, Activo = true,
+            CreatedAt = Fecha
+        };
 
     private async Task<VehiculoModel> GuardarVehiculo() {
         var concesionario = await GuardarConcesionario();

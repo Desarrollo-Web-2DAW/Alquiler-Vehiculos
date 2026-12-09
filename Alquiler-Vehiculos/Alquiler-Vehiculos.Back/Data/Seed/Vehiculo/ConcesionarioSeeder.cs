@@ -7,7 +7,7 @@ namespace Alquiler_Vehiculos.Data.Seed.Vehiculo;
 
 /// <summary>Datos iniciales de concesionarios ficticios para desarrollo.</summary>
 public static class ConcesionarioSeeder {
-    
+
     /// <summary>
     /// Inserta los concesionarios solo si la tabla está vacía, sin borrar datos existentes.
     /// El esquema de PostgreSQL debe estar creado antes de llamar a este método.

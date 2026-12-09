@@ -16,8 +16,7 @@ namespace Alquiler_Vehiculos.Controllers.Reservas;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
-public class ExtraController(IExtraService service) : ControllerBase
-{
+public class ExtraController(IExtraService service) : ControllerBase {
     /// <summary>
     /// Obtiene todos los extras activos disponibles para los usuarios.
     /// </summary>
@@ -26,8 +25,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<ExtraDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<ExtraDto>>> GetAll()
-    {
+    public async Task<ActionResult<IEnumerable<ExtraDto>>> GetAll() {
         return Ok(await service.GetAll());
     }
 
@@ -42,8 +40,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(ExtraDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExtraDto>> GetByNombre(string nombre)
-    {
+    public async Task<ActionResult<ExtraDto>> GetByNombre(string nombre) {
         return (await service.GetByNombre(nombre)).Match(
             response => Ok(response),
             error => error.ToHttpResult<ExtraDto>()
@@ -65,8 +62,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ExtraDto>> GetById(Guid id)
-    {
+    public async Task<ActionResult<ExtraDto>> GetById(Guid id) {
         return (await service.GetById(id)).Match(
             response => Ok(response),
             error => error.ToHttpResult<ExtraDto>()
@@ -85,8 +81,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<ExtraDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<ExtraDto>>> GetAllHistory()
-    {
+    public async Task<ActionResult<IEnumerable<ExtraDto>>> GetAllHistory() {
         return (await service.GetAllHistory()).Match(
             response => Ok(response),
             error => error.ToHttpResult<IEnumerable<ExtraDto>>()
@@ -112,8 +107,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ExtraDto>> Create(
-        [FromBody] CreateExtraDto dto)
-    {
+        [FromBody] CreateExtraDto dto) {
         return (await service.Create(dto)).Match(
             response => CreatedAtAction(
                 nameof(GetById),
@@ -147,8 +141,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<ExtraDto>> Update(
         Guid id,
-        [FromBody] UpdateExtraDto dto)
-    {
+        [FromBody] UpdateExtraDto dto) {
         return (await service.Update(dto, id)).Match(
             response => Ok(response),
             error => error.ToHttpResult<ExtraDto>()
@@ -172,8 +165,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<bool>> SoftDelete(Guid id)
-    {
+    public async Task<ActionResult<bool>> SoftDelete(Guid id) {
         return (await service.SoftDelete(id)).Match(
             response => Ok(response),
             error => error.ToHttpResult<bool>()
@@ -197,8 +189,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<bool>> HardDelete(Guid id)
-    {
+    public async Task<ActionResult<bool>> HardDelete(Guid id) {
         return (await service.HardDelete(id)).Match(
             response => Ok(response),
             error => error.ToHttpResult<bool>()
@@ -222,8 +213,7 @@ public class ExtraController(IExtraService service) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<ExtraDto>> Restore(Guid id)
-    {
+    public async Task<ActionResult<ExtraDto>> Restore(Guid id) {
         return (await service.Restore(id)).Match(
             response => Ok(response),
             error => error.ToHttpResult<ExtraDto>()

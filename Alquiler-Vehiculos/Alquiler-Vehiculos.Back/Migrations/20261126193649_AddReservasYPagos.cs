@@ -1,20 +1,16 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Alquiler_Vehiculos.Migrations
-{
+namespace Alquiler_Vehiculos.Migrations {
     /// <inheritdoc />
-    public partial class AddReservasYPagos : Migration
-    {
+    public partial class AddReservasYPagos : Migration {
         /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
+        protected override void Up(MigrationBuilder migrationBuilder) {
             migrationBuilder.CreateTable(
                 name: "reservas",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Codigo = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                     ClienteId = table.Column<Guid>(type: "uuid", nullable: false),
@@ -38,8 +34,7 @@ namespace Alquiler_Vehiculos.Migrations
                     IsDeleted = table.Column<bool>(type: "boolean", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_reservas", x => x.Id);
                     table.ForeignKey(
                         name: "FK_reservas_clientes_ClienteId",
@@ -57,8 +52,7 @@ namespace Alquiler_Vehiculos.Migrations
 
             migrationBuilder.CreateTable(
                 name: "cambios_estado_reserva",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ReservaId = table.Column<Guid>(type: "uuid", nullable: false),
                     EstadoAnterior = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
@@ -67,8 +61,7 @@ namespace Alquiler_Vehiculos.Migrations
                     Motivo = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     FechaCambio = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_cambios_estado_reserva", x => x.Id);
                     table.ForeignKey(
                         name: "FK_cambios_estado_reserva_reservas_ReservaId",
@@ -86,8 +79,7 @@ namespace Alquiler_Vehiculos.Migrations
 
             migrationBuilder.CreateTable(
                 name: "lineas_reserva",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ReservaId = table.Column<Guid>(type: "uuid", nullable: false),
                     Tipo = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
@@ -98,8 +90,7 @@ namespace Alquiler_Vehiculos.Migrations
                     PolizaId = table.Column<Guid>(type: "uuid", nullable: true),
                     ExtraId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_lineas_reserva", x => x.Id);
                     table.ForeignKey(
                         name: "FK_lineas_reserva_reservas_ReservaId",
@@ -111,8 +102,7 @@ namespace Alquiler_Vehiculos.Migrations
 
             migrationBuilder.CreateTable(
                 name: "pagos",
-                columns: table => new
-                {
+                columns: table => new {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     ReservaId = table.Column<Guid>(type: "uuid", nullable: false),
                     Importe = table.Column<decimal>(type: "numeric(10,2)", precision: 10, scale: 2, nullable: false),
@@ -126,8 +116,7 @@ namespace Alquiler_Vehiculos.Migrations
                     ReferenciaPasarela = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     MotivoRechazo = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true)
                 },
-                constraints: table =>
-                {
+                constraints: table => {
                     table.PrimaryKey("PK_pagos", x => x.Id);
                     table.ForeignKey(
                         name: "FK_pagos_reservas_ReservaId",
@@ -184,8 +173,8 @@ namespace Alquiler_Vehiculos.Migrations
                 name: "IX_reservas_VehiculoId_Estado",
                 table: "reservas",
                 columns: new[] { "VehiculoId", "Estado" });
-            
-            
+
+
             // Garantía declarativa de concurrencia en PostgreSQL (RF-30, RNF-01):
             // impide a nivel de motor que dos reservas vivas solapen el mismo vehículo.
             migrationBuilder.Sql("CREATE EXTENSION IF NOT EXISTS btree_gist;");
@@ -200,17 +189,16 @@ namespace Alquiler_Vehiculos.Migrations
                                  WHERE ("Estado" IN ('Pendiente', 'Confirmada', 'EnCurso') AND NOT "IsDeleted");
                                  """);
         }
-        
-        
+
+
 
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
+        protected override void Down(MigrationBuilder migrationBuilder) {
             migrationBuilder.Sql("""
                                  ALTER TABLE reservas
                                  DROP CONSTRAINT IF EXISTS "EX_reservas_vehiculo_solape";
                                  """);
-            
+
             migrationBuilder.DropTable(
                 name: "cambios_estado_reserva");
 

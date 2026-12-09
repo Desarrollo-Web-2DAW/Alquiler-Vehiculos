@@ -1,4 +1,4 @@
-﻿namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Concesionario;
+namespace Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Concesionario;
 
 /// <summary>
 /// Datos de entrada para crear un concesionario.

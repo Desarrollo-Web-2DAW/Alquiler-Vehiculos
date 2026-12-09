@@ -9,16 +9,16 @@ namespace Alquiler_Vehiculos.Models.Reservas;
 /// </summary>
 public class CambioEstadoReserva {
     public Guid Id { get; set; }
-    
+
     public Guid ReservaId { get; set; }
     public Reserva Reserva { get; set; } = null!;
-    
+
     public EstadoReserva? EstadoAnterior { get; set; }
     public EstadoReserva EstadoNuevo { get; set; }
-    
+
     public Guid? RealizadoPorUsuarioId { get; set; }
     public User? RealizadoPorUsuario { get; set; }
-    
+
     public string? Motivo { get; set; }
     public DateTime FechaCambio { get; set; } = DateTime.UtcNow;
 }

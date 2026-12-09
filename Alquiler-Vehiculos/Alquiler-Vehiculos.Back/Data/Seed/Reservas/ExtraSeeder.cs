@@ -8,17 +8,14 @@ namespace Alquiler_Vehiculos.Data.Seed.Reservas;
 /// <summary>
 /// Datos iniciales de extras ficticios para el catálogo de reservas.
 /// </summary>
-public static class ExtraSeeder
-{
+public static class ExtraSeeder {
     /// <summary>
     /// Inserta los extras iniciales únicamente si la tabla está vacía,
     /// sin modificar ni eliminar datos existentes.
     /// El esquema de PostgreSQL debe estar creado antes de llamar a este método.
     /// </summary>
-    public static async Task SeedAsync(AppDbContextUsuarios context)
-    {
-        if (await context.Extras.IgnoreQueryFilters().AnyAsync())
-        {
+    public static async Task SeedAsync(AppDbContextUsuarios context) {
+        if (await context.Extras.IgnoreQueryFilters().AnyAsync()) {
             Log.Information("Extras: ya existen datos, no se ejecuta la semilla.");
             return;
         }
@@ -36,8 +33,7 @@ public static class ExtraSeeder
     /// </summary>
     /// <param name="fecha">Fecha de creación de los registros.</param>
     /// <returns>Array de extras iniciales.</returns>
-    internal static Extra[] BuildExtras(DateTime fecha)
-    {
+    internal static Extra[] BuildExtras(DateTime fecha) {
         return
         [
             new Extra(

@@ -20,7 +20,7 @@ namespace Alquiler_Vehiculos.Controllers.Vehiculo;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
-public class 
+public class
     VehiculoController(IVehiculoService service) : ControllerBase {
 
     /// <summary>
@@ -129,8 +129,7 @@ public class
         [FromForm] int autonomiaKm,
         [FromForm] int kilometraje,
         [FromForm] string fechaUltimaRevision,
-        [FromForm] long concesionario) 
-    {
+        [FromForm] long concesionario) {
         var dto = new CreateVehiculoDto {
             Foto = foto,
             Matricula = matricula,
@@ -151,7 +150,7 @@ public class
         return result.Match(response => CreatedAtAction(nameof(GetById), new { id = response.Id }, response), error => error.ToHttpResult<VehiculoDto>());
     }
 
-    
+
     /// <summary>
     /// Actualiza un vehículo recibiendo los datos campo por campo y, opcionalmente, una foto nueva.
     /// Si no se envía el campo <c>foto</c>, el vehículo conserva su foto actual.
@@ -180,8 +179,7 @@ public class
         [FromForm] int autonomiaKm,
         [FromForm] int kilometraje,
         [FromForm] string fechaUltimaRevision,
-        [FromForm] long concesionario)
-    {
+        [FromForm] long concesionario) {
         var dto = new UpdateVehiculoDto {
             Foto = foto,
             Matricula = matricula,

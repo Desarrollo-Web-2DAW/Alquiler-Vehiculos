@@ -77,8 +77,7 @@ public class AuthServiceIntegrationTests {
 
     [OneTimeTearDown]
     public async Task LiberarRecursos() {
-        try { if (_provider is not null) await _provider.DisposeAsync(); }
-        finally { if (_container is not null) await _container.DisposeAsync(); }
+        try { if (_provider is not null) await _provider.DisposeAsync(); } finally { if (_container is not null) await _container.DisposeAsync(); }
     }
 
     private SignupDto CrearAlta() => new() {

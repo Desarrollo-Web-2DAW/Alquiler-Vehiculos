@@ -10,7 +10,7 @@ public class ApiSettings {
     /// Nombre con el que se identifica la API en los mensajes de arranque.
     /// </summary>
     public string Nombre { get; set; } = "Alquiler-Vehiculos API";
-    
+
     /// <summary>
     /// Texto informativo que se muestra junto al nombre de la API al iniciar.
     /// </summary>

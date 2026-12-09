@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Enums.Usuarios;
+using Alquiler_Vehiculos.Enums.Usuarios;
 
 namespace Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 

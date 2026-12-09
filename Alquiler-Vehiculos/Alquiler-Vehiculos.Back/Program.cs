@@ -62,8 +62,7 @@ try {
     if (app.Environment.IsDevelopment()) {
         app.MapOpenApi();
         app.UseSwaggerUiIfDevelopment();
-    }
-    else if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
+    } else if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
 
     app.UseCors(SignalRExtensions.CorsPolicy);
     app.UseAuthentication();
@@ -78,14 +77,11 @@ try {
         await Alquiler_Vehiculos.Data.Seed.OperativaSeeder.SeedAsync(app.Services);
 
     await app.RunAsync();
-}
-catch (HostAbortedException) {
+} catch (HostAbortedException) {
     // Normal al ejecutar `dotnet ef`.
-}
-catch (Exception ex) {
+} catch (Exception ex) {
     Log.Fatal(ex, "La aplicación terminó de forma inesperada");
-}
-finally {
+} finally {
     await Log.CloseAndFlushAsync();
 }
 
