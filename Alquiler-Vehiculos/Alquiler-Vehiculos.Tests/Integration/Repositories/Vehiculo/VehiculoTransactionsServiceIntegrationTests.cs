@@ -5,7 +5,6 @@ using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
@@ -25,7 +24,7 @@ namespace Alquiler_Vehiculos.Tests.Integration.Repositories;
 [Category("Integration")]
 [NonParallelizable]
 public class VehiculoTransactionsServiceIntegrationTests : RepositoryTestBase {
-    private static VehiculoTransactionsService CrearServicio(PostgreDbContext db, IFotoRepositoryRefactor? fotos = null) =>
+    private static VehiculoTransactionsService CrearServicio(PostgreDbContext db, IFotoRepository? fotos = null) =>
         new(
             new VehiculoRepository(db, NullLogger<VehiculoRepository>.Instance),
             fotos ?? new FotoRepository(db, NullLogger<FotoRepository>.Instance),
@@ -75,7 +74,7 @@ public class VehiculoTransactionsServiceIntegrationTests : RepositoryTestBase {
     public async Task SoftDeleteAsync_FallaLaBajaDeLaFoto_RevierteLaBajaDelVehiculo() {
         // Arrange: solo la foto se simula; el vehículo se escribe de verdad y debe deshacerse.
         var original = await GuardarVehiculo();
-        var fotos = new Mock<IFotoRepositoryRefactor>();
+        var fotos = new Mock<IFotoRepository>();
         fotos.Setup(r => r.SoftDelete(original.FotoFk)).ReturnsAsync(false);
         await using var db = CrearContexto();
 
@@ -148,7 +147,7 @@ public class VehiculoTransactionsServiceIntegrationTests : RepositoryTestBase {
         // Arrange
         var original = await GuardarVehiculo(activo: false);
         await DarDeBajaFoto(original.FotoFk);
-        var fotos = new Mock<IFotoRepositoryRefactor>();
+        var fotos = new Mock<IFotoRepository>();
         fotos.Setup(r => r.Restore(original.FotoFk)).ReturnsAsync((Foto?)null);
         await using var db = CrearContexto();
 

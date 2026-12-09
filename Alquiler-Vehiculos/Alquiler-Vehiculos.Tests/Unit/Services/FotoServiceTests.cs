@@ -3,7 +3,7 @@ using Alquiler_Vehiculos.Dto.StorageRefactor;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Models.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Services.Storage;
 using Alquiler_Vehiculos.Validators.Storage;
 using CSharpFunctionalExtensions;
@@ -25,14 +25,14 @@ public class FotoServiceTests {
     private const string Nombre = "20260101000000_abcd1234.jpg";
     private const string Ruta = "/uploads/vehiculos/" + Nombre;
 
-    private Mock<IFotoRepositoryRefactor> _repository = null!;
+    private Mock<IFotoRepository> _repository = null!;
     private Mock<IStorageService> _storage = null!;
     private Mock<ILogger<FotoService>> _logger = null!;
     private FotoService _service = null!;
 
     [SetUp]
     public void SetUp() {
-        _repository = new Mock<IFotoRepositoryRefactor>();
+        _repository = new Mock<IFotoRepository>();
         _storage = new Mock<IStorageService>();
         _storage.Setup(s => s.GetFileName(It.IsAny<string>())).Returns((string ruta) => Path.GetFileName(ruta));
         _storage.Setup(s => s.SaveFileAsync(It.IsAny<IFormFile>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))

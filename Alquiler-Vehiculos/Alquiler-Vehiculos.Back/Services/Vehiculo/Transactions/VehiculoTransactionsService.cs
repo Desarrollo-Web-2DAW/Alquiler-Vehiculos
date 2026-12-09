@@ -3,7 +3,7 @@ using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
 using CSharpFunctionalExtensions;
@@ -18,7 +18,7 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// </summary>
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
-    IFotoRepositoryRefactor fotoRepositoryRefactor,
+    IFotoRepository fotoRepository,
     ITransactionManager transactionManager,
     ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService
 {
@@ -61,7 +61,7 @@ public sealed class VehiculoTransactionsService(
 
             if (!string.IsNullOrEmpty(restaurado.FotoFk))
             {
-                var fotoRestaurada = await fotoRepositoryRefactor.Restore(restaurado.FotoFk);
+                var fotoRestaurada = await fotoRepository.Restore(restaurado.FotoFk);
                 if (fotoRestaurada == null)
                 {
                     return Result.Failure<VehiculoModel, DomainError>(FotoError.NoSePudoRestaurar(restaurado.FotoFk));
@@ -94,7 +94,7 @@ public sealed class VehiculoTransactionsService(
                 return Result.Failure<bool, DomainError>(VehiculoError.NoDisponibleParaBaja(ultimo.Estado));
             }
 
-            if (!string.IsNullOrEmpty(vehiculo.FotoFk) && !await fotoRepositoryRefactor.SoftDelete(vehiculo.FotoFk))
+            if (!string.IsNullOrEmpty(vehiculo.FotoFk) && !await fotoRepository.SoftDelete(vehiculo.FotoFk))
                 return Result.Failure<bool, DomainError>(FotoError.NoSePudoDarDeBaja(vehiculo.FotoFk));
 
             return Result.Success<bool, DomainError>(true);

@@ -1,13 +1,12 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Models.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Microsoft.EntityFrameworkCore;
 
 namespace Alquiler_Vehiculos.Repositories.Storage;
 
-public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> logger) : IFotoRepositoryRefactor   
+public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> logger) : IFotoRepository   
 {
-    /// <inheritdoc cref="IFotoRepositoryRefactor.Create" />
+    /// <inheritdoc cref="IFotoRepository.Create" />
     public async Task<Foto> Create(Foto item) {
         logger.LogInformation("Creando Foto {Nombre} en {Ruta}", item.Nombre, item.Ruta);
         await context.Set<Foto>().AddAsync(item);
@@ -15,7 +14,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         return item;
     }
     
-    /// <inheritdoc cref="IFotoRepositoryRefactor.SoftDelete" />
+    /// <inheritdoc cref="IFotoRepository.SoftDelete" />
     public async Task<bool> SoftDelete(string key) {
         logger.LogInformation("Realizando borrado lógico de Foto ID: {Id}", key);
         var existente = await context.Fotos.FirstOrDefaultAsync(f => f.Nombre == key);
@@ -31,7 +30,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         return true;
     }
 
-   /// <inheritdoc cref="IFotoRepositoryRefactor.GetById" />
+   /// <inheritdoc cref="IFotoRepository.GetById" />
     public async Task<Foto?> GetById(string key) {
         logger.LogDebug("Obteniendo Foto por ID: {Key}", key);
         return await context.Set<Foto>()
@@ -39,7 +38,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             .FirstOrDefaultAsync(f => f.Nombre == key);
     }
 
-    /// <inheritdoc cref="IFotoRepositoryRefactor.Update" />
+    /// <inheritdoc cref="IFotoRepository.Update" />
     public async Task<Foto?> Update(string key, Foto item) 
     {
         logger.LogInformation("Actualizando Foto ID: {Id}", key);
@@ -62,7 +61,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         return actualizado;
     }
 
-    /// <inheritdoc cref="IFotoRepositoryRefactor.GetAll" />
+    /// <inheritdoc cref="IFotoRepository.GetAll" />
     public async Task<IEnumerable<Foto>> GetAll() {
         logger.LogDebug("Obteniendo todas las Fotos");
         return await context.Set<Foto>()
@@ -71,7 +70,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             .ToListAsync();
     }
 
-    /// <inheritdoc cref="IFotoRepositoryRefactor.ExistById" />
+    /// <inheritdoc cref="IFotoRepository.ExistById" />
     public async Task<bool> ExistById(string name)
     {
         logger.LogDebug("Verificando existencia de Foto por Id: {Name}", name);
@@ -81,7 +80,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             .AnyAsync(f => f.Nombre == name);
     }
 
-    /// <inheritdoc cref="IFotoRepositoryRefactor.IsReferencedByVehicle" />
+    /// <inheritdoc cref="IFotoRepository.IsReferencedByVehicle" />
     public async Task<bool> IsReferencedByVehicle(string name)
     {
         logger.LogDebug("Comprobando si algún vehículo referencia la Foto: {Name}", name);
@@ -92,7 +91,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             .AnyAsync(v => v.FotoFk == name);
     }
 
-    /// <inheritdoc cref="IFotoRepositoryRefactor.Restore" />
+    /// <inheritdoc cref="IFotoRepository.Restore" />
     public async Task<Foto?> Restore(string name)
     {
         logger.LogInformation("Restaurando Foto ID: {Id}", name);
@@ -112,7 +111,7 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
         return actualizado;
     }
     
-    /// <inheritdoc cref="IFotoRepositoryRefactor.HardDelete" />
+    /// <inheritdoc cref="IFotoRepository.HardDelete" />
     public async Task<bool> HardDelete(string name)
     {
         logger.LogInformation("Realizando el borrado físico de la foto con el ID: {Name}", name);

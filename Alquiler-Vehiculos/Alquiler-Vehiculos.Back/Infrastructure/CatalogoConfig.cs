@@ -1,6 +1,5 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Repositories.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
@@ -66,7 +65,7 @@ public static class CatalogoConfig {
         services.AddScoped<ITransactionManager, EfTransactionManager>();
         services.AddScoped<IConcesionarioRepository, ConcesionarioRepository>();
         services.AddScoped<IConcesionarioService, ConcesionarioService>();
-        services.AddScoped<IFotoRepositoryRefactor, FotoRepository>();
+        services.AddScoped<IFotoRepository, FotoRepository>();
 
         services.AddScoped<CreateVehiculoValidator>();
         services.AddScoped<UpdateVehiculoValidator>();

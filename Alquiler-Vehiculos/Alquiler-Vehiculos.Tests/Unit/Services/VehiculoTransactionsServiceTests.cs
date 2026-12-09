@@ -4,7 +4,7 @@ using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
@@ -27,14 +27,14 @@ public class VehiculoTransactionsServiceTests {
     private const string FotoId = "foto-1.jpg";
 
     private Mock<IVehiculoRepository> _vehiculos = null!;
-    private Mock<IFotoRepositoryRefactor> _fotos = null!;
+    private Mock<IFotoRepository> _fotos = null!;
     private Mock<ITransactionManager> _transactions = null!;
     private VehiculoTransactionsService _service = null!;
 
     [SetUp]
     public void SetUp() {
         _vehiculos = new Mock<IVehiculoRepository>();
-        _fotos = new Mock<IFotoRepositoryRefactor>();
+        _fotos = new Mock<IFotoRepository>();
         _transactions = new Mock<ITransactionManager>();
         _transactions.Setup(t => t.ExecuteAsync(
                 It.IsAny<Func<Task<Result<VehiculoModel, DomainError>>>>(), It.IsAny<CancellationToken>()))

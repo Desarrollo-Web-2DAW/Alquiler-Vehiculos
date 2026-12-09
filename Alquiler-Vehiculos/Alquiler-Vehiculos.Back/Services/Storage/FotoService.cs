@@ -2,7 +2,7 @@ using Alquiler_Vehiculos.Dto.StorageRefactor;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Models.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Validators.Storage;
 using CSharpFunctionalExtensions;
 
@@ -10,7 +10,7 @@ namespace Alquiler_Vehiculos.Services.Storage;
 
 public class FotoService(
     FileValidator validador,
-    IFotoRepositoryRefactor repository,
+    IFotoRepository repository,
     IStorageService storageService,
     ILogger<FotoService> logger) : IFotoService
 {

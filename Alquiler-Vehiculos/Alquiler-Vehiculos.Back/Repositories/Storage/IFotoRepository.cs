@@ -1,9 +1,9 @@
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Repositories.Common;
 
-namespace Alquiler_Vehiculos.Repositories.StorageRefactor;
+namespace Alquiler_Vehiculos.Repositories.Storage;
 
-public interface IFotoRepositoryRefactor : ICrud<Foto, string>
+public interface IFotoRepository : ICrud<Foto, string>
 {
     /// <summary>
     /// Comprueba si una foto existe en base a su Id
