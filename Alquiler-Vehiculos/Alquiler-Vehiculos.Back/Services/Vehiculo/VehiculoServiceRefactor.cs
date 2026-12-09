@@ -269,6 +269,9 @@ public class VehiculoServiceRefactor(
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
 
+        var vehiculoAntiguo = await repository.GetById(key);
+        if (vehiculoAntiguo == null) return VehiculoError.NotFoundVehiculo(key);
+        
         if (await concesionarioRepository.GetById(item.Concesionario) is null)
             return ValidationError.Create(
                 $"El concesionario con ID '{item.Concesionario}' no existe o está dado de baja.");
@@ -276,6 +279,10 @@ public class VehiculoServiceRefactor(
         var catalogo = await ValidarMarcaModeloAsync(item.Marca, item.Modelo);
         if (catalogo.IsFailure) return catalogo.Error;
         
+        if (item.Matricula != vehiculoAntiguo.Matrícula &&
+            await repository.ExistByMatricula(item.Matricula))
+            return VehiculoError.VehiculoYaExiste(item.Matricula);
+
         var fotoNueva = await fotoService.Create(new FotoCreateDto(item.Foto!, VehiculoFolder));
         if (fotoNueva.IsFailure) return Result.Failure<VehiculoDto, DomainError>(fotoNueva.Error);
 
@@ -287,36 +294,46 @@ public class VehiculoServiceRefactor(
         }
 
         var vehiculo = mapeadoResult.Value;
-        Result<UpdateVehiculoResult, DomainError> result;
+        
+        VehiculoModel? actualizado;
         try
         {
-            result = await transactionsService.UpdateAsync(key, vehiculo);
+            actualizado = await repository.Update(key, vehiculo);
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Falló la actualización del vehículo {Id}; se deshace la foto nueva {Nombre}",
-                key, fotoNueva.Value.Nombre);
+            Log.Error(ex, "Falló la actualización del vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva.Value.Nombre);
             await fotoService.Compensacion(fotoNueva.Value.Nombre);
             throw;
         }
 
-        if (result.IsFailure)
+        if (actualizado is null)
         {
-            Log.Warning("No se actualizó el vehículo {Id}; se deshace la foto nueva {Nombre}: {Error}",
-                key, fotoNueva.Value.Nombre, result.Error);
+            Log.Warning("No se actualizó el vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva.Value.Nombre);
             await fotoService.Compensacion(fotoNueva.Value.Nombre);
-            return Result.Failure<VehiculoDto, DomainError>(result.Error);
+            return VehiculoError.NoActualizable(key);
         }
-
-        var actualizado = result.Value.Vehiculo;
-        await cache.RemoveAsync(ClaveVehiculo + key);
-        await cache.RemoveAsync(ClaveMatricula + result.Value.MatriculaAnterior);
-        if (actualizado.Matrícula != result.Value.MatriculaAnterior)
-            await cache.RemoveAsync(ClaveMatricula + actualizado.Matrícula);
+        
+        var bajaAnterior = await fotoService.Compensacion(vehiculoAntiguo.FotoFk);
+        if (bajaAnterior.IsFailure)
+            Log.Warning("No se pudo dar de baja la foto anterior {Nombre} del vehículo {Id}: {Error}", vehiculoAntiguo.FotoFk, key, bajaAnterior.Error);
 
         var dto = actualizado.ToDto();
-        await cache.SetAsync(ClaveVehiculo + key, dto);
-        await cache.SetAsync(ClaveMatricula + actualizado.Matrícula, dto);
+        
+        try
+        {
+            await cache.RemoveAsync(ClaveVehiculo + key);
+            await cache.RemoveAsync(ClaveMatricula + vehiculoAntiguo.Matrícula);
+            if (actualizado.Matrícula != vehiculoAntiguo.Matrícula)
+                await cache.RemoveAsync(ClaveMatricula + actualizado.Matrícula);
+
+            await cache.SetAsync(ClaveVehiculo + key, dto);
+            await cache.SetAsync(ClaveMatricula + actualizado.Matrícula, dto);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Vehículo {Id} actualizado, pero no se pudo refrescar la caché", key);
+        }
 
         return Result.Success<VehiculoDto, DomainError>(dto);
     }
