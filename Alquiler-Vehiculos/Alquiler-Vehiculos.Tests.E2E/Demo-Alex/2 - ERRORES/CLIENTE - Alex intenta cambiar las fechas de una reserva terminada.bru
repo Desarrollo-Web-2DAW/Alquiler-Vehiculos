@@ -1,0 +1,45 @@
+meta {
+  name: CLIENTE - Alex intenta cambiar las fechas de una reserva terminada
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/fechas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fechaRecogida": "{{recogida}}",
+    "fechaDevolucion": "{{devolucion}}"
+  }
+}
+
+script:post-response {
+  test("Alex intenta cambiar las fechas de una reserva terminada - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Alex intenta cambiar las fechas de una reserva terminada - Codigo RESERVA_NO_MODIFICABLE", function () {
+    expect(res.getBody().code).to.equal("RESERVA_NO_MODIFICABLE");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-21. Solo se modifican reservas Pendiente o Confirmada, que aún no han entregado el vehículo.
+}

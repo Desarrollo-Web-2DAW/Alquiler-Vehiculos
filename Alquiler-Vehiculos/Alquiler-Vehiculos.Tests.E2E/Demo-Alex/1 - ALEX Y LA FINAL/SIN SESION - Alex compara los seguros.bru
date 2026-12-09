@@ -1,0 +1,36 @@
+meta {
+  name: SIN SESION - Alex compara los seguros
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/Poliza/activas
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Polizas - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Polizas - Hay una basica gratis y otras de pago", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array").and.not.be.empty;
+    expect(body.some(p => p.incrementoDiario === 0), "poliza basica").to.equal(true);
+    const ampliada = body.filter(p => p.incrementoDiario > 0).sort((a, b) => a.incrementoDiario - b.incrementoDiario)[0];
+    expect(ampliada, "poliza con coste").to.exist;
+    bru.setVar("polizaAlexId", ampliada.id);
+    bru.setVar("polizaAlexNombre", ampliada.nombre);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-23. Toda reserva lleva exactamente una póliza: la básica (0 €/día) o una que suma su importe por día. Alex elige la más barata de pago.
+}

@@ -1,0 +1,50 @@
+meta {
+  name: CLIENTE - Bea reserva un coche y todavia no paga
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "categoriaSolicitada": "{{categoriaBea}}",
+    "fechaRecogida": "{{recogida}}",
+    "fechaDevolucion": "{{devolucion}}"
+  }
+}
+
+script:post-response {
+  test("Reserva de Bea - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  if (res.getStatus() === 201) {
+    const body = res.getBody();
+    bru.setVar("reservaBeaId", body.id);
+    bru.setVar("beaClienteId", body.clienteId);
+    bru.setVar("vehiculoBeaId", body.vehiculoId);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: una reserva viva (Pendiente) sobre la que provocar errores. Usa una categoría que Bea ha comprobado libre justo antes.
+}

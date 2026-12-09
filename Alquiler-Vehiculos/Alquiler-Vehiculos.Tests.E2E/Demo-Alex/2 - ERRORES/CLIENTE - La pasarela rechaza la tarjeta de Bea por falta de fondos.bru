@@ -1,0 +1,48 @@
+meta {
+  name: CLIENTE - La pasarela rechaza la tarjeta de Bea por falta de fondos
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "4000000000020000",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2030,
+    "cvc": "123"
+  }
+}
+
+script:post-response {
+  test("La pasarela rechaza la tarjeta de Bea por falta de fondos - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(422);
+  });
+
+  test("La pasarela rechaza la tarjeta de Bea por falta de fondos - Codigo PAGO_RECHAZADO", function () {
+    expect(res.getBody().code).to.equal("PAGO_RECHAZADO");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-11. La tarjeta es válida por Luhn, pero la pasarela simulada rechaza las que acaban en 0000. El intento queda guardado como Rechazado.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: TRABAJADOR - Intenta entregar las llaves de una reserva cancelada
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Intenta entregar las llaves de una reserva cancelada - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-32. Es el ejemplo literal del enunciado: recoger una reserva cancelada responde 409.
+}

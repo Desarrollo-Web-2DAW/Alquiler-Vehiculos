@@ -1,0 +1,48 @@
+meta {
+  name: CLIENTE - Alex pulsa otra vez pagar en una reserva ya pagada
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "4242424242424242",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2030,
+    "cvc": "123"
+  }
+}
+
+script:post-response {
+  test("Alex pulsa otra vez pagar en una reserva ya pagada - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Alex pulsa otra vez pagar en una reserva ya pagada - Codigo RESERVA_YA_PAGADA", function () {
+    expect(res.getBody().code).to.equal("RESERVA_YA_PAGADA");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-20. Una reserva solo puede tener un pago Aprobado. Lo garantiza un índice único en PostgreSQL.
+}

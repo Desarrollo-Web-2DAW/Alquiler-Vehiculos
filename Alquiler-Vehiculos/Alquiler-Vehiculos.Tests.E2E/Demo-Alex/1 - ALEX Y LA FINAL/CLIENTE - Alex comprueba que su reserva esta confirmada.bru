@@ -1,0 +1,37 @@
+meta {
+  name: CLIENTE - Alex comprueba que su reserva esta confirmada
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Reserva confirmada - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Reserva confirmada - Estado Confirmada", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("Confirmada");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-28, RF-31. Un cliente solo ve sus propias reservas (RF-46).
+}
