@@ -1,8 +1,8 @@
-using Alquiler_Vehiculos.Dto.StorageRefactor;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Models.Storage;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -72,7 +72,7 @@ public partial class StorageServiceTests {
     [Test]
     public async Task FotoCreate_FallaLaInsercionDeMetadatos_EliminaElArchivoFisico() {
         // Arrange
-        var repository = new Mock<IFotoRepositoryRefactor>();
+        var repository = new Mock<IFotoRepository>();
         repository.Setup(r => r.Create(It.IsAny<Foto>())).ThrowsAsync(new InvalidOperationException("Fallo controlado"));
         var service = CrearFotoService(repository: repository.Object);
 
@@ -106,7 +106,7 @@ public partial class StorageServiceTests {
         // Arrange: queda un fichero sin registro (p. ej. una compensación anterior a medias).
         var service = CrearFotoService();
         var creada = (await service.Create(new FotoCreateDto(ArchivoFoto([1, 2, 3]), "vehiculos"))).Value;
-        var repository = new Mock<IFotoRepositoryRefactor>();
+        var repository = new Mock<IFotoRepository>();
         repository.Setup(r => r.GetById(creada.Nombre)).ReturnsAsync(creada);
         repository.Setup(r => r.HardDelete(creada.Nombre)).ReturnsAsync(false);
 

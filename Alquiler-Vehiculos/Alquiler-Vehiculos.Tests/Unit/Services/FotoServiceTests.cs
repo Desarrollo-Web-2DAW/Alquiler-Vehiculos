@@ -1,5 +1,5 @@
 using Alquiler_Vehiculos.Config;
-using Alquiler_Vehiculos.Dto.StorageRefactor;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Models.Storage;

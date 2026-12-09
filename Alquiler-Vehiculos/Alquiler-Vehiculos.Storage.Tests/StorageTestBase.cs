@@ -1,6 +1,6 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Config;
-using Alquiler_Vehiculos.Repositories.StorageRefactor;
+using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Services.Storage;
 using Alquiler_Vehiculos.Validators.Storage;
 using Microsoft.AspNetCore.Builder;
@@ -49,7 +49,7 @@ public abstract class StorageTestBase {
 
     protected FotoService CrearFotoService(
         IConfiguration? configuracion = null,
-        IFotoRepositoryRefactor? repository = null,
+        IFotoRepository? repository = null,
         ILogger<FotoService>? logger = null) =>
         new(
             new FileValidator(Options.Create(CrearStorageSettings(configuracion))),

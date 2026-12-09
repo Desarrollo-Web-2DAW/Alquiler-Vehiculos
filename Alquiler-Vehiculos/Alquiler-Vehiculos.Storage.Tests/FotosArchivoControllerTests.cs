@@ -1,5 +1,5 @@
 using Alquiler_Vehiculos.Controllers.Vehiculo;
-using Alquiler_Vehiculos.Dto.StorageRefactor;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Models.Storage;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
