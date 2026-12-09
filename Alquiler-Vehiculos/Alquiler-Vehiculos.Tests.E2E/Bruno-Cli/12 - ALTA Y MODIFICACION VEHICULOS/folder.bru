@@ -34,11 +34,13 @@ docs {
 
   Arrange (CU01–CU07): marca y concesionario propios, una marca y un concesionario dados de baja
   y la lista de fotos de partida. No se modifica ningún dato semilla.
-  Alta (CU10–CU23): 400 por foto, marca, modelo y concesionario; 403; 201; 409; caché por id y
+  Alta (CU10–CU23): 400 por foto, marca, modelo y concesionario; 201; 409; caché por id y
   matrícula; y ninguna foto huérfana tras las altas rechazadas.
-  Modificación (CU30–CU52): 401, 403, 404, 400, 409; sin foto (campo desactivado con ~) se conserva
+  Modificación (CU32–CU53): 404, 400, 409; sin foto (campo desactivado con ~) se conserva
   la foto actual; vehículo intacto tras los rechazos; cambio de
   foto (la anterior se borra físicamente: registro y fichero), cambio de matrícula con invalidación
   de caché y 409 al modificar un vehículo dado de baja, sin dejar la foto subida.
   Limpieza (CU60–CU62): baja de todo lo creado.
+
+  Los permisos (401/403) de POST y PUT los cubre la carpeta 5 - VEHICULOS por perfil.
 }

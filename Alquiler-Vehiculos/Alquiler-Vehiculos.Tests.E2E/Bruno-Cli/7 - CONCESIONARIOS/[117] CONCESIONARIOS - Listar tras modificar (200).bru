@@ -1,5 +1,5 @@
 meta {
-  name: [117] CONCESIONARIOS - Listar tras rechazo (200)
+  name: [117] CONCESIONARIOS - Listar tras modificar (200)
   type: http
   seq: 12
 }
@@ -16,7 +16,7 @@ auth:bearer {
 
 tests {
   // Assert
-  test("RF-10: el PUT inválido no alteró el concesionario", function () {
+  test("RF-10: el listado refleja los datos modificados", function () {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody()).to.be.an("array");
     const concesionario = res.getBody().find(c => c.id === bru.getVar("concesionarioE2EId"));

@@ -1,5 +1,5 @@
 meta {
-  name: [101] MARCAS - Listar tras rechazo (200)
+  name: [101] MARCAS - Listar tras modificar (200)
   type: http
   seq: 11
 }
@@ -16,7 +16,7 @@ auth:bearer {
 
 tests {
   // Assert
-  test("RF-09: listado incluye el recurso y el PUT inválido no lo alteró", function () {
+  test("RF-09: el listado refleja los datos y modelos modificados", function () {
     expect(res.getStatus()).to.equal(200);
     const marcas = res.getBody();
     expect(marcas).to.be.an("array");

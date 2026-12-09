@@ -9,8 +9,7 @@ Desde la raíz, con Docker Desktop arrancado:
 ```
 
 No se ha cambiado el runner compartido ni las carpetas 5–9, 13 o 14.
-El comando por defecto del runner **no incluye** estas nuevas carpetas: hay que
-pasarlas con `-Carpetas`. Ejecutar las carpetas completas, no peticiones sueltas.
+Desde el 09/12/2026 el comando por defecto del runner incluye estas carpetas. Ejecutar las carpetas completas, no peticiones sueltas.
 Se reutiliza el entorno efímero de `compose.e2e.yaml`, sin bases habituales.
 
 ## Escenarios

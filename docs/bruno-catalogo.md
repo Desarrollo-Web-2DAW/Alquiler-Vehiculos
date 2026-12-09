@@ -10,9 +10,9 @@ Desde la raíz, con Docker Desktop arrancado:
 
 El script utiliza Bruno CLI **4.3.0** en un contenedor. Antes del recorrido imprime
 su versión y su ayuda, construye la API real y espera un `/health` correcto.
-Ejecuta las carpetas 5–8 en orden. Con `-MatrizPermisos`, repite además los diez
+Ejecuta en orden todas las carpetas del catálogo (5–8 y 10–14) y, además, repite los diez
 endpoints de la carpeta 9 para anónimo, Cliente, Trabajador, Responsable y Mecánico,
-guardando un informe separado por perfil. Sin esa opción no ejecuta la matriz.
+guardando un informe separado por perfil. Para saltar la matriz: `-MatrizPermisos:$false`.
 
 Para ejecutar solo el histórico:
 

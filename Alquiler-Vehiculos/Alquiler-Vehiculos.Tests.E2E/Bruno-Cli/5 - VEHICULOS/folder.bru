@@ -57,8 +57,12 @@ docs {
   Catálogo de vehículos (RF-01, RF-06, RF-46).
 
   Orden: 1) autorización por rol (Admin, Responsable, Mecánico, Trabajador, Cliente, anónimo),
-  2) happy path (consulta, búsqueda, alta, modificación, baja y restauración),
-  3) casos alternativos (validaciones, conflictos y recursos inexistentes).
+  2) happy path (consulta, alta, modificación, baja y restauración),
+  3) casos alternativos de consulta, paginación, búsqueda ([072], [073]), baja y restauración
+     (parámetros inválidos, inexistentes y conflictos de estado).
+
+  No se repite aquí lo que tiene carpeta propia: errores de alta y modificación en
+  11 - VALIDACIONES VEHICULOS y 12 - ALTA Y MODIFICACION VEHICULOS; el buscador en 13 - BUSQUEDAS.
 
   Las altas usan fixtures/vehiculo.jpg y una matrícula aleatoria; la última petición da de baja
   la unidad creada para que la colección se pueda repetir.

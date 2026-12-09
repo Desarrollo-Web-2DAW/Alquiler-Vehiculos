@@ -89,6 +89,5 @@ No se pueden cerrar solo con Bruno en esta rama (no hay controladores de reserva
 
 ## Para el integrador
 
-Para incluir las carpetas en la ejecución por defecto, añadir `"13 - BUSQUEDAS"` y
-`"14 - ERRORES CATALOGOS"` a `$Carpetas` en `scripts/bruno-e2e.ps1` y una línea por carpeta en
-`docs` de `collection.bru`.
+Desde el 09/12/2026 ambas carpetas forman parte de la ejecución por defecto de
+`scripts/bruno-e2e.ps1`.
