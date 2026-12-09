@@ -413,7 +413,7 @@ Los eventos de reservas y disponibilidad de vehículos quedan preparados para co
 
 ## 1. Investigación: organización de SignalR
 
-He utilizado SignalR de ASP.NET Core para implementar la comunicación en tiempo real entre la API y la aplicación cliente Razor Pages.
+He utilizado SignalR de ASP.NET Core para implementar la comunicación en tiempo real entre la API y la aplicación cliente.
 
 La solución se organiza en torno a estos elementos:
 
@@ -481,7 +481,7 @@ Cada decisión responde a una necesidad concreta del proyecto y evita introducir
 **D9 — URL del Hub obtenida desde configuración.**
 
 - *Justificación:* evitar direcciones del backend escritas directamente en JavaScript y facilitar los cambios de entorno.
-- *Implementación:* Razor Pages obtiene `Api:BaseUrl` mediante `IConfiguration`, construye la ruta `/hubs/notificaciones` y la expone mediante el atributo `data-hub-url`.
+- *Implementación:* El cliente btiene `Api:BaseUrl` mediante `IConfiguration`, construye la ruta `/hubs/notificaciones` y la expone mediante el atributo `data-hub-url`.
 - *Alternativa descartada:* mantener `http://localhost:5216/hubs/notificaciones` fija en el archivo JavaScript.
 
 **D10 — Envío de eventos desde los servicios mediante `IHubContext`.**
@@ -507,55 +507,15 @@ Flujo de conexión:
 
 Flujo de una notificación:
 
-**Operación de negocio → persistencia correcta → `IHubContext` → grupo `trabajadores-oficina` → evento SignalR → cliente Razor Pages → notificación visual.**
+**Operación de negocio → persistencia correcta → `IHubContext` → grupo `trabajadores-oficina` → evento SignalR → cliente → notificación visual.**
 
 Los eventos de taller se integran después de la operación correspondiente. Los emisores de reservas y disponibilidad se incorporarán cuando existan las operaciones de negocio definitivas.
 
 ---
 
-## 4. Estructura en el proyecto
+## 4. Implementación
 
-```text
-Alquiler-Vehiculos.Back/
-  Realtime/
-    NotificacionesHub.cs
-    NotificacionesHubExtensions.cs
-    NotificacionEventos.cs
-
-  Infrastructure/
-    SignalRExtensions.cs
-
-  Services/
-    Taller/
-      ParteTallerService.cs
-
-Alquiler-Vehiculos.Clients/
-  Pages/
-    Notificaciones.cshtml
-    Notificaciones.cshtml.cs
-
-  wwwroot/
-    js/
-      notificaciones.js
-    css/
-      notificaciones.css
-```
-
-### Responsabilidad de cada archivo
-
-- `NotificacionesHub.cs`: Hub protegido por la política de trabajadores y asignación automática al grupo de oficina.
-- `NotificacionesHubExtensions.cs`: extensión genérica `SendToTrabajadoresAsync<T>()` para enviar notificaciones a todos los integrantes del grupo.
-- `NotificacionEventos.cs`: catálogo de los seis nombres de evento.
-- `SignalRExtensions.cs`: registro de SignalR, configuración de CORS y opciones del Hub, además de la extensión para mapear el endpoint.
-- `Notificaciones.cshtml`: página Razor que presenta el estado de conexión y el contenedor de notificaciones.
-- `notificaciones.js`: obtención del token, conexión, reconexión y recepción de eventos.
-- `notificaciones.css`: presentación visual de las notificaciones.
-
----
-
-## 5. Implementación
-
-### 5.1. Hub y grupo de destinatarios
+### 4.1. Hub y grupo de destinatarios
 
 Se ha creado `NotificacionesHub`, protegido mediante:
 
@@ -571,7 +531,7 @@ public const string GrupoTrabajadoresOficina = "trabajadores-oficina";
 
 La incorporación se realiza en `OnConnectedAsync()`, sin permitir que el cliente elija libremente a qué grupo incorporarse.
 
-### 5.2. Extensión para enviar notificaciones
+### 4.2. Extensión para enviar notificaciones
 
 Se ha implementado `SendToTrabajadoresAsync<T>()`, que utiliza:
 
@@ -583,7 +543,7 @@ hubContext.Clients
 
 De esta forma, cualquier servicio puede publicar una notificación utilizando el nombre del evento y sus datos, sin conocer los detalles de las conexiones activas.
 
-### 5.3. Catálogo de eventos
+### 4.3. Catálogo de eventos
 
 Se han definido los seis eventos previstos en RF-37:
 
@@ -598,7 +558,7 @@ Se han definido los seis eventos previstos en RF-37:
 
 Los nombres se mantienen centralizados para que los emisores y receptores utilicen el mismo identificador.
 
-### 5.4. Configuración y registro
+### 4.4. Configuración y registro
 
 En `SignalRExtensions.cs` se ha implementado:
 
@@ -629,7 +589,7 @@ Finalmente, se mapea el Hub:
 app.MapSignalRHubs();
 ```
 
-### 5.5. Integración con autenticación en Clients
+### 4.5. Integración con autenticación en Clients
 
 Se ha añadido el endpoint protegido `/auth/signalr-token`, que obtiene el JWT desde el claim `access_token` de la sesión autenticada.
 
@@ -637,7 +597,7 @@ La página de notificaciones utiliza `IConfiguration` para obtener `Api:BaseUrl`
 
 La conexión se realiza con el cliente oficial de SignalR para JavaScript, cargado desde CDN.
 
-### 5.6. Reconexión
+### 4.6. Reconexión
 
 El cliente incorpora:
 
@@ -648,7 +608,7 @@ El cliente incorpora:
 
 La conexión comprueba que se encuentra en estado `Disconnected` antes de iniciar un nuevo intento.
 
-### 5.7. Integración de los eventos de taller
+### 4.7. Integración de los eventos de taller
 
 Se ha integrado SignalR en `ParteTallerService`, utilizando `IHubContext<NotificacionesHub>`.
 
@@ -669,31 +629,7 @@ En el cliente se reciben ambos eventos y se muestran con un título, una descrip
 
 ---
 
-## 6. Registro de implementación (23/11/2026)
-
-- Se implementó el Hub `NotificacionesHub`, protegido por `PolicyNames.Trabajador`.
-- Se creó el grupo `trabajadores-oficina` y la incorporación automática de conexiones autenticadas.
-- Se creó la extensión genérica `SendToTrabajadoresAsync<T>()`.
-- Se centralizaron los seis nombres de evento en `NotificacionEventos`.
-- Se registró SignalR en el backend mediante `AddRealtimeSignalR()` y se mapeó `/hubs/notificaciones`.
-- Se configuró CORS para el origen de Clients y se corrigió el orden del pipeline, colocando `UseCors()` antes de autenticación y autorización.
-- Se añadió el endpoint `/auth/signalr-token` en Clients para proporcionar el JWT a SignalR sin incluirlo en el HTML.
-- Se creó la página `Notificaciones.cshtml` y sus recursos CSS y JavaScript.
-- Se implementó la recepción visual de los eventos de entrada y salida del taller.
-- Se añadió la reconexión automática y el mecanismo de reintento manual para fallos de conexión iniciales.
-- Se sustituyó la URL fija del Hub en JavaScript por una dirección construida desde `Api:BaseUrl` en Razor Pages.
-- Se comprobó que la conexión llegaba al estado `Conectado`.
-- Se comprobó la compilación del proyecto Backend y, tras el cambio de URL configurable, la compilación de Clients también terminó correctamente.
-- Se comprobó el registro de `AddRealtimeSignalR()` junto a `AddTallerServices()` en la configuración de pruebas del taller.
-
-**Resultado de compilación comprobado:**
-
-- Backend: compilación correcta.
-- Clients: compilación correcta, `net10.0`, sin errores ni advertencias en la salida compartida.
-
----
-
-## 7. Pendientes e integración con el grupo
+## 5. Pendientes e integración con el grupo
 
 La infraestructura de comunicación está implementada. Quedan pendientes las integraciones que necesitan operaciones de negocio todavía no disponibles.
 
