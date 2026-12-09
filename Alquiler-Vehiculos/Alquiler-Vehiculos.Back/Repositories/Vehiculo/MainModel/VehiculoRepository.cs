@@ -69,11 +69,21 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     {
         logger.LogInformation("Cambiando estado del vehículo {Id} de {Esperado} a {Nuevo}", key, esperado, nuevo);
 
-        var filas = await context.Vehiculos
-            .Where(v => v.Id == key && v.Activo && v.Estado == esperado)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(v => v.Estado, nuevo)
-                .SetProperty(v => v.UpdatedAt, DateTime.UtcNow), ct);
+        var ahora = DateTime.UtcNow;
+
+        // RF-08: al salir de Mantenimiento hacia Disponible (cierre de parte), se actualiza FechaUltimaRevision.
+        var filas = esperado == EstadoVehiculo.Mantenimiento && nuevo == EstadoVehiculo.Disponible
+            ? await context.Vehiculos
+                .Where(v => v.Id == key && v.Activo && v.Estado == esperado)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(v => v.Estado, nuevo)
+                    .SetProperty(v => v.FechaUltimaRevision, ahora)
+                    .SetProperty(v => v.UpdatedAt, ahora), ct)
+            : await context.Vehiculos
+                .Where(v => v.Id == key && v.Activo && v.Estado == esperado)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(v => v.Estado, nuevo)
+                    .SetProperty(v => v.UpdatedAt, ahora), ct);
 
         return filas > 0;
     }

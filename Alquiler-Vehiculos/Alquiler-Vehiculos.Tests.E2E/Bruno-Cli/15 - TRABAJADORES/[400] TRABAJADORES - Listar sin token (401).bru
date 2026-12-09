@@ -1,0 +1,22 @@
+meta {
+  name: [400] TRABAJADORES - Listar sin token (401)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/trabajadores
+  body: none
+  auth: none
+}
+
+tests {
+  test("Listar trabajadores sin token - Status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

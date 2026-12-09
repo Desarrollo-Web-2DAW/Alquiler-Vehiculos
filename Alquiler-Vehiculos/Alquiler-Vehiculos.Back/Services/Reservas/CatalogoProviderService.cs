@@ -1,3 +1,4 @@
+using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Reservas;
 using Alquiler_Vehiculos.Models.Vehiculo;
@@ -10,15 +11,14 @@ using PolizaModel = Alquiler_Vehiculos.Models.Poliza.Poliza;
 namespace Alquiler_Vehiculos.Services.Reservas;
 
 /// <summary>
-///     Implementación real sobre PostgreDbContext (catálogo de vehículos).
-///     Resuelve las pólizas mediante su repositorio. La conexión de Extras sigue pendiente en su módulo.
-/// Implementación real sobre PostgreDbContext (catálogo de vehículos), IPolizaRepository e IExtraRepository.
+///     Implementación real sobre PostgreDbContext (catálogo de vehículos), IPolizaRepository e IExtraRepository.
 /// </summary>
 public class CatalogoReservaProvider(
     PostgreDbContext catalogoDb,
     IPolizaRepository polizaRepository,
     IExtraRepository extraRepository,
-    ILogger<CatalogoReservaProvider> logger
+    ILogger<CatalogoReservaProvider> logger,
+    ICacheService? cacheService = null
 ) : ICatalogoReservaProvider {
     public async Task<VehiculoCatalogoDto?> FindVehiculoByIdAsync(string vehiculoId) {
         var v = await catalogoDb.Vehiculos
@@ -68,6 +68,16 @@ public class CatalogoReservaProvider(
         vehiculo.CambiarEstadoMapper(estadoParsed);
         vehiculo.UpdatedAt = DateTime.UtcNow;
         await catalogoDb.SaveChangesAsync();
+
+        if (cacheService is not null) {
+            try {
+                await cacheService.RemoveAsync($"vehiculo:id:{vehiculo.Id}");
+                await cacheService.RemoveAsync($"vehiculo:matricula:{vehiculo.Matrícula}");
+            }
+            catch (Exception ex) {
+                logger.LogWarning(ex, "No se pudo invalidar caché del vehículo {VehiculoId}", vehiculo.Id);
+            }
+        }
     }
 
     public async Task<PolizaModel?> FindPolizaAsync(Guid? polizaId) {

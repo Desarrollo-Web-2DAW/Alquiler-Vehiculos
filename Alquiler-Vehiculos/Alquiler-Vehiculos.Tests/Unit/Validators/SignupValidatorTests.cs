@@ -29,7 +29,8 @@ public class SignupValidatorTests {
         DateOnly? fechaNacimiento = null,
         string? dni = "12345678Z",
         string? nie = null,
-        string? pasaporte = null) {
+        string? pasaporte = null,
+        string? numeroPermisoConducir = null) {
         return new SignupDto {
             Email = email,
             Password = password,
@@ -39,7 +40,8 @@ public class SignupValidatorTests {
             FechaNacimiento = fechaNacimiento ?? new DateOnly(2000, 6, 15),
             Dni = dni,
             Nie = nie,
-            Pasaporte = pasaporte
+            Pasaporte = pasaporte,
+            NumeroPermisoConducir = numeroPermisoConducir
         };
     }
 
@@ -99,19 +101,35 @@ public class SignupValidatorTests {
     }
 
     /// <summary>
-    ///     Dado un SignupDto con pasaporte en lugar de DNI/NIE, cuando se valida,
-    ///     entonces la validación es correcta (RF-14).
+    ///     Dado un SignupDto con pasaporte y permiso de conducir en lugar de DNI/NIE, cuando se valida,
+    ///     entonces la validación es correcta (RF-13, RF-14).
     /// </summary>
     [Test]
     public async Task ValidateAsync_DatosValidosConPasaporte_EsValido() {
         // Arrange
-        var dto = SignupCon(dni: null, pasaporte: "AB12345671");
+        var dto = SignupCon(dni: null, pasaporte: "AB12345671", numeroPermisoConducir: "PERM-123456");
 
         // Act
         var resultado = await _validator.ValidateAsync(dto);
 
         // Assert
         resultado.IsValid.Should().BeTrue();
+    }
+
+    /// <summary>
+    ///     Dado un SignupDto solo con pasaporte y sin número de permiso de conducir, falla por RF-13.
+    /// </summary>
+    [Test]
+    public async Task ValidateAsync_SoloPasaporteSinPermisoConducir_Falla() {
+        // Arrange
+        var dto = SignupCon(dni: null, pasaporte: "AB12345671", numeroPermisoConducir: null);
+
+        // Act
+        var resultado = await _validator.ValidateAsync(dto);
+
+        // Assert
+        resultado.IsValid.Should().BeFalse();
+        resultado.Errors.Should().Contain(e => e.PropertyName == nameof(SignupDto.NumeroPermisoConducir));
     }
 
     #endregion

@@ -5,9 +5,6 @@ using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
-using Alquiler_Vehiculos.Services.Common;
-using Alquiler_Vehiculos.Services.Storage;
-using Alquiler_Vehiculos.Services.Taller;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +21,6 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
     IFotoRepository fotoRepository,
-    IParteTallerService parteTallerService,
     ITransactionManager transactionManager,
     ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService
 {

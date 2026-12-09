@@ -1,0 +1,27 @@
+meta {
+  name: [433] ESTADISTICAS - Consultar ocupacion flota como Responsable (200)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/estadisticas/ocupacion/{{fechaActual}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{responsableToken}}
+}
+
+tests {
+  test("Consultar ocupacion flota (RF-43..RF-45) - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

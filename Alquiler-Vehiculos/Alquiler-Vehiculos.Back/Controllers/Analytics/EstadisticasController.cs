@@ -14,7 +14,7 @@ namespace Alquiler_Vehiculos.Controllers.Analytics;
 [ApiController]
 [Route("api/estadisticas")]
 [Produces("application/json")]
-[Authorize(Policy = PolicyNames.Trabajador)]
+[Authorize(Policy = PolicyNames.Responsable)]
 public class EstadisticasController(
     IEstadisticasService estadisticasService,
     ILogger<EstadisticasController> logger

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Config;
@@ -5,9 +6,12 @@ using Alquiler_Vehiculos.Infrastructure;
 using Alquiler_Vehiculos.Middleware;
 using Alquiler_Vehiculos.Services.Analytics;
 using FluentValidation;
+using Microsoft.AspNetCore.Localization;
 using Serilog;
 
 Console.OutputEncoding = Encoding.UTF8;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 Log.Logger = SerilogConfig.Configure().CreateLogger();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +22,7 @@ try {
 
     builder.Services.Configure<ApiSettings>(builder.Configuration.GetSection("Api"));
     builder.Services.AddOpenApi();
+    builder.Services.AddSwagger();
     builder.Services.AddDatabase(builder.Configuration, builder.Environment);
     builder.Services.AddIdentityConfiguration(builder.Configuration, builder.Environment);
     builder.Services.AddControllers();
@@ -28,7 +33,7 @@ try {
     builder.Services.AddCache(builder.Configuration);
     builder.Services.AddEmailNotifications(builder.Configuration);
     builder.Services.AddTallerServices();
-    builder.Services.AddRealtimeSignalR();
+    builder.Services.AddRealtimeSignalR(builder.Configuration);
     builder.Services.AddOficinaServices();
     builder.Services.AddPolizaServices();
     builder.Services.AddExtraServices();
@@ -45,10 +50,19 @@ try {
     var app = builder.Build();
 
     app.UseGlobalExceptionHandler();
+    var localizationOptions = new RequestLocalizationOptions {
+        DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture),
+        SupportedCultures = [CultureInfo.InvariantCulture],
+        SupportedUICultures = [CultureInfo.InvariantCulture]
+    };
+    localizationOptions.RequestCultureProviders.Clear();
+    app.UseRequestLocalization(localizationOptions);
     app.UseSerilogRequestLogging();
 
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment()) {
         app.MapOpenApi();
+        app.UseSwaggerUiIfDevelopment();
+    }
     else if (!app.Environment.IsEnvironment("Testing")) app.UseHttpsRedirection();
 
     app.UseCors(SignalRExtensions.CorsPolicy);
@@ -60,6 +74,8 @@ try {
 
     await app.InitializeDatabaseAsync();
     await app.InitializeCatalogoModuleAsync();
+    if (app.Environment.IsDevelopment())
+        await Alquiler_Vehiculos.Data.Seed.OperativaSeeder.SeedAsync(app.Services);
 
     await app.RunAsync();
 }

@@ -1,5 +1,5 @@
 using Alquiler_Vehiculos.Data.Context;
-using Alquiler_Vehiculos.Data.Seed.Reserva;
+using Alquiler_Vehiculos.Data.Seed.Reservas;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 

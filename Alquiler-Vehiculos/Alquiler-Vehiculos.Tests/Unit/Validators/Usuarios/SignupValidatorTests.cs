@@ -50,7 +50,8 @@ public class SignupValidatorTests {
         var dto = CrearDto() with {
             Dni = documento == "dni" ? "12345678Z" : null,
             Nie = documento == "nie" ? "X1234567L" : null,
-            Pasaporte = documento == "pasaporte" ? "AAA1234565" : null
+            Pasaporte = documento == "pasaporte" ? "AAA1234565" : null,
+            NumeroPermisoConducir = documento == "pasaporte" ? "PERM-123456" : null
         };
 
         // Act
@@ -59,6 +60,25 @@ public class SignupValidatorTests {
         // Assert
         resultado.IsValid.Should().BeTrue();
         resultado.Errors.Should().BeEmpty();
+    }
+
+    [Test]
+    public void Validate_SoloPasaporteSinPermisoConducir_DevuelveErrorEnNumeroPermisoConducir() {
+        // Arrange
+        var validator = new SignupValidator();
+        var dto = CrearDto() with {
+            Dni = null,
+            Nie = null,
+            Pasaporte = "AAA1234565",
+            NumeroPermisoConducir = null
+        };
+
+        // Act
+        var resultado = validator.Validate(dto);
+
+        // Assert
+        resultado.IsValid.Should().BeFalse();
+        resultado.Errors.Should().Contain(e => e.PropertyName == nameof(SignupDto.NumeroPermisoConducir));
     }
 
     [TestCase("", "La contraseña es obligatoria")]

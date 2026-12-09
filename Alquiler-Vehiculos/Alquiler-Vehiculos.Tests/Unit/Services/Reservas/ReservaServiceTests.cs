@@ -11,14 +11,17 @@ using Alquiler_Vehiculos.Models.Email;
 using Alquiler_Vehiculos.Models.Pagos;
 using Alquiler_Vehiculos.Models.Reservas;
 using Alquiler_Vehiculos.Models.Usuarios.Clientes;
+using Alquiler_Vehiculos.Models.Usuarios.Trabajadores;
 using Alquiler_Vehiculos.Realtime;
 using Alquiler_Vehiculos.Repositories.Clientes;
 using Alquiler_Vehiculos.Repositories.Pagos;
 using Alquiler_Vehiculos.Repositories.Reservas;
+using Alquiler_Vehiculos.Repositories.Trabajadores;
 using Alquiler_Vehiculos.Services.Email;
 using Alquiler_Vehiculos.Services.Oficina;
 using Alquiler_Vehiculos.Services.Pagos;
 using Alquiler_Vehiculos.Services.Reservas;
+using Alquiler_Vehiculos.Enums.Usuarios;
 using CSharpFunctionalExtensions;
 using FluentAssertions;
 using Microsoft.AspNetCore.SignalR;
@@ -48,6 +51,8 @@ public class ReservaServiceTests {
         _hubContext = new Mock<IHubContext<NotificacionesHub>>();
         _hubClients = new Mock<IHubClients>();
         _clientProxy = new Mock<IClientProxy>();
+        _tarjetaService = new Mock<ITarjetaService>();
+        _trabajadorRepo = new Mock<ITrabajadorRepository>();
 
         _hubContext.Setup(h => h.Clients).Returns(_hubClients.Object);
         _hubClients.Setup(c => c.Group(NotificacionesHub.GrupoTrabajadoresOficina)).Returns(_clientProxy.Object);
@@ -75,7 +80,9 @@ public class ReservaServiceTests {
             NullLogger<ReservaService>.Instance,
             _cacheService.Object,
             new RelojFijoReserva(new DateTimeOffset(Ahora)),
-            _hubContext.Object);
+            _hubContext.Object,
+            _tarjetaService.Object,
+            _trabajadorRepo.Object);
     }
 
     private static readonly DateTime Ahora = new(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
@@ -93,6 +100,8 @@ public class ReservaServiceTests {
     private Mock<IHubContext<NotificacionesHub>> _hubContext = null!;
     private Mock<IHubClients> _hubClients = null!;
     private Mock<IClientProxy> _clientProxy = null!;
+    private Mock<ITarjetaService> _tarjetaService = null!;
+    private Mock<ITrabajadorRepository> _trabajadorRepo = null!;
     private ReservaService _service = null!;
 
     [Test]
@@ -282,13 +291,55 @@ public class ReservaServiceTests {
         reserva.Lineas.First(l => l.Tipo == TipoLineaReserva.Extra).ExtraId.Should().Be(extraId);
         pago.ImporteReembolsado.Should().Be(65m);
         _pasarelaService.Verify(p => p.ReembolsarAsync("SIM-ORIG", 65m), Times.Once);
+        _emailNotifier.Verify(e => e.NotificarReembolsoAsync(It.IsAny<ReembolsoEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpdateFechasAsync_EnConfirmadaAmpliandoDias_CobraDiferenciaYRegistraEvento() {
+        var polizaId = Guid.NewGuid();
+        var extraId = Guid.NewGuid();
+        var reserva = CrearReservaConExtra(EstadoReserva.Confirmada, polizaId, extraId); // 3 días = 195 €
+        var pago = new Pago {
+            Id = Guid.NewGuid(),
+            ReservaId = reserva.Id,
+            Importe = 195m,
+            Estado = EstadoPago.Aprobado,
+            ReferenciaPasarela = "SIM-ORIG",
+            NumeroTarjeta = "ENC-PAN",
+            MarcaTarjeta = "Visa",
+            UltimosCuatroDigitos = "4242"
+        };
+
+        _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
+        _reservaRepo.Setup(r => r.EstaVehiculoLibreAsync(reserva.VehiculoId, Inicio, Inicio.AddDays(5), reserva.Id))
+            .ReturnsAsync(true);
+        _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(reserva.Id, true)).ReturnsAsync(pago);
+        _tarjetaService.Setup(t => t.DescifrarNumero("ENC-PAN")).Returns("4242424242424242");
+        _pasarelaService.Setup(p => p.CobrarAsync("4242424242424242", 130m, "EUR"))
+            .ReturnsAsync(new ResultadoCobroPasarelaDto(true, "SIM-SUPLEMENTO"));
+        _reservaRepo.Setup(r => r.UpdateWithEventsAsync(reserva, It.IsAny<IEnumerable<Evento>>()))
+            .ReturnsAsync(ResultadoGuardadoReserva.Ok);
+
+        // Ampliamos de 3 días (195 €) a 5 días (325 €) -> diferencia +130 €
+        var res = await _service.UpdateFechasAsync(reserva.Id, new UpdateReservaDto(Inicio, Inicio.AddDays(5)));
+
+        res.IsSuccess.Should().BeTrue();
+        res.Value.PrecioTotal.Should().Be(325m);
+        pago.Importe.Should().Be(325m);
+        _pasarelaService.Verify(p => p.CobrarAsync("4242424242424242", 130m, "EUR"), Times.Once);
+        _reservaRepo.Verify(r => r.UpdateWithEventsAsync(reserva, It.IsAny<IEnumerable<Evento>>()), Times.Once);
     }
 
     [Test]
     public async Task DevolverAsync_ConRetraso_AnadeDiasAlPrecioCongeladoYConservaExtras() {
         var reserva = CrearReservaConExtra(EstadoReserva.EnCurso, Guid.NewGuid(), Guid.NewGuid());
+        var siguiente = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid());
         _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
-        _reservaRepo.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _reservaRepo.Setup(r => r.UpdateWithEventsAsync(reserva, It.IsAny<IEnumerable<Evento>>()))
+            .ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _reservaRepo.Setup(r => r.FindReservasVivasPorVehiculoAsync(reserva.VehiculoId))
+            .ReturnsAsync([siguiente]);
         _catalogoProvider.Setup(c => c.FindVehiculoByIdAsync(reserva.VehiculoId))
             .ReturnsAsync(new VehiculoCatalogoDto(reserva.VehiculoId, "1234BCD", "Toyota", "Sedan", "Blanco", 50m,
                 "EnAlquiler"));
@@ -301,6 +352,9 @@ public class ReservaServiceTests {
         res.Value.PrecioTotal.Should().Be(295m);
         res.Value.Lineas.Should().Contain(l => l.Tipo == TipoLineaReserva.Extra && l.Subtotal == 15m);
         _catalogoProvider.Verify(c => c.ActualizarEstadoVehiculoAsync(reserva.VehiculoId, "Disponible"), Times.Once);
+        _emailNotifier.Verify(
+            e => e.NotificarDevolucionTardiaAsync(It.IsAny<DevolucionTardiaEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
@@ -320,7 +374,8 @@ public class ReservaServiceTests {
         _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(reserva.Id, true)).ReturnsAsync(pago);
         _pasarelaService.Setup(p => p.ReembolsarAsync("SIM-123", 195m))
             .ReturnsAsync(new ResultadoReembolsoPasarelaDto(true, "REF-123"));
-        _reservaRepo.Setup(r => r.UpdateAsync(reserva)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+        _reservaRepo.Setup(r => r.UpdateWithEventsAsync(reserva, It.IsAny<IEnumerable<Evento>>()))
+            .ReturnsAsync(ResultadoGuardadoReserva.Ok);
 
         var res = await _service.CancelarAsync(reserva.Id, new CancelarReservaDto("Cambio de planes"));
 
@@ -336,7 +391,8 @@ public class ReservaServiceTests {
     }
 
     [Test]
-    public async Task CancelarAsync_SiPasarelaRechazaReembolso_Devuelve422YNoCancelaReserva() {
+    public async Task CancelarAsync_SiPasarelaAgotaReintentos_CancelaReservaYDejaReembolsoPendienteParaResponsable() {
+        // CU-09: tras 3 intentos fallidos, la reserva pasa a Cancelada pero el pago queda Aprobado con constancia
         var reserva = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid());
         var pago = new Pago {
             Id = Guid.NewGuid(),
@@ -352,14 +408,106 @@ public class ReservaServiceTests {
         _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(reserva.Id, true)).ReturnsAsync(pago);
         _pasarelaService.Setup(p => p.ReembolsarAsync("SIM-FAIL", 195m))
             .ReturnsAsync(new ResultadoReembolsoPasarelaDto(false, string.Empty, "Pasarela caída"));
+        _reservaRepo.Setup(r => r.UpdateWithEventsAsync(reserva, It.IsAny<IEnumerable<Evento>>()))
+            .ReturnsAsync(ResultadoGuardadoReserva.Ok);
 
         var res = await _service.CancelarAsync(reserva.Id);
 
+        res.IsSuccess.Should().BeTrue();
+        reserva.Estado.Should().Be(EstadoReserva.Cancelada);
+        pago.Estado.Should().Be(EstadoPago.Aprobado);
+        pago.MotivoRechazo.Should().Contain("Reembolso pendiente");
+        _pasarelaService.Verify(p => p.ReembolsarAsync("SIM-FAIL", 195m), Times.Exactly(3));
+        _emailNotifier.Verify(
+            e => e.NotificarReservaCanceladaAsync(It.IsAny<ReservaCanceladaEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _emailNotifier.Verify(e => e.NotificarReembolsoAsync(It.IsAny<ReembolsoEmail>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task ReintentarReembolsoPendienteAsync_CuandoPasarelaAprueba_CambiaPagoAReembolsadoYNotifica() {
+        // CU-09, RF-46: el Responsable resuelve el reembolso pendiente
+        var reserva = CrearReservaConExtra(EstadoReserva.Cancelada, Guid.NewGuid(), Guid.NewGuid());
+        var pago = new Pago {
+            Id = Guid.NewGuid(),
+            ReservaId = reserva.Id,
+            Importe = 195m,
+            Estado = EstadoPago.Aprobado,
+            ReferenciaPasarela = "SIM-PEND",
+            MotivoRechazo = "Reembolso pendiente tras 3 intentos",
+            MarcaTarjeta = "Visa",
+            UltimosCuatroDigitos = "4242"
+        };
+
+        _reservaRepo.Setup(r => r.FindByIdAsync(reserva.Id, true)).ReturnsAsync(reserva);
+        _pagoRepo.Setup(p => p.FindPagoAprobadoAsync(reserva.Id, true)).ReturnsAsync(pago);
+        _pasarelaService.Setup(p => p.ReembolsarAsync("SIM-PEND", 195m))
+            .ReturnsAsync(new ResultadoReembolsoPasarelaDto(true, "REF-RESP-OK"));
+        _reservaRepo.Setup(r => r.UpdateWithEventAsync(reserva, It.IsAny<Evento>()))
+            .ReturnsAsync(ResultadoGuardadoReserva.Ok);
+
+        var res = await _service.ReintentarReembolsoPendienteAsync(reserva.Id, Guid.NewGuid());
+
+        res.IsSuccess.Should().BeTrue();
+        pago.Estado.Should().Be(EstadoPago.Reembolsado);
+        pago.ImporteReembolsado.Should().Be(195m);
+        pago.MotivoRechazo.Should().BeNull();
+        _emailNotifier.Verify(e => e.NotificarReembolsoAsync(It.IsAny<ReembolsoEmail>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task ReasignarReservasTrabajadorAsync_TrabajadorDestinoValido_ReasignaTodasLasReservasVivas() {
+        // CU-18: reasignar reservas vivas de un trabajador a otro activo de Operaciones antes de su baja
+        var origenId = Guid.NewGuid();
+        var destinoId = Guid.NewGuid();
+        var r1 = CrearReservaConExtra(EstadoReserva.Confirmada, Guid.NewGuid(), Guid.NewGuid());
+        r1.TrabajadorId = origenId;
+        var destino = new Trabajador {
+            Id = destinoId,
+            Nombre = "Carlos",
+            Apellidos = "Ruiz",
+            Email = "carlos@alquiler.local",
+            Telefono = "600222333",
+            Dni = "87654321X",
+            Tipo = TipoTrabajador.Operaciones,
+            Activo = true
+        };
+
+        _trabajadorRepo.Setup(t => t.GetById(destinoId)).ReturnsAsync(destino);
+        _reservaRepo.Setup(r => r.FindReservasVivasPorTrabajadorAsync(origenId)).ReturnsAsync([r1]);
+        _reservaRepo.Setup(r => r.UpdateAsync(r1)).ReturnsAsync(ResultadoGuardadoReserva.Ok);
+
+        var res = await _service.ReasignarReservasTrabajadorAsync(origenId, destinoId, Guid.NewGuid());
+
+        res.IsSuccess.Should().BeTrue();
+        res.Value.ReservasReasignadas.Should().Be(1);
+        r1.TrabajadorId.Should().Be(destinoId);
+        _reservaRepo.Verify(r => r.UpdateAsync(r1), Times.Once);
+    }
+
+    [Test]
+    public async Task ReasignarReservasTrabajadorAsync_TrabajadorDestinoMecanico_DevuelveBusinessRuleError() {
+        var origenId = Guid.NewGuid();
+        var mecanicoId = Guid.NewGuid();
+        var mecanico = new Trabajador {
+            Id = mecanicoId,
+            Nombre = "Luis",
+            Apellidos = "Taller",
+            Email = "luis@alquiler.local",
+            Telefono = "600333444",
+            Dni = "11223344Z",
+            Tipo = TipoTrabajador.Mecanico,
+            Activo = true
+        };
+
+        _trabajadorRepo.Setup(t => t.GetById(mecanicoId)).ReturnsAsync(mecanico);
+
+        var res = await _service.ReasignarReservasTrabajadorAsync(origenId, mecanicoId);
+
         res.IsFailure.Should().BeTrue();
         res.Error.Should().BeOfType<BusinessRuleError>();
-        reserva.Estado.Should().Be(EstadoReserva.Confirmada);
-        pago.Estado.Should().Be(EstadoPago.Aprobado);
-        _reservaRepo.Verify(r => r.UpdateAsync(It.IsAny<Reserva>()), Times.Never);
     }
 
     [Test]

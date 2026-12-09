@@ -286,6 +286,47 @@ public class ReservasController(
             error => error.ToHttpResult<ResolucionTallerVehiculoDto>());
     }
 
+    /// <summary>
+    /// Reintenta y resuelve un reembolso que quedó pendiente tras agotar reintentos automáticos (CU-09, RF-46).
+    /// Reservado al Responsable de oficina y al Administrador.
+    /// </summary>
+    [Authorize(Policy = PolicyNames.Responsable)]
+    [HttpPost("{id:guid}/reembolso/reintentar")]
+    [ProducesResponseType(typeof(ReservaResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ReservaResponseDto>> ReintentarReembolsoPendiente(Guid id) {
+        var resultado = await reservaService.ReintentarReembolsoPendienteAsync(id, ObtenerUsuarioId());
+        return resultado.Match(
+            reserva => Ok(reserva),
+            error => error.ToHttpResult<ReservaResponseDto>());
+    }
+
+    /// <summary>
+    /// Reasigna todas las reservas vivas de un trabajador a otro trabajador activo de Operaciones (CU-18, RF-12).
+    /// Paso previo obligatorio antes de dar de baja a un trabajador con reservas vivas.
+    /// </summary>
+    [Authorize(Policy = PolicyNames.Admin)]
+    [HttpPost("trabajadores/{trabajadorOrigenId:guid}/reasignar")]
+    [ProducesResponseType(typeof(ReasignacionReservasTrabajadorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ReasignacionReservasTrabajadorDto>> ReasignarReservasTrabajador(
+        Guid trabajadorOrigenId,
+        [FromBody] ReasignarReservasTrabajadorDto dto) {
+        var resultado = await reservaService.ReasignarReservasTrabajadorAsync(
+            trabajadorOrigenId, dto.TrabajadorDestinoId, ObtenerUsuarioId());
+        return resultado.Match(
+            resumen => Ok(resumen),
+            error => error.ToHttpResult<ReasignacionReservasTrabajadorDto>());
+    }
+
     // ── Helpers de autorización por claims del JWT (RF-46) ───────────────────
 
     private bool EsAdmin() => User.IsInRole(nameof(RolUsuario.Admin));

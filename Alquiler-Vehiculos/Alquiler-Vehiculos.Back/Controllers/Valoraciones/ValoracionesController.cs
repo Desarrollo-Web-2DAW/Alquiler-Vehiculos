@@ -46,8 +46,8 @@ public class ValoracionesController(
 
         return resultado.Match(
             creada => CreatedAtAction(
-                nameof(Create),
-                new { id = creada.Id },
+                nameof(GetByReservaId),
+                new { reservaId = dto.ReservaId },
                 creada),
             error => error.ToHttpResult());
     }

@@ -54,11 +54,11 @@ public class FileValidator : AbstractValidator<IFormFile>
 
             // Regla: El nombre del archivo debe ser seguro para evitar vulnerabilidades de Path Traversal
             RuleFor(file => file.FileName)
-                .Must(filename => 
-                {
-                    var name = Path.GetFileName(filename);
-                    return !name.Contains("..") && !name.Contains('/') && !name.Contains('\\');
-                })
+                .Must(filename =>
+                    !string.IsNullOrWhiteSpace(filename)
+                    && !filename.Contains("..")
+                    && !filename.Contains('/')
+                    && !filename.Contains('\\'))
                 .WithMessage("El nombre del archivo no es válido.");
         });
     }

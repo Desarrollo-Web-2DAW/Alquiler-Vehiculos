@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Trabajadores;
+using Alquiler_Vehiculos.Dto.Trabajadores;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Usuarios;
@@ -93,6 +93,10 @@ public class TrabajadorService(
         if (!trabajador.Activo) {
             logger.LogWarning("Actualización rechazada: trabajador {Id} está inactivo", id);
             return Result.Failure<TrabajadorResponseDto, DomainError>(TrabajadorError.TrabajadorInactivo(id));
+        }
+        if (dto.Tipo != TipoTrabajador.Operaciones && await repo.EsResponsableOficinaAsync(id)) {
+            logger.LogWarning("Actualización rechazada: el responsable {Id} debe seguir siendo de Operaciones", id);
+            return Result.Failure<TrabajadorResponseDto, DomainError>(TrabajadorError.EsResponsableOficina(id));
         }
         var dni = dto.Dni.Trim().ToUpperInvariant();
         if (await repo.DniEnUso(dni, id)) {

@@ -1,0 +1,56 @@
+meta {
+  name: [403] TRABAJADORES - Alta como Admin (201)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/trabajadores
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "nombre": "Marta",
+    "apellidos": "Serrano E2E",
+    "email": "{{trabajadorE2eEmail}}",
+    "password": "Password123!",
+    "telefono": "611223344",
+    "fechaNacimiento": "1992-04-10",
+    "dni": "{{trabajadorE2eDni}}",
+    "fechaIngreso": "2024-01-15",
+    "tipo": 0
+  }
+}
+
+script:pre-request {
+  const ts = Date.now() + Math.floor(Math.random() * 1000);
+  const numDni = String(20000000 + (ts % 79999999));
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const letra = letras[parseInt(numDni, 10) % 23];
+  bru.setVar("trabajadorE2eEmail", `trab.e2e.${ts}@alquiler.local`);
+  bru.setVar("trabajadorE2eDni", `${numDni}${letra}`);
+}
+
+tests {
+  test("Alta trabajador como Admin - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Alta trabajador como Admin - Devuelve trabajador activo", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.activo).to.equal(true);
+    bru.setVar("trabajadorE2eId", body.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

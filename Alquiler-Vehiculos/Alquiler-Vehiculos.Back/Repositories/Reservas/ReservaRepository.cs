@@ -138,6 +138,7 @@ public class ReservaRepository(
         logger.LogDebug("Buscando reservas pendientes caducadas hasta {AhoraUtc}", ahoraUtc);
         return await context.Reservas
             .Include(r => r.Cliente)
+            .Include(r => r.Lineas)
             .Include(r => r.HistorialEstados)
             .Where(r => !r.IsDeleted
                         && r.Estado == EstadoReserva.Pendiente
@@ -152,6 +153,17 @@ public class ReservaRepository(
         return await QueryCompleta()
             .Where(r => !r.IsDeleted
                 && r.VehiculoId == vehiculoId
+                && EstadosVivos.Contains(r.Estado))
+            .OrderBy(r => r.FechaRecogida)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Reserva>> FindReservasVivasPorTrabajadorAsync(Guid trabajadorId) {
+        logger.LogDebug("Buscando reservas vivas del trabajador {TrabajadorId} para reasignación (CU-18)", trabajadorId);
+        return await QueryCompleta()
+            .Where(r => !r.IsDeleted
+                && r.TrabajadorId == trabajadorId
                 && EstadosVivos.Contains(r.Estado))
             .OrderBy(r => r.FechaRecogida)
             .ToListAsync();
@@ -204,6 +216,7 @@ public class ReservaRepository(
     public async Task<ResultadoGuardadoReserva> UpdateWithEventAsync(Reserva reserva, Evento evento) {
         logger.LogDebug("Actualizando reserva {ReservaId} y registrando evento {TipoEvento}", reserva.Id, evento.Tipo);
 
+        reserva.UpdatedAt = DateTime.UtcNow;
         context.Eventos.Add(evento);
 
         return await GuardarControlandoConcurrenciaAsync();
@@ -211,6 +224,9 @@ public class ReservaRepository(
 
     /// <inheritdoc />
     public async Task<ResultadoGuardadoReserva> UpdateWithEventsAsync(Reserva reserva, IEnumerable<Evento> eventos) {
+        logger.LogDebug("Actualizando reserva {ReservaId} y registrando eventos analíticos", reserva.Id);
+
+        reserva.UpdatedAt = DateTime.UtcNow;
         context.Eventos.AddRange(eventos);
 
         return await GuardarControlandoConcurrenciaAsync();
