@@ -15,13 +15,22 @@ public interface IFotoService
     /// <summary>Valida el archivo, lo guarda en disco y persiste su registro.</summary>
     Task<Result<Foto, DomainError>> Create(FotoCreateDto dto);
 
-    /// <summary>Obtiene una foto activa por su nombre.</summary>
+    /// <summary>
+    /// Obtiene una foto activa por su nombre. Una foto dada de baja se trata como
+    /// inexistente para el público; el personal la consulta con <see cref="GetHistoricoById"/>.
+    /// </summary>
     Task<Result<Foto, DomainError>> GetById(string key);
 
-    /// <summary>Obtiene todas las fotos.</summary>
+    /// <summary>Obtiene una foto por su nombre, esté activa o dada de baja.</summary>
+    Task<Result<Foto, DomainError>> GetHistoricoById(string key);
+
+    /// <summary>Obtiene todas las fotos activas.</summary>
     Task<IEnumerable<Foto>> GetAll();
 
-    /// <summary>Da de baja lógica una foto. El fichero se conserva.</summary>
+    /// <summary>
+    /// Da de baja lógica una foto. El fichero se conserva. Se rechaza con FOTO_REFERENCIADA
+    /// si algún vehículo, activo o retirado, la usa.
+    /// </summary>
     Task<Result<bool, DomainError>> SoftDelete(string key);
 
     /// <summary>Reactiva una foto dada de baja.</summary>

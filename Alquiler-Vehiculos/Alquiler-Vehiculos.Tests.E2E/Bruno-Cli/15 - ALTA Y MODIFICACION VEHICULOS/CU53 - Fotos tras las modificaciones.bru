@@ -1,0 +1,23 @@
+meta {
+  name: CU53 - Fotos tras las modificaciones
+  type: http
+  seq: 53
+}
+
+get {
+  url: {{baseUrl}}/api/fotos
+  body: none
+  auth: none
+}
+
+tests {
+  test("Solo queda la foto actual de A: las sustituidas y las de PUT rechazados no dejan rastro", function () {
+    expect(res.getStatus()).to.equal(200);
+    // La foto de B (vehículo retirado) se excluye: este test no depende de si su baja la desactiva.
+    const nombres = res.getBody().map(f => f.nombre).filter(n => n !== bru.getVar("fotoB")).sort();
+    const esperadas = [...bru.getVar("fotosAntesCU"), bru.getVar("fotoA3")].sort();
+    expect(nombres).to.deep.equal(esperadas);
+    expect(nombres).to.not.include(bru.getVar("fotoA"));
+    expect(nombres).to.not.include(bru.getVar("fotoA2"));
+  });
+}

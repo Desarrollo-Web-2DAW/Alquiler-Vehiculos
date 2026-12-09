@@ -1,0 +1,39 @@
+meta {
+  name: CU10 - Crear sin foto (400)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/vehiculo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  matricula: {{matriculaA}}
+  marca: {{marcaCU}}
+  modelo: Modelo Uno
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  // El parámetro foto es obligatorio: ASP.NET rechaza la petición al enlazar el formulario,
+  // antes de llegar al servicio, con un ProblemDetails de validación.
+  test("Sin foto: 400 de validación en el campo foto", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(Object.keys(res.getBody().errors).map(k => k.toLowerCase())).to.include("foto");
+  });
+}

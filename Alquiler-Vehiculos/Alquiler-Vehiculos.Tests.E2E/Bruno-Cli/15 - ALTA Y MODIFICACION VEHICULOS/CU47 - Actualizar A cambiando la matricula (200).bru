@@ -1,0 +1,40 @@
+meta {
+  name: CU47 - Actualizar A cambiando la matricula (200)
+  type: http
+  seq: 47
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaNueva}}
+  marca: {{marcaCU}}
+  modelo: Modelo Dos
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  test("Cambio de matrícula: 200 con la matrícula nueva", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("vehiculoAId"));
+    expect(res.getBody().matricula).to.equal(bru.getVar("matriculaNueva"));
+    bru.setVar("fotoA3", res.getBody().fotoRuta.split("/").pop());
+  });
+}

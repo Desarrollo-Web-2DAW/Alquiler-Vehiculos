@@ -316,9 +316,9 @@ public partial class VehiculoServiceTests {
         _repository.Verify(r => r.Create(It.IsAny<VehiculoModel>()), Times.Never);
         _repository.Verify(r => r.Update(It.IsAny<string>(), It.IsAny<VehiculoModel>()), Times.Never);
         _repository.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
-        _fotoRepository.Verify(r => r.GetById(It.IsAny<string>()), Times.Never);
+        _fotoService.Verify(s => s.Create(It.IsAny<Alquiler_Vehiculos.Dto.StorageRefactor.FotoCreateDto>()), Times.Never);
         _concesionarioRepository.Verify(r => r.ExistById(It.IsAny<long>()), Times.Never);
-        _transactionsService.Verify(t => t.UpdateAsync(It.IsAny<string>(), It.IsAny<VehiculoModel>(), It.IsAny<CancellationToken>()), Times.Never);
+        _transactionsService.Verify(t => t.SoftDeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _transactionsService.Verify(t => t.RestoreAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _cache.Verify(c => c.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _cache.Verify(c => c.SetAsync(It.IsAny<string>(), It.IsAny<VehiculoDto>(), It.IsAny<TimeSpan?>(),

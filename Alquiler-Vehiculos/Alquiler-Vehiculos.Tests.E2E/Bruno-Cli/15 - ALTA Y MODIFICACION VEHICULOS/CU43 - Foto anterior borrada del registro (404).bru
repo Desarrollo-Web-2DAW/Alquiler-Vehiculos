@@ -1,0 +1,23 @@
+meta {
+  name: CU43 - Foto anterior borrada del registro (404)
+  type: http
+  seq: 43
+}
+
+get {
+  url: {{baseUrl}}/api/fotos/historico/{{fotoA}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+tests {
+  // La foto sustituida se borra físicamente: ni siquiera el personal la encuentra en el histórico.
+  test("La foto anterior ya no existe ni en el histórico", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("FOTO_NO_ENCONTRADA");
+  });
+}

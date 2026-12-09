@@ -26,4 +26,10 @@ public interface IFotoRepositoryRefactor : ICrud<Foto, string>
     /// <returns>True si se ha borrado, false si no se ha borrado</returns>
     Task<bool> HardDelete(string name);
 
+    /// <summary>
+    /// Comprueba si algún vehículo, activo o dado de baja, referencia la foto.
+    /// </summary>
+    /// <param name="name">El id</param>
+    /// <returns>True si algún vehículo la usa, false si no</returns>
+    Task<bool> IsReferencedByVehicle(string name);
 }

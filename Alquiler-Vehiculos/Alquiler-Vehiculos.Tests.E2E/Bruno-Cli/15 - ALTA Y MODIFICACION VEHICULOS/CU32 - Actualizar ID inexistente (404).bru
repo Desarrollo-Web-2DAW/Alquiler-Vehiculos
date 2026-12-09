@@ -1,0 +1,38 @@
+meta {
+  name: CU32 - Actualizar ID inexistente (404)
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/no-existe-01
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaNueva}}
+  marca: {{marcaCU}}
+  modelo: Modelo Uno
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  test("Vehículo inexistente: 404 VEHICULO_NO_ENCONTRADO", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("VEHICULO_NO_ENCONTRADO");
+  });
+}

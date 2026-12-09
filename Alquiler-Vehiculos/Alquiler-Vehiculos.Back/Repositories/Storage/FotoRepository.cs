@@ -80,6 +80,17 @@ public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> l
             .AnyAsync(f => f.Nombre == name);
     }
 
+    /// <inheritdoc cref="IFotoRepositoryRefactor.IsReferencedByVehicle" />
+    public async Task<bool> IsReferencedByVehicle(string name)
+    {
+        logger.LogDebug("Comprobando si algún vehículo referencia la Foto: {Name}", name);
+        // Se incluyen los vehículos dados de baja: su foto forma parte del histórico (RF-48).
+        return await context.Vehiculos
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .AnyAsync(v => v.FotoFk == name);
+    }
+
     /// <inheritdoc cref="IFotoRepositoryRefactor.Restore" />
     public async Task<Foto?> Restore(string name)
     {

@@ -17,13 +17,27 @@ public class FotoService(
     /// <inheritdoc/>
     public async Task<Result<Foto, DomainError>> Create(FotoCreateDto dto)
     {
+        // FluentValidation lanza excepción con un modelo nulo: se responde con el mismo 400 que daría el validador.
+        if (dto.Archivo is null)
+        {
+            logger.LogInformation("Alta de foto rechazada: no se ha enviado ningún archivo");
+            return ValidationError.WithFieldErrors(new Dictionary<string, string[]>
+            {
+                ["archivo"] = ["Debe proporcionar una imagen con contenido."]
+            });
+        }
+
         var validationResult = await validador.ValidateAsync(dto.Archivo);
         if (!validationResult.IsValid)
         {
             logger.LogInformation("Archivo {OriginalName} rechazado por validación: {Errores}",
                 dto.Archivo?.FileName, validationResult.ToString(" | "));
-            var errorsDictionary = new Dictionary<string, string[]>(validationResult.ToDictionary());
-            return ValidationError.WithFieldErrors(errorsDictionary);
+            // FileValidator valida el IFormFile entero, así que sus errores no traen un nombre de campo
+            // útil: se agrupan bajo «archivo» para que el cliente sepa qué corregir.
+            return ValidationError.WithFieldErrors(new Dictionary<string, string[]>
+            {
+                ["archivo"] = validationResult.Errors.Select(e => e.ErrorMessage).Distinct().ToArray()
+            });
         }
 
         var rutaRelativa = await storageService.SaveFileAsync(dto.Archivo, dto.FolderName);
@@ -63,15 +77,35 @@ public class FotoService(
     public async Task<Result<Foto, DomainError>> GetById(string key)
     {
         var foto = await repository.GetById(key);
+        if (foto is null || !foto.Activo || foto.DeletedAt is not null) return FotoError.FotoNotFound(key);
+        return foto;
+    }
+
+    /// <inheritdoc/>
+    public async Task<Result<Foto, DomainError>> GetHistoricoById(string key)
+    {
+        var foto = await repository.GetById(key);
         return foto is null ? FotoError.FotoNotFound(key) : foto;
     }
 
     /// <inheritdoc/>
-    public Task<IEnumerable<Foto>> GetAll() => repository.GetAll();
+    public async Task<IEnumerable<Foto>> GetAll()
+    {
+        // Listado público: las fotos dadas de baja no se muestran, igual que en GetById.
+        var fotos = await repository.GetAll();
+        return fotos.Where(f => f.Activo && f.DeletedAt is null).ToList();
+    }
 
     /// <inheritdoc/>
     public async Task<Result<bool, DomainError>> SoftDelete(string key)
     {
+        // RF-48: una foto que usa un vehículo, aunque esté retirado, no se da de baja por esta vía.
+        if (await repository.IsReferencedByVehicle(key))
+        {
+            logger.LogWarning("Baja de la foto {Nombre} rechazada: la usa un vehículo", key);
+            return FotoError.FotoReferenciada(key);
+        }
+
         // El repositorio devuelve false solo cuando la foto no existe.
         if (!await repository.SoftDelete(key))
         {

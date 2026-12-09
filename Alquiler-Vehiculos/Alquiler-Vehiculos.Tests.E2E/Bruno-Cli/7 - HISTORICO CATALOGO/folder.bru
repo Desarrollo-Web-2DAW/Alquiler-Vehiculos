@@ -18,8 +18,10 @@ script:pre-request {
 
 docs {
   RF-01, RF-09, RF-10 y RF-48. Ejecutar toda la carpeta en orden y en datos aislados.
-  Se crean marca, concesionario, vehículo y fotos propios. Se sustituye la foto, se dan
-  de baja los catálogos y se comprueba la conservación del vehículo y los archivos.
-  Finalmente se da de baja vehículo y foto, sin borrar bytes. No requiere reservas semilla.
+  Se crean marca, concesionario, vehículo y fotos propios. Se sustituye la foto (la anterior se
+  borra físicamente: registro y fichero), se dan de baja los catálogos y se comprueba la
+  conservación del vehículo y de su foto actual. Finalmente se da de baja el vehículo, que da de
+  baja también su foto sin borrar el fichero, y se comprueba que esa foto no se puede dar de
+  baja por /api/fotos mientras un vehículo la use (409). No requiere reservas semilla.
   La conservación física del documento de marca requiere además pruebas de integración.
 }

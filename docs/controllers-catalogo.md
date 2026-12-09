@@ -149,6 +149,19 @@ y cambios de caché cuando la combinación no es válida.
 
 ### Fotos: operaciones fallidas e histórico (RF-48)
 
+> **Actualización (refactor de storage, 09/12/2026).** Lo que sigue describe el diseño anterior.
+> Desde el refactor:
+> - Al **sustituir** la foto de un vehículo (`PUT /api/vehiculo/{id}`), la foto anterior se
+>   **borra físicamente** (registro y fichero) una vez guardado el vehículo.
+> - Si un alta o modificación falla después de subir la foto nueva, esa foto se **borra
+>   físicamente** (compensación). No quedan fotos ni ficheros huérfanos.
+> - Al dar de **baja un vehículo**, su foto se da de baja lógica en la misma transacción;
+>   el fichero se conserva y el personal lo consulta en el histórico.
+> - `DELETE /api/fotos/{nombre}` sigue rechazando con `409 FOTO_REFERENCIADA` una foto que
+>   use un vehículo, también si está retirado.
+>
+> Lo comprueban las carpetas 7 y 15 de Bruno.
+
 Se mantiene la secuencia del [controller de 18-ProductosFileStorage](https://github.com/joseluisgs/DesarrolloWebEntornosServidor-02-2026-2027/blob/main/soluciones/18-ProductosFileStorage/ProductosTest/Controllers/ProductosController.cs):
 guardar la subida, construir el DTO y llamar al servicio. A diferencia de la
 sustitución de imagen de ese ejemplo, aquí no se borra el fichero anterior: RF-48

@@ -1,0 +1,21 @@
+meta {
+  name: [127] HISTORICO - Metadatos de foto sustituida borrados (404)
+  type: http
+  seq: 7
+}
+get {
+  url: {{baseUrl}}/api/fotos/historico/{{fotoAnteriorHistorico}}
+  body: none
+  auth: bearer
+}
+auth:bearer {
+  token: {{adminToken}}
+}
+tests {
+  // Assert: al sustituir la foto de un vehículo, la anterior se borra físicamente (registro y
+  // fichero), así que ni el personal la encuentra en el histórico.
+  test("La foto sustituida no conserva su registro", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("FOTO_NO_ENCONTRADA");
+  });
+}

@@ -1,4 +1,5 @@
 using Alquiler_Vehiculos.Controllers.Vehiculo;
+using Alquiler_Vehiculos.Dto.StorageRefactor;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Services.Storage;
@@ -79,7 +80,8 @@ public class FotosControllerTests {
         using var contenido = new MemoryStream([1, 2, 3]);
         var archivo = new FormFile(contenido, 0, contenido.Length, "archivo", Nombre);
         var foto = new Foto { Nombre = Nombre };
-        _service.Setup(s => s.Create(archivo)).ReturnsAsync(Result.Success<Foto, DomainError>(foto));
+        _service.Setup(s => s.Create(It.Is<FotoCreateDto>(d => d.Archivo == archivo && d.FolderName == "vehiculos")))
+            .ReturnsAsync(Result.Success<Foto, DomainError>(foto));
 
         // Act
         var resultado = await _controller.Create(archivo);
@@ -90,9 +92,9 @@ public class FotosControllerTests {
         respuesta.ActionName.Should().Be(nameof(FotosController.GetById));
         respuesta.RouteValues!["nombre"].Should().Be(Nombre);
         respuesta.Value.Should().BeSameAs(foto);
-        _service.Verify(s => s.Create(archivo), Times.Once);
+        _service.Verify(s => s.Create(It.Is<FotoCreateDto>(d => d.Archivo == archivo && d.FolderName == "vehiculos")), Times.Once);
         _storage.Verify(s => s.SaveFileAsync(It.IsAny<IFormFile>(), It.IsAny<string>(),
-            It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+            It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [TestCase(true)]
@@ -130,7 +132,7 @@ public class FotosControllerTests {
         using var contenido = new MemoryStream([1]);
         var archivo = new FormFile(contenido, 0, contenido.Length, "archivo", Nombre);
         _service.Setup(s => s.GetById(Nombre)).ReturnsAsync(Result.Failure<Foto, DomainError>(error));
-        _service.Setup(s => s.Create(archivo, "vehiculos", It.IsAny<CancellationToken>()))
+        _service.Setup(s => s.Create(It.Is<FotoCreateDto>(d => d.Archivo == archivo)))
             .ReturnsAsync(Result.Failure<Foto, DomainError>(error));
         _service.Setup(s => s.SoftDelete(Nombre)).ReturnsAsync(Result.Failure<bool, DomainError>(error));
 
@@ -149,7 +151,7 @@ public class FotosControllerTests {
             objeto.Value.Should().BeEquivalentTo(new { code = error.Code, message = error.Message, details = validacion.ValidationErrors });
         else objeto.Value.Should().BeEquivalentTo(new { code = error.Code, message = error.Message });
         _service.Verify(s => s.GetById(Nombre), accion is "consulta" or "archivo" ? Times.Once() : Times.Never());
-        _service.Verify(s => s.Create(archivo, "vehiculos", It.IsAny<CancellationToken>()),
+        _service.Verify(s => s.Create(It.Is<FotoCreateDto>(d => d.Archivo == archivo && d.FolderName == "vehiculos")),
             accion == "alta" ? Times.Once() : Times.Never());
         _service.Verify(s => s.SoftDelete(Nombre), accion == "baja" ? Times.Once() : Times.Never());
         _storage.Verify(s => s.FileExists(It.IsAny<string>()), Times.Never);

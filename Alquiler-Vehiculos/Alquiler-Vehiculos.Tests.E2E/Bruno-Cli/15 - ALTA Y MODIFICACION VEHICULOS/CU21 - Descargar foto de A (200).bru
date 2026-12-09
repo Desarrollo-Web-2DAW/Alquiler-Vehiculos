@@ -1,0 +1,19 @@
+meta {
+  name: CU21 - Descargar foto de A (200)
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/fotos/{{fotoA}}/archivo
+  body: none
+  auth: none
+}
+
+tests {
+  test("La foto del alta está en disco y es pública", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.include("image/jpeg");
+    expect(Number(res.getHeader("content-length"))).to.be.above(0);
+  });
+}

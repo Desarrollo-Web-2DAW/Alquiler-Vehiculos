@@ -3,16 +3,10 @@ using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
-using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
-using Alquiler_Vehiculos.Services.Common;
-using Alquiler_Vehiculos.Services.Storage;
-using Alquiler_Vehiculos.Services.Taller;
 using Alquiler_Vehiculos.Services.Vehiculo.Transactions.Common;
 using CSharpFunctionalExtensions;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 
@@ -24,7 +18,6 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// </summary>
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
-    IFotoRepository fotoRepository, // Legacy: solo lo usa UpdateAsync (VehiculoService antiguo)
     IFotoRepositoryRefactor fotoRepositoryRefactor,
     ITransactionManager transactionManager,
     ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService

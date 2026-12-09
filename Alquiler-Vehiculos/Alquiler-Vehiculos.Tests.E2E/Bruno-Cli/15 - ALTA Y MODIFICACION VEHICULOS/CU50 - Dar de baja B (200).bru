@@ -1,0 +1,22 @@
+meta {
+  name: CU50 - Dar de baja B (200)
+  type: http
+  seq: 50
+}
+
+delete {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoBId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("B queda retirado", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.equal(true);
+  });
+}

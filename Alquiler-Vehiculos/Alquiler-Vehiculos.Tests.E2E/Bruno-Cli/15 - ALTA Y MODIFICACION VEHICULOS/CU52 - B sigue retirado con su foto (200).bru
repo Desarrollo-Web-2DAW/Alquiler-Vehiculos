@@ -1,0 +1,24 @@
+meta {
+  name: CU52 - B sigue retirado con su foto (200)
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoBId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("El PUT rechazado no reactiva B ni le cambia la foto", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().estado).to.equal("Retirado");
+    expect(res.getBody().isActivo).to.equal(false);
+    expect(res.getBody().fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoB"));
+  });
+}

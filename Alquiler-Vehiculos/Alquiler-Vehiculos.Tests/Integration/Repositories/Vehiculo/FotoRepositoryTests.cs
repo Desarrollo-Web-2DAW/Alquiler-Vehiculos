@@ -1,7 +1,8 @@
-using Alquiler_Vehiculos.Repositories.Storage;
+using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace Alquiler_Vehiculos.Tests.Integration.Repositories;
 
@@ -9,33 +10,106 @@ namespace Alquiler_Vehiculos.Tests.Integration.Repositories;
 [Category("Integration")]
 [NonParallelizable]
 public class FotoRepositoryTests : RepositoryTestBase {
-    [TestCase("libre", true)]
-    [TestCase("activo", false)]
-    [TestCase("retirado", false)]
-    [TestCase("inexistente", false)]
-    public async Task SoftDeleteSiNoAsociada_ConservaFotosReferenciadasInclusoPorHistorico(string caso, bool esperado) {
+    private static FotoRepository CrearRepositorio(Alquiler_Vehiculos.Data.Context.PostgreDbContext db) =>
+        new(db, NullLogger<FotoRepository>.Instance);
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task HardDelete_FotoLibreOInexistente_BorraLaFilaSiExiste(bool existe) {
         // Arrange
-        var nombre = "libre.jpg";
-        if (caso is "activo" or "retirado") {
-            var vehiculo = await GuardarVehiculo(activo: caso == "activo");
-            nombre = vehiculo.FotoFk;
-        } else if (caso == "libre") await GuardarFoto(CrearFoto(nombre));
+        var foto = CrearFoto();
+        if (existe) await GuardarFoto(foto);
         await using var db = CrearContexto();
-        var repository = new FotoRepository(db, NullLogger<FotoRepository>.Instance);
 
         // Act
-        var resultado = await repository.SoftDeleteSiNoAsociada(nombre);
+        var resultado = await CrearRepositorio(db).HardDelete(foto.Nombre);
+
+        // Assert
+        resultado.Should().Be(existe);
+        await using var lectura = CrearContexto();
+        (await lectura.Fotos.IgnoreQueryFilters().CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task HardDelete_FotoDadaDeBaja_TambienLaBorraFisicamente() {
+        // Arrange: el borrado físico de la foto anterior de un Update puede recaer en una foto inactiva.
+        var foto = CrearFoto(activa: false);
+        await GuardarFoto(foto);
+        await using var db = CrearContexto();
+
+        // Act
+        var resultado = await CrearRepositorio(db).HardDelete(foto.Nombre);
+
+        // Assert
+        resultado.Should().BeTrue();
+        await using var lectura = CrearContexto();
+        (await lectura.Fotos.CountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task HardDelete_FotoReferenciadaPorUnVehiculo_LanzaViolacionDeFkYNoBorra() {
+        // Arrange: la FK Vehiculos.FotoFk es Restrict.
+        var vehiculo = await GuardarVehiculo();
+        await using var db = CrearContexto();
+
+        // Act
+        Func<Task> borrar = () => CrearRepositorio(db).HardDelete(vehiculo.FotoFk);
+
+        // Assert
+        (await borrar.Should().ThrowAsync<PostgresException>())
+            .Which.SqlState.Should().Be(PostgresErrorCodes.ForeignKeyViolation);
+        await using var lectura = CrearContexto();
+        (await lectura.Fotos.SingleAsync()).Nombre.Should().Be(vehiculo.FotoFk);
+    }
+
+    [TestCase("libre", false)]
+    [TestCase("activo", true)]
+    [TestCase("retirado", true)]
+    [TestCase("inexistente", false)]
+    public async Task IsReferencedByVehicle_IncluyeVehiculosRetirados(string caso, bool esperado) {
+        // Arrange
+        var nombre = "libre.jpg";
+        if (caso is "activo" or "retirado") nombre = (await GuardarVehiculo(activo: caso == "activo")).FotoFk;
+        else if (caso == "libre") await GuardarFoto(CrearFoto(nombre));
+        await using var db = CrearContexto();
+
+        // Act
+        var resultado = await CrearRepositorio(db).IsReferencedByVehicle(nombre);
 
         // Assert
         resultado.Should().Be(esperado);
+    }
+
+    [Test]
+    public async Task GetById_FotoDadaDeBaja_LaDevuelveIgualmente() {
+        // Arrange: el repositorio no filtra por Activo; esa decisión es del servicio.
+        var foto = CrearFoto(activa: false);
+        await GuardarFoto(foto);
+        await using var db = CrearContexto();
+
+        // Act
+        var resultado = await CrearRepositorio(db).GetById(foto.Nombre);
+
+        // Assert
+        resultado.Should().BeEquivalentTo(foto);
+    }
+
+    [Test]
+    public async Task SoftDelete_FotoYaDadaDeBaja_DevuelveTrueYLaMantieneInactiva() {
+        // Arrange
+        var foto = CrearFoto(activa: false);
+        await GuardarFoto(foto);
+        await using var db = CrearContexto();
+
+        // Act
+        var resultado = await CrearRepositorio(db).SoftDelete(foto.Nombre);
+
+        // Assert
+        resultado.Should().BeTrue();
         await using var lectura = CrearContexto();
-        var foto = await lectura.Fotos.SingleOrDefaultAsync(f => f.Nombre == nombre);
-        if (caso == "inexistente") foto.Should().BeNull();
-        else {
-            foto.Should().NotBeNull();
-            foto!.Activo.Should().Be(!esperado);
-            foto.DeletedAt.HasValue.Should().Be(esperado);
-        }
+        var guardada = await lectura.Fotos.SingleAsync();
+        guardada.Activo.Should().BeFalse();
+        guardada.DeletedAt.Should().NotBeNull();
     }
 
     [Test]
