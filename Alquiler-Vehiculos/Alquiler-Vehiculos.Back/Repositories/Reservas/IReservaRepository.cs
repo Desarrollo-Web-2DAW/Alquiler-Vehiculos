@@ -53,6 +53,9 @@ public interface IReservaRepository {
     /// <summary>Obtiene las reservas vivas de un vehículo (rastreadas) para resolver conflictos de taller (RF-07).</summary>
     Task<IReadOnlyList<Reserva>> FindReservasVivasPorVehiculoAsync(string vehiculoId);
 
+    /// <summary>Obtiene las reservas vivas gestionadas por un trabajador (rastreadas) para reasignación (CU-18).</summary>
+    Task<IReadOnlyList<Reserva>> FindReservasVivasPorTrabajadorAsync(Guid trabajadorId);
+
     /// <summary>Obtiene reservas Confirmada cuya fecha de recogida ya superó el margen sin recogerse (RF-39, CU-13).</summary>
     Task<IReadOnlyList<Reserva>> FindConfirmadasNoPresentadasAsync(DateTime limiteRecogidaUtc);
 

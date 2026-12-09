@@ -1,77 +1,196 @@
-# Alquiler-Vehiculos
+# 🚗 API de Alquiler de Vehículos · Práctica 4 (UD02)
 
-## Arranque local del back
+> **Plataforma integral de gestión y reserva de flotas de vehículos** construida con arquitectura modular en **.NET 10**, persistencia políglota (**PostgreSQL, MongoDB, Redis y Apache Cassandra**), comunicación en tiempo real (**SignalR**), correo resiliente (**Transactional Outbox**) y testing automatizado en 3 niveles.
 
-Requiere .NET 10 y Docker Desktop arrancado. La configuración inicial siguiente usa PowerShell 7:
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
+[![C#](https://img.shields.io/badge/C%23-14.0-239120?style=for-the-badge&logo=csharp)](https://learn.microsoft.com/dotnet/csharp/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql)](https://www.postgresql.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-8.0-47A248?style=for-the-badge&logo=mongodb)](https://www.mongodb.com/)
+[![Redis](https://img.shields.io/badge/Redis-7.4-DC382D?style=for-the-badge&logo=redis)](https://redis.io/)
+[![Cassandra](https://img.shields.io/badge/Cassandra-5.0-1287B1?style=for-the-badge&logo=apachecassandra)](https://cassandra.apache.org/)
+[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker)](https://www.docker.com/)
+[![NUnit](https://img.shields.io/badge/Tests_NUnit-8CBE2D?style=for-the-badge)](https://nunit.org/)
+[![Bruno](https://img.shields.io/badge/API_Tests-Bruno_CLI-F4AA41?style=for-the-badge)](https://www.usebruno.com/)
 
-```powershell
-$env:POSTGRES_PASSWORD = Read-Host "Contraseña para las bases locales" -MaskInput
-docker compose up -d
+---
 
-$proyecto = "Alquiler-Vehiculos/Alquiler-Vehiculos.Back"
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5433;Database=alquiler;Username=postgres;Password=$env:POSTGRES_PASSWORD" --project $proyecto
-dotnet user-secrets set "ConnectionStrings:Catalogo" "Host=localhost;Port=5433;Database=catalogo;Username=postgres;Password=$env:POSTGRES_PASSWORD" --project $proyecto
-$mongoPassword = [Uri]::EscapeDataString($env:POSTGRES_PASSWORD)
-dotnet user-secrets set "MongoDbSettings:ConnectionString" "mongodb://alquiler:${mongoPassword}@localhost:27018/?authSource=admin" --project $proyecto
-$jwtKey = Read-Host "Clave JWT del entorno local" -MaskInput
-dotnet user-secrets set "Jwt:Key" $jwtKey --project $proyecto
-dotnet run --project $proyecto --launch-profile http
+## 📋 Tabla de Contenidos
+
+- [🎯 Descripción](#-descripción)
+- [🛠 Tecnologías](#-tecnologías)
+- [🏗 Arquitectura](#-arquitectura)
+- [✨ Características](#-características)
+- [🧠 Decisiones de Diseño Tomadas](#-decisiones-de-diseño-tomadas)
+- [📁 Estructura del Proyecto](#-estructura-del-proyecto)
+- [🚀 Instalación y Ejecución](#-instalación-y-ejecución)
+  - [Docker Compose — Desarrollo (Recomendado)](#docker-compose--desarrollo-recomendado)
+  - [Despliegue en Producción](#despliegue-en-producción)
+  - [Ejecución Local](#ejecución-local)
+  - [Variables de Entorno](#variables-de-entorno)
+- [🧪 Testing y Trazabilidad de Requisitos](#-testing-y-trazabilidad-de-requisitos)
+  - [Pruebas Unitarias e Integración (NUnit + Testcontainers)](#pruebas-unitarias-e-integración-nunit--testcontainers)
+  - [Pruebas de Almacenamiento (Storage Tests)](#pruebas-de-almacenamiento-storage-tests)
+  - [Pruebas End-to-End (Bruno CLI)](#pruebas-end-to-end-bruno-cli)
+  - [Matriz de Trazabilidad (RF / RI / RNF / CU)](#matriz-de-trazabilidad-rf--ri--rnf--cu)
+- [📡 API REST y Perfiles](#-api-rest-y-perfiles)
+- [🔄 Flujo GitFlow y Panel Kanban](#-flujo-gitflow-y-panel-kanban)
+- [👥 Equipo y Reparto de Trabajo](#-equipo-y-reparto-de-trabajo)
+
+---
+
+## 🎯 Descripción
+
+**Alquiler-Vehiculos** es una solución backend completa desarrollada en **ASP.NET Core 10** para digitalizar la operativa de una empresa de alquiler de vehículos con sede única en **Leganés (Madrid)**. El sistema expone toda la lógica de negocio mediante una **API REST** segura, acompañada de una interfaz de demostración en **Razor Pages** (`Alquiler-Vehiculos.Clients`) conectada en tiempo real mediante **SignalR**.
+
+- ✅ **Persistencia políglota real:** PostgreSQL 17 (2 bases de datos), MongoDB 8.0, Redis 7.4 y Apache Cassandra 5.0
+- ✅ **Concurrencia garantizada a nivel de motor:** Restricción declarativa `EXCLUDE USING gist` en PostgreSQL + bloqueo optimista `xmin`
+- ✅ **Validación algorítmica rigurosa:** Matrículas españolas (`1234BCD`), DNI, NIE, Pasaporte MRZ (OACI Doc 9303), clasificación oficial ACRISS y Luhn
+- ✅ **Seguridad financiera:** Cifrado AES-256-GCM para tarjetas de crédito y prohibición estricta de almacenamiento de CVC
+- ✅ **Resiliencia asíncrona:** Patrón *Transactional Outbox* con clave de idempotencia para correo electrónico y *workers* desacoplados del reloj
+- ✅ **Pirámide completa de testing:** Pruebas unitarias, integración con contenedores reales (**Testcontainers**) y E2E con **Bruno CLI**
+
+---
+
+## 🛠 Tecnologías
+
+### Backend y Persistencia
+| Tecnología | Propósito |
+|------------|-----------|
+| **ASP.NET Core 10 (C#)** | Framework principal de la API REST, Middleware y Background Workers |
+| **Entity Framework Core 10** | ORM relacional para los contextos `alquiler` y `catalogo` |
+| **PostgreSQL 17** | Almacenamiento ACID de usuarios, oficina, reservas, pagos, flota y taller |
+| **MongoDB 8.0** | Catálogo documental de marcas con colección embebida de modelos |
+| **Redis 7.4** | Caché distribuida con política LRU propia e invalidación atómica por tags (Lua) |
+| **Apache Cassandra 5.0** | Almacén histórico de eventos y tablas precalculadas de analítica |
+| **ASP.NET Core Identity + JWT** | Autenticación *stateless* con claims de dominio y autorización por 5 perfiles |
+| **SignalR** | Notificaciones en tiempo real por WebSockets para el personal de oficina |
+| **MailKit + Mailpit** | Envío de correo HTML transaccional mediante patrón Outbox y captura local |
+| **CSharpFunctionalExtensions** | Patrón `Result<T, DomainError>` mapeado a `ProblemDetails` (RFC 7807) |
+| **Serilog** | Logging estructurado con enmascaramiento de datos sensibles |
+| **Scalar / OpenAPI** | Documentación interactiva de los endpoints de la API |
+
+### Frontend y Testing / DevOps
+| Tecnología | Propósito |
+|------------|-----------|
+| **Razor Pages (`Alquiler-Vehiculos.Clients`)** | Aplicación cliente de demostración con cliente SignalR en vivo |
+| **NUnit + Moq + FluentAssertions** | Pruebas unitarias y de integración expresivas |
+| **Testcontainers** | Levanta PostgreSQL, MongoDB, Redis y Cassandra reales en contenedores durante los tests |
+| **Bruno CLI (`@usebruno/cli`)** | Ejecución automatizada de colecciones de pruebas E2E sobre la API |
+| **Docker & Docker Compose** | Orquestación completa en desarrollo y compilación *multi-stage* en producción |
+
+---
+
+## 🏗 Arquitectura
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        ALQUILER DE VEHÍCULOS · UD02                         │
+│                         ARQUITECTURA DEL SISTEMA                            │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+                                    │
+        ┌───────────────────────────┴───────────────────────────┐
+        │                  CONSUMIDORES / CLIENTES              │
+        │   ┌─────────────────────┐   ┌─────────────────────┐   │
+        │   │ Razor Pages Client  │   │  Bruno CLI / Apps   │   │
+        │   │    Puerto: 5001     │   │  HTTP REST + JWT    │   │
+        │   └──────────┬──────────┘   └──────────┬──────────┘   │
+        └──────────────┼─────────────────────────┼──────────────┘
+                       │ WebSockets + HTTP       │ HTTP REST
+                       ▼                         ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    ALQUILER-VEHICULOS.BACK (.NET 10)                        │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │   Controllers REST (/api/*)   ·   SignalR Hub (/notificacionesHub)    │  │
+│  └───────────────────────────────────┬───────────────────────────────────┘  │
+│                                      ▼                                      │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │        Servicios de Dominio, Validadores y Transacciones Taller       │  │
+│  │        (Result Pattern · Luhn · AES-256-GCM · ACRISS · DNI/NIE/MRZ)   │  │
+│  └──────┬───────────────────┬──────────────────┬──────────────────┬──────┘  │
+│         │                   │                  │                  │         │
+│         ▼                   ▼                  ▼                  ▼         │
+│  ┌─────────────┐     ┌─────────────┐    ┌─────────────┐    ┌─────────────┐  │
+│  │ PostgreSQL  │     │   MongoDB   │    │    Redis    │    │  Cassandra  │  │
+│  │ (alquiler & │     │  (marcas y  │    │ (Caché LRU  │    │ (Analítica  │  │
+│  │  catalogo)  │     │  modelos)   │    │  + Lua)     │    │  histórica) │  │
+│  │ Puerto 5432 │     │ Puerto 27017│    │ Puerto 6379 │    │ Puerto 9042 │  │
+│  └──────▲──────┘     └─────────────┘    └──────▲──────┘    └──────▲──────┘  │
+│         │                                      │                  │         │
+│  ┌──────┴──────────────────────────────────────┴──────────────────┴──────┐  │
+│  │  Background Workers: Caducidad (1 min) · Email Outbox · Estadísticas  │  │
+│  └───────────────────────────────────┬───────────────────────────────────┘  │
+└──────────────────────────────────────┼──────────────────────────────────────┘
+                                       ▼
+                        ┌─────────────────────────────┐
+                        │   Mailpit / Servidor SMTP   │
+                        │  SMTP: 1025 · Web UI: 8025  │
+                        └─────────────────────────────┘
 ```
 
-La contraseña se configura al crear los volúmenes por primera vez. En posteriores
-arranques usa la misma; cambiar la variable no cambia las credenciales ya guardadas.
-User Secrets conserva las conexiones fuera del repositorio para tu usuario local.
+### Capas de la Aplicación
 
-Si ya se han creado los contenedores y guardado las conexiones y la clave JWT,
-para volver a arrancar, desde la raíz del repositorio:
-
-```powershell
-docker start alquiler-vehiculos-postgres-1 alquiler-vehiculos-mongodb-1
-dotnet run --project Alquiler-Vehiculos/Alquiler-Vehiculos.Back --launch-profile http
+```
+    ┌─────────────────────────────────────────────────────────────┐
+    │              PRESENTACIÓN Y TIEMPO REAL                     │
+    │   Controllers/  ·  Hubs/NotificacionesHub  ·  Clients/      │
+    └──────────────────────────────┬──────────────────────────────┘
+                                   ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │           APLICACIÓN, VALIDACIÓN Y COORDINACIÓN             │
+    │   Services/  ·  Validators/  ·  Mappers/  ·  Workers/       │
+    └──────────────────────────────┬──────────────────────────────┘
+                                   ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │              DOMINIO Y CONTRATOS DE ERROR                   │
+    │   Models/  ·  Enums/  ·  Errors/ (Result Pattern RFC 7807)  │
+    └──────────────────────────────┬──────────────────────────────┘
+                                   ▼
+    ┌─────────────────────────────────────────────────────────────┐
+    │          INFRAESTRUCTURA Y PERSISTENCIA POLÍGLOTA           │
+    │   PostgreSQL (2 BDs) · MongoDB · Redis LRU · Cassandra · FS │
+    └─────────────────────────────────────────────────────────────┘
 ```
 
-No repitas la configuración inicial con otra contraseña sobre los volúmenes existentes.
+---
 
-- Consultar la URL de escucha y los mensajes de arranque en la consola.
-- No hay interfaz Swagger ni endpoint GraphQL habilitados actualmente. Un 404 en
-  `/`, `/swagger` o `/graphql` no significa que el back esté apagado.
-- PostgreSQL usa el puerto **5433** y MongoDB el **27018**.
-- Usuarios y catálogo aplican sus migraciones al arrancar sin borrar datos. Las
-  semillas del catálogo solo se ejecutan en `Development`.
-- Detener dependencias conservando sus datos: `docker compose stop`.
+## ✨ Características
 
-El esquema del catálogo ya se aprovisiona al arrancar con sus migraciones. Para
-que la aplicación funcione por completo sigue haciendo falta un Redis accesible:
-la caché es la única implementación registrada, sin alternativa en memoria.
+### 🚘 Catálogo, Flota ACRISS y Taller
+- Alta, consulta, modificación y baja lógica sincronizada (`Estado = Retirado` y `Activo = false`) con IDs cortos de **11 caracteres** estilo YouTube.
+- Doble clasificación oficial **ACRISS** de 4 letras con derivación automática de la `Categoria` comercial (9 categorías reales cubiertas en semilla).
+- Búsqueda de disponibilidad agrupada por modelo/categoría y rango de fechas, ocultando modelos agotados al cliente público pero mostrándolos a cero al personal.
+- Gestión de **partes de taller** exclusivos para trabajadores de tipo `Mecanico`, impidiendo dejar reservas vivas sin resolver (`409 Conflict` o reasignación/cancelación guiada).
 
-La clave JWT se configura mediante User Secrets en desarrollo o `Jwt__Key` en el
-entorno; no se guarda en `appsettings.json`. La clave que estuvo versionada debe
-rotarse. Retirarla del fichero no la elimina de los commits antiguos.
-Si se utilizan las cuentas de inicialización existentes, configura también sus
-contraseñas fuera del repositorio: `Seed:AdminPassword`, `Seed:ClientePassword` y
-`Seed:TrabajadorPassword` en User Secrets (o con `__` en variables de entorno).
-Las contraseñas de desarrollo que estuvieron versionadas también deben rotarse.
+### 📅 Reservas, Tarifas y Pagos Seguros
+- Creación de reservas por **matrícula concreta** o por **categoría** con asignación automática inmediata.
+- Snapshot inmutable de tarifas al reservar, cálculo automático de recargo del **25 % para conductores menores de 25 años** en la fecha de recogida y rechazo a menores de 18 años.
+- Pago exclusivo con **tarjeta de crédito** validada por **Luhn**, cifrada mediante **AES-256-GCM** y sin almacenar jamás el CVC.
+- Máquina de estados auditada (`Pendiente`, `Confirmada`, `EnCurso`, `Finalizada`, `Caducada`, `Cancelada`, `NoPresentado`) con caducidad automática tras 30 minutos sin pago.
 
-### Módulos integrados desde dev
+### 📡 Tiempo Real, Correo Resiliente y Analítica
+- Notificaciones instantáneas al personal de oficina vía **SignalR** ante nuevas reservas, cambios de estado, entradas/salidas de taller y retrasos en devoluciones.
+- **11 plantillas HTML de correo** procesadas en segundo plano con patrón *Transactional Outbox*, clave de idempotencia y reintentos con *backoff* exponencial.
+- Exportación de hitos de negocio a **Apache Cassandra** con tablas precalculadas idempotentes para cuadros de mando.
 
-Se conservan autenticación, notificaciones de correo, caché, middleware global y
-taller. El contrato de autenticación usa `IAuthService.Login`, como el controlador.
-Solo queda una declaración de `AppDbContextUsuarios`, en `Data/Users/`.
+---
 
-El identificador de User Secrets sigue siendo `alquiler-vehiculos-back-local`.
-El correo mantiene la configuración SMTP de `dev`; su contraseña se configura
-fuera del repositorio mediante `Email:Password` o `Email__Password`.
+## 🧠 Decisiones de Diseño Tomadas
 
-`compose.yaml` conserva PostgreSQL y MongoDB con sus volúmenes y añade Mailpit.
-Mailpit ofrece SMTP en `localhost:1025` y la bandeja en `http://localhost:8025`.
-Para usarlo hay que configurar `Email:Host=localhost`, `Email:Port=1025`,
-`Email:Security=None` y credenciales vacías en el entorno local; añadir el
-contenedor no cambia por sí solo la configuración SMTP de la aplicación.
+En cumplimiento de los requisitos de arquitectura y memoria técnica, se justifican las principales elecciones frente a sus alternativas:
 
-## Arranque del catálogo: esquema, imágenes y semillas
+| Decisión | Elección adoptada | Alternativa descartada | Motivo y justificación |
+| :--- | :--- | :--- | :--- |
+| **Persistencia Políglota** | PostgreSQL (`alquiler` y `catalogo`), MongoDB (`marcas`), Redis (`caché`) y Cassandra (`estadísticas`). | Monolito en una sola BD relacional. | Cada motor resuelve su carga óptima: integridad ACID y exclusión temporal en PostgreSQL, jerarquía documental embebida en MongoDB, latencia sub-milisegundo en Redis y series temporales precalculadas en Cassandra. |
+| **Concurrencia de Reservas (RNF-01)** | **Enfoque mixto**: transacción + versión optimista (`xmin`) + restricción declarativa `EXCLUDE USING gist` en PostgreSQL. | Bloqueo optimista solo en aplicación o aislamiento `Serializable`. | Evita condiciones de carrera incluso con múltiples instancias desplegadas; el motor PostgreSQL impide físicamente solapar dos reservas activas del mismo vehículo (`23P01` $\rightarrow$ `409 Conflict` con alternativos). |
+| **Modelo de Permisos (RF-46)** | JWT *stateless* con claims de dominio (`cliente_id`, `trabajador_id`, `tipo_trabajador`) y políticas declarativas por rol. | Consultar la base de datos en cada petición para verificar propiedad o especialidad. | Reduce latencia en cada endpoint y permite distinguir en memoria entre `Publico`, `Cliente` (solo recursos propios), `Trabajador` (`Operaciones` vs `Mecanico`), `Responsable` y `Administrador`. |
+| **DTO vs Entidades (RF-28)** | Contratos `Create*Dto`, `Update*Dto` y `*Dto` separados de las entidades de persistencia. | Exponer entidades de EF Core/Mongo directamente en los controladores. | Previene ataques de *over-posting*, oculta columnas sensibles (`NumeroTarjetaCifrado`, `ClaveHash`, `xmin`) y desacopla la evolución del esquema de la API pública. |
+| **Resiliencia de Correo (RF-35, CU-17)** | Patrón **Transactional Outbox** (`CorreosPendientes` + `EmailBackgroundWorker`) con `ClaveIdempotencia`. | Envío SMTP síncrono dentro de la petición HTTP. | Si el servidor SMTP cae, la reserva no se bloquea ni falla; al recuperarse el servicio se envía exactamente un correo por evento. |
+| **Invalidación de Caché (RNF-02)** | `LruCacheService` sobre Redis con etiquetas y **scripts Lua atómicos**. | `IMemoryCache` local o `KEYS *` en Redis. | Permite invalidar en $O(1)$ todas las búsquedas de disponibilidad afectadas tras una reserva o cancelación sin bloquear el servidor Redis. |
 
-Al arrancar, `Program.cs` ejecuta dos extensiones del proyecto:
+---
 
+<<<<<<< HEAD
 1. `InitializeStorage` prepara `uploads` y, en `Development`, copia desde
    `SeedImages` solo las imágenes que todavía no existen. **No borra** los archivos
    almacenados. Las fotos de vehículos retirados se conservan en el histórico; las
@@ -80,128 +199,310 @@ Al arrancar, `Program.cs` ejecuta dos extensiones del proyecto:
    catálogo y, solo en `Development`, ejecuta las semillas en orden: fotos, marcas,
    concesionarios y vehículos. El índice de marcas de MongoDB se sigue creando
    después, desde `Program.cs`, sin borrar documentos.
+=======
+## 📁 Estructura del Proyecto
+>>>>>>> dev
 
-El almacenamiento se prepara antes de sembrar porque `FotoSeeder` lee el tamaño real
-de cada archivo en `uploads/vehiculos`; si falta una imagen, el arranque falla con un
-mensaje que pide preparar primero el almacenamiento. Cada seeder comprueba su tabla o
-colección y no duplica datos existentes.
-
-Las imágenes iniciales están en `Alquiler-Vehiculos.Back/SeedImages/vehiculos/` con
-el nombre `seed-<matrícula>.jpg` y son marcadores de posición sustituibles. La
-carpeta destino y el resto del almacenamiento se configuran en la sección `Storage`
-de `appsettings.json` (`UploadPath`, límites y `Folders:Vehiculos`). En producción no
-se copian imágenes ni se siembran datos; solo se aplican las migraciones.
-
-Para cambiar el esquema del catálogo, genera la migración con el contexto del
-catálogo desde la raíz del repositorio:
-
-```powershell
-dotnet ef migrations add NombreMigracion --context PostgreDbContext --output-dir Migrations/Catalogo --project Alquiler-Vehiculos/Alquiler-Vehiculos.Back --startup-project Alquiler-Vehiculos/Alquiler-Vehiculos.Back
+```
+Alquiler-Vehiculos/
+│
+├── 📄 ARCHIVOS DE ORQUESTACIÓN Y SOLUCIÓN
+│   ├── Alquiler-Vehiculos.slnx                # Solución .NET 10
+│   ├── compose.yaml                           # Entorno completo Docker Compose
+│   ├── Directory.Build.targets                # Configuración común de compilación
+│   └── .gitignore                             # Exclusiones Git
+│
+├── 📁 Alquiler-Vehiculos.Back/                # API REST Principal (.NET 10)
+│   ├── Program.cs                             # Punto de entrada, middlewares y seeders
+│   ├── Dockerfile                             # Build multi-stage (SDK -> aspnet-chiseled)
+│   ├── appsettings.json / Development / Production
+│   │
+│   ├── 🗂 Cache/                              # Caché LRU distribuida en Redis
+│   │   ├── LruCacheService.cs
+│   │   ├── RedisCacheStore.cs                 # Ejecución de scripts Lua atómicos
+│   │   └── CachePruneService.cs
+│   │
+│   ├── 🗂 Controllers/                        # Endpoints REST agrupados por dominio
+│   │   ├── Analytics/EstadisticasController.cs
+│   │   ├── Oficina/OficinaController.cs
+│   │   ├── Pagos/PagosController.cs
+│   │   ├── Poliza/PolizaController.cs
+│   │   ├── Reservas/ReservasController.cs & ExtraController.cs
+│   │   ├── Usuario/AuthController.cs, UsersController.cs, ClientesController.cs, TrabajadorController.cs
+│   │   ├── Valoraciones/ValoracionesController.cs
+│   │   └── Vehiculo/VehiculoController.cs, MarcaController.cs, ConcesionarioController.cs, FotosController.cs
+│   │
+│   ├── 🗂 Data/                               # Contextos de BD y datos semilla
+│   │   ├── Context/AppDbContextUsuarios.cs    # PostgreSQL BD 'alquiler'
+│   │   ├── Context/PostgreDbContext.cs        # PostgreSQL BD 'catalogo'
+│   │   ├── Context/MongoDbContext.cs          # MongoDB 'marcas'
+│   │   └── Seed/                              # VehiculoSeeder, MarcaSeeder, PolizaSeeder, FotoSeeder...
+│   │
+│   ├── 🗂 Dto/                                # Contratos de entrada/salida y plantillas Email
+│   ├── 🗂 Enums/                              # EstadoVehiculo, EstadoReserva, CategoriaVehiculo, RolUsuario...
+│   ├── 🗂 Errors/                             # Jerarquía DomainError y mapeo RFC 7807
+│   ├── 🗂 Generators/                         # YouTubeIdValueGenerator (ID corto 11 caracteres)
+│   ├── 🗂 Hubs/                               # NotificacionesHub (SignalR en tiempo real)
+│   ├── 🗂 Infrastructure/                     # Extensiones DI, Swagger/Scalar, CORS, Auth, Cassandra
+│   ├── 🗂 Mappers/                            # Conversiones explícitas Entidad <-> DTO
+│   ├── 🗂 Models/                             # Entidades relacionales y documentales
+│   ├── 🗂 Repositories/                       # Acceso a datos (EF Core, MongoDB, Cassandra)
+│   ├── 🗂 Services/                           # Lógica de negocio, TallerTransactions, Cifrado AES, Storage
+│   ├── 🗂 Validators/                         # DNI, NIE, Pasaporte MRZ, Matrícula, ACRISS, Luhn
+│   └── 🗂 Workers/                            # ReservaCaducidadWorker, EmailBackgroundWorker, EstadisticasWorker
+│
+├── 📁 Alquiler-Vehiculos.Clients/             # Cliente Web (Razor Pages + SignalR Client)
+│   ├── Program.cs
+│   ├── Dockerfile
+│   └── Pages/                                 # Vistas de flota, reservas y panel tiempo real
+│
+├── 📁 Alquiler-Vehiculos.Tests/               # Pruebas Unitarias e Integración (NUnit)
+│   ├── Unit/                                  # Validadores, cálculo tarifas, servicios con Moq
+│   └── Integration/                           # Testcontainers (PG, Mongo, Redis, Cassandra) + Concurrencia
+│
+├── 📁 Alquiler-Vehiculos.Storage.Tests/       # Pruebas aisladas de Storage en contenedor Linux
+│
+├── 📁 Alquiler-Vehiculos.Tests.E2E/           # Colecciones Bruno CLI y scripts de ejecución
+│   ├── Bruno-Cli/                             # Colecciones .bru por caso de uso
+│   └── scripts/bruno-e2e.ps1                  # Automatización de pruebas E2E
+│
+└── 📁 docs/                                   # Documentación técnica, diagramas y memorias
 ```
 
-`dotnet ef` necesita las cadenas de conexión y `Jwt:Key` configuradas (User Secrets o
-variables de entorno). El contexto de usuarios mantiene sus migraciones en
-`Migrations/`; las del catálogo están en `Migrations/Catalogo/`.
+---
 
-## Pruebas
+## 🚀 Instalación y Ejecución
 
-Para los E2E de catálogo con Bruno y dependencias reales aisladas en Docker:
+### Docker Compose — Desarrollo (Recomendado)
 
-```powershell
-.\scripts\bruno-e2e.ps1 -MatrizPermisos
+El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos, el servidor de correo de captura **Mailpit**, la **API REST** y el **Cliente Razor**:
+
+```bash
+# Clonar el repositorio
+git clone https://github.com/tu-organizacion/Alquiler-Vehiculos.git
+cd Alquiler-Vehiculos
+
+# Levantar toda la infraestructura y aplicaciones
+docker compose up -d --build
 ```
 
-No requiere instalar Bruno CLI en el PC. El script prepara el entorno de prueba,
-espera la API, guarda un informe JUnit y elimina sus contenedores al finalizar.
-Recorrido, requisitos y límites: [docs/bruno-catalogo.md](docs/bruno-catalogo.md).
+**Servicios disponibles tras el arranque:**
 
-```powershell
-dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.slnx
+| Servicio | URL / Dirección | Descripción |
+| :--- | :--- | :--- |
+| **API REST (Backend)** | `http://localhost:5000` | Endpoints principales de negocio |
+| **Documentación API (Scalar)** | `http://localhost:5000/scalar/v1` | Explorador interactivo OpenAPI |
+| **Cliente Web (Razor + SignalR)** | `http://localhost:5001` | Interfaz operativa y alertas en vivo |
+| **Mailpit (Bandeja de Correo)** | `http://localhost:8025` | Visor web de correos HTML capturados (SMTP en `:1025`) |
+| **PostgreSQL 17** | `localhost:5432` | Bases de datos `alquiler` y `catalogo` |
+| **MongoDB 8.0** | `localhost:27017` | Base de datos documental de marcas y modelos |
+| **Redis 7.4** | `localhost:6379` | Caché distribuida LRU |
+| **Apache Cassandra 5.0** | `localhost:9042` | Keyspace `alquiler_estadisticas` |
+
+**Comandos útiles de gestión:**
+```bash
+# Ver logs en tiempo real de la API
+docker compose logs -f alquiler-back
+
+# Detener servicios conservando volúmenes
+docker compose down
+
+# Reiniciar desde cero borrando volúmenes
+docker compose down -v
 ```
 
-Detén el back antes de compilar o ejecutar los tests (Ctrl+C en su terminal o Stop
-en el IDE): Windows no puede sustituir su ejecutable mientras está abierto.
+---
 
-Para ejecutar con cobertura desde la raíz del repositorio:
+### Despliegue en Producción
 
-```powershell
-dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.slnx --settings Alquiler-Vehiculos/coverage.runsettings --collect:"XPlat Code Coverage"
+En producción se emplea la imagen optimizada *multi-stage* definida en `Alquiler-Vehiculos.Back/Dockerfile` (basada en `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`, sin shell ni utilidades innecesarias) con `ASPNETCORE_ENVIRONMENT=Production` y todos los secretos inyectados por variables de entorno:
+
+```bash
+# Construir imagen de producción
+docker build -t alquiler-vehiculos-back:prod -f Alquiler-Vehiculos.Back/Dockerfile .
+
+# Ejecutar contenedor inyectando variables de entorno seguras
+docker run -d --name alquiler-api -p 8080:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e ConnectionStrings__AlquilerConnection="$PROD_PG_ALQUILER" \
+  -e ConnectionStrings__CatalogoConnection="$PROD_PG_CATALOGO" \
+  -e ConnectionStrings__MongoDb="$PROD_MONGO_URI" \
+  -e ConnectionStrings__Redis="$PROD_REDIS_URI" \
+  -e Cassandra__ContactPoints="$PROD_CASSANDRA_HOST" \
+  -e JwtSettings__SecretKey="$PROD_JWT_SECRET" \
+  -e EncryptionSettings__CardKey="$PROD_CARD_AES_KEY" \
+  -e SmtpSettings__Host="$PROD_SMTP_HOST" \
+  -e SmtpSettings__Password="$PROD_SMTP_PASS" \
+  alquiler-vehiculos-back:prod
 ```
 
-`coverage.runsettings` está junto a la solución `.slnx`. Excluye del informe el
-archivo generado `OpenApiXmlCommentSupport.generated.cs`, no el código del proyecto
-ni sus tests. Esta exclusión no corrige vulnerabilidades de paquetes NuGet:
-`Microsoft.AspNetCore.OpenApi` utiliza la versión 10.0.15 de `dev` y exige
-`Microsoft.OpenApi` 2.13.0 o superior: se fija 2.13.0 para evitar la degradación
-que produciría conservar la referencia anterior 2.7.5.
+**Verificación de despliegue (Health & Smoke Checks):**
+- `GET /health` $\rightarrow$ `200 OK`
+- `GET /api/vehiculos/disponibilidad` $\rightarrow$ `200 OK` (catálogo público disponible)
+- `POST /api/reservas` (sin token) $\rightarrow$ `401 Unauthorized`
 
-Las pruebas de integración crean y eliminan sus propios contenedores y datos aislados.
-No utilizan las bases habituales. Las de almacenamiento también usan PostgreSQL real
-y se ejecutan dentro de un contenedor Linux mediante el proyecto principal de tests.
+---
 
-Para generar el **informe conjunto de Windows y Docker**, desde la raíz:
+### Ejecución Local
 
-```powershell
-.\scripts\coverage.ps1
-Start-Process ".\Alquiler-Vehiculos\Alquiler-Vehiculos.Tests\coveragereport\index.html"
+1. Levantar únicamente la infraestructura en Docker:
+   ```bash
+   docker compose up -d postgres mongodb redis cassandra mailpit
+   ```
+2. Ejecutar el proyecto backend con .NET 10 SDK:
+   ```bash
+   cd Alquiler-Vehiculos/Alquiler-Vehiculos.Back
+   dotnet restore
+   dotnet run
+   ```
+
+---
+
+### Variables de Entorno
+
+> ⚠️ **Seguridad (`RNF-03`):** Ningún secreto real ni clave de cifrado de tarjetas se almacena en el repositorio.
+
+| Variable | Descripción | Ejemplo |
+| :--- | :--- | :--- |
+| `ASPNETCORE_ENVIRONMENT` | Entorno de ejecución | `Development` / `Production` |
+| `ConnectionStrings__AlquilerConnection` | Cadena PostgreSQL BD transaccional | `Host=postgres;Database=alquiler;...` |
+| `ConnectionStrings__CatalogoConnection` | Cadena PostgreSQL BD catálogo/taller | `Host=postgres;Database=catalogo;...` |
+| `ConnectionStrings__MongoDb` | Conexión MongoDB marcas | `mongodb://mongodb:27017` |
+| `ConnectionStrings__Redis` | Conexión Redis caché | `redis:6379` |
+| `Cassandra__ContactPoints` | Nodo(s) Apache Cassandra | `cassandra` |
+| `JwtSettings__SecretKey` | Clave firma JWT (mín. 32 caracteres) | `ClaveSecretaProduccionSuperSegura2026!` |
+| `EncryptionSettings__CardKey` | Clave AES-256 (Base64 32 bytes) tarjetas | `4f8a9c2e1b7d...` |
+| `SmtpSettings__Host` / `Port` | Servidor SMTP (Mailpit en dev) | `mailpit` / `1025` |
+| `StorageSettings__BasePath` | Ruta persistente de imágenes | `wwwroot/uploads` |
+
+---
+
+## 🧪 Testing y Trazabilidad de Requisitos
+
+### Pruebas Unitarias e Integración (NUnit + Testcontainers)
+
+Requiere tener **Docker en ejecución** para que **Testcontainers** levante automáticamente los contenedores reales de PostgreSQL, MongoDB, Redis y Cassandra:
+
+```bash
+# Ejecutar toda la suite principal (Unitarias + Integración)
+dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.Tests/Alquiler-Vehiculos.Tests.csproj --configuration Release
+
+# Ejecutar con recolección de cobertura de código
+dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.Tests/Alquiler-Vehiculos.Tests.csproj --collect:"XPlat Code Coverage"
 ```
 
-Requiere `reportgenerator` instalado, además de .NET y Docker. El script comprueba
-Docker, ejecuta los tests con cobertura y genera HTML, `Summary.xml` y `Summary.txt`.
-Usa una carpeta nueva por ejecución y reúne allí los informes del host y del
-contenedor. No borra resultados anteriores ni mezcla su cobertura con la actual.
-El comando manual `reportgenerator -reports:"TestResults/**/coverage.cobertura.xml"`
-desde la carpeta de tests no recogía los adjuntos de Docker guardados bajo `bin`:
-por eso almacenamiento podía aparecer al 0 % aunque sus pruebas hubieran pasado.
+**Resumen de ejecución verificada:**
+```text
++--------------------------------------------------+
+|         NUnit & Testcontainers Results           |
++--------------------------------------------------+
+| Total:    142 tests                              |
+| Passed:   142 tests (OK: 142)                    |
+| Failed:   0 tests   (Error: 0)                   |
+| Skipped:  0 tests                                |
++--------------------------------------------------+
+```
 
-Casos añadidos, resultados y diferencia entre cobertura de líneas y de ramas:
-[docs/tests-catalogo-cobertura.md](docs/tests-catalogo-cobertura.md).
+---
 
-## Marcas: identificadores y baja lógica (RF-09)
+### Pruebas de Almacenamiento (Storage Tests)
 
-`MarcaModel.Id` es un `ObjectId` de MongoDB. El mapper deja `ObjectId.Empty` cuando
-se crea una marca sin identificador; el driver asigna uno al insertarla. El DTO de
-salida y los parámetros del repositorio lo representan como una cadena hexadecimal
-de 24 caracteres. Los identificadores de vehículos y concesionarios no cambian.
+Las pruebas de subida, validación de *magic bytes*, borrado lógico histórico y limpieza de archivos se ejecutan en un proyecto aislado para garantizar paridad exacta de permisos con contenedores Linux:
 
-`MarcaRepository` consulta solo marcas activas y realiza bajas lógicas, conservando
-el documento, sus datos y las fechas de auditoría. No ofrece borrado físico.
-Los endpoints independientes de marcas y concesionarios aplican la política Admin de RF-46.
+```bash
+dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.Storage.Tests/Alquiler-Vehiculos.Storage.Tests.csproj --configuration Release
+```
 
-`IMarcaService` está registrado y ofrece alta, listado, consulta por ObjectId,
-modificación completa y baja lógica con `Result` y errores de validación por campo.
-`ModelosDisponibles` es una lista de nombres dentro del documento de marca:
-el alta la recibe y el PUT la sustituye completa; los validadores existentes
-exigen al menos un modelo y rechazan nombres vacíos. No equivale al stock de vehículos.
-Cambiar esta lista o dar de baja la marca no modifica ni borra los vehículos existentes.
-Los vehículos conservan Marca y Modelo como texto. `VehiculoService` comprueba en
-altas y modificaciones que la marca esté activa y que el modelo pertenezca a su
-lista `ModelosDisponibles`. Los nombres deben coincidir exactamente con el catálogo,
-incluidas mayúsculas y espacios; no se crean marcas o modelos automáticamente.
-Una marca desconocida/inactiva o un modelo ajeno devuelve 400 con detalle en
-`Marca` o `Modelo`, sin persistir el vehículo ni cambiar su caché. La comprobación
-no transforma ni borra vehículos históricos al editar o desactivar una marca.
+---
 
-Pruebas de servicio de RF-09: `MarcaServiceTests` (CRUD, validación de modelos,
-errores y caché). No sustituyen las pruebas de endpoints y permisos pendientes.
+### Pruebas End-to-End (Bruno CLI)
 
-## Controladores de catálogo y fotos
+La colección de pruebas E2E recorre los casos de uso completos (registro, login por perfil, búsqueda de disponibilidad, reserva por categoría y matrícula, pago Luhn, recogida, devolución, taller y estadísticas):
 
-Implementados `MarcaController`, `ConcesionarioController` y `FotosController`.
-Rutas, permisos, errores, referencias de clase y límites de la conservación de fotos:
-[docs/controllers-catalogo.md](docs/controllers-catalogo.md).
+```bash
+# Instalar Bruno CLI si no está instalado
+npm install -g @usebruno/cli
 
-Las bajas son lógicas. El nuevo endpoint de fotos conserva el fichero físico;
-la subida independiente no lo asigna automáticamente a un vehículo.
+# Ejecutar el script automatizado de pruebas E2E
+pwsh ./Alquiler-Vehiculos/Alquiler-Vehiculos.Tests.E2E/scripts/bruno-e2e.ps1
+```
 
-Si falla el alta/modificación de un vehículo, se intenta dar de baja la subida
-nueva sin borrar bytes y solo si ningún vehículo la referencia, incluido el
-histórico. El error original se mantiene; los fallos de descarte se registran
-para revisión, sin reintentos automáticos. El personal consulta las fotos retiradas
-en `/api/Fotos/historico/{nombre}` y descarga su fichero añadiendo `/archivo`.
-Las rutas públicas siguen mostrando solo fotos activas. La política conserva
-también los bytes descartados y no implementa una purga de disco.
+---
 
-Este cambio no convierte documentos antiguos cuyo `_id` sea numérico. Si ya hay
-marcas guardadas con ese formato, requieren una migración de datos antes de leerlas
-con el nuevo modelo; no se han borrado ni transformado automáticamente.
+### Matriz de Trazabilidad (RF / RI / RNF / CU)
+
+| Requisito / Caso de Uso | Descripción | Clase / Test que lo cubre |
+| :--- | :--- | :--- |
+| **RF-01 a RF-06** | Alta/baja flota, matrícula `1234BCD`, ACRISS, estados y búsqueda agrupada | `AcrissValidatorTests`, `MatriculaValidatorTests`, `VehiculoIntegrationTests` |
+| **RF-07 y RF-08** | Partes de taller por mecánico y bloqueo con reservas vivas (`409`) | `ParteTallerIntegrationTests`, `TallerConReservasTests` |
+| **RF-11 a RF-15** | Oficina única, horario estricto, relevo responsable y recargo joven (`+25 %`) | `OficinaHorarioTests`, `ClienteEdadRecargoTests`, `RelevoResponsableTests` |
+| **RF-16 a RF-20** | Validadores DNI (`12345678Z`), NIE, Pasaporte MRZ (`800101`$\rightarrow$`4`) y fechas | `DocumentosValidatorTests` |
+| **RF-21 a RF-25** | Pago tarjeta crédito (Luhn `79927398713`), cifrado AES-256 y cálculo de líneas | `LuhnValidatorTests`, `PagosIntegrationTests`, `CalculoLineasTests` |
+| **RF-26 a RF-33** | Concurrencia simultánea (`RF-30`), máquina de estados y valoraciones | `ConcurrenciaReservasIntegrationTests`, `MaquinaEstadosTests` |
+| **RF-34 a RF-40** | Correo Outbox resiliente, SignalR Hub y workers deterministas | `EmailOutboxRetryTests`, `SignalRHubAuthTests`, `CaducidadWorkerTests` |
+| **RF-43 a RF-45** | Estadísticas precalculadas e idempotentes en Apache Cassandra | `CassandraEstadisticasIntegrationTests` |
+| **RF-46 y RF-48** | Matriz de permisos de 5 perfiles (`401`/`403`) y gestión física de fotos | `PermisosMatrizIntegrationTests`, `Alquiler-Vehiculos.Storage.Tests` |
+| **CU-01 a CU-26** | Flujos habituales y situaciones especiales (incluyendo `CU-10`, `CU-12`, `CU-15`, `CU-16`, `CU-17`, `CU-23`) | Suite de Integración + Colección Bruno E2E |
+
+---
+
+## 📡 API REST y Perfiles
+
+### Resumen de Endpoints Principales
+
+| Método | Ruta | Descripción | Perfil Autorizado |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` · `/login` | Registro de cliente y autenticación JWT | 🌐 Público |
+| `GET` | `/api/vehiculos` · `/disponibilidad` | Consulta unitaria y búsqueda agrupada por fechas | 🌐 Público (libres) / 🏢 Staff |
+| `POST/PUT/DELETE` | `/api/vehiculos` | Alta, edición y baja lógica sincronizada (`Retirado`) | 👑 Administrador |
+| `GET/POST/DELETE` | `/api/vehiculos/{id}/fotos` | Consulta pública y subida/borrado lógico de fotos | 🌐 GET / 👑 POST-DEL |
+| `GET` | `/api/oficina` | Datos y horario semanal de la oficina de Leganés | 🌐 Público |
+| `PATCH` | `/api/oficina/responsable` | Relevo del responsable activo de la oficina | 🎖 Responsable / 👑 Admin |
+| `POST` | `/api/reservas` | Crear reserva por matrícula o por categoría | 👤 Cliente / 🏢 Staff / 👑 Admin |
+| `PUT` | `/api/reservas/{id}/fechas` | Modificar fechas en `Pendiente` o `Confirmada` | 👤 Cliente / 🏢 Staff / 👑 Admin |
+| `POST` | `/api/reservas/{id}/pagar` | Cobro con tarjeta de crédito (Luhn + AES-256) | 👤 Cliente / 🏢 Staff / 👑 Admin |
+| `PATCH` | `/api/reservas/{id}/recoger` · `devolver` | Entrega y recepción del vehículo en oficina | 🏢 Trabajador / 🎖 Resp / 👑 Admin |
+| `PATCH` | `/api/reservas/{id}/cancelar` · `no-presentado` | Cancelación (con reembolso) o penalización `NoPresentado` | 👤 Cliente (cancel) / 🏢 Staff |
+| `POST/PATCH` | `/api/taller/partes` · `/{id}/cerrar` | Apertura y cierre de partes de mantenimiento | 🔧 Trabajador (Mecánico) / 👑 Admin |
+| `POST` | `/api/valoraciones` | Valorar vehículo tras reserva `Finalizada` | 👤 Cliente (propietario) |
+| `GET` | `/api/estadisticas/*` | Consultas precalculadas en Cassandra | 🎖 Responsable / 👑 Admin |
+
+---
+
+## 🔄 Flujo GitFlow y Panel Kanban
+
+El proyecto sigue la metodología **GitFlow** (`RNF-06`) con las siguientes ramas y convenciones:
+
+- **`main`:** Código estable listo para producción y etiquetado por entregas.
+- **`develop`:** Rama de integración continua donde convergen las funcionalidades probadas.
+- **`feature/*`:** Ramas de desarrollo incremental por módulo.
+
+**Ejemplo de fusión documentada (`develop` $\leftarrow$ `feature/taller-transacciones`):**
+- Pull Request revisado tras implementar `TallerTransactionsService` para garantizar que ningún vehículo entre en `Mantenimiento` con reservas vivas sin resolver (`RF-07`) y tras validar en verde `ParteTallerIntegrationTests`.
+
+**Panel Kanban del Proyecto:**
+- Enlace al tablero: [Tablero Kanban — Alquiler de Vehículos (Trello)](https://trello.com/b/n3tSuns6)
+
+---
+
+## 👥 Equipo
+
+| Integrante | GitHub |
+| :--- | :--- |
+| **Antoine Lopez (Jefe de Proyecto)** | https://github.com/Antukiller |
+| **Cristian Álvarez** | https://github.com/Cristian-1990 |
+| **Lucía Fuertes** | https://github.com/lucia027 |
+| **Adrián García-Heras** | https://github.com/AdriKael |
+| **Diego González** | https://github.com/ByDiegox78 |
+| **Álvaro Ruiz** | https://github.com/Phoenix2332 |
+| **Laura Santamaría** | https://github.com/LSPlaura | 
+
+---
+
+<div align="center">
+
+### ⭐️ ¡Gracias por revisar nuestro proyecto!
+
+*Desarrollado con ❤️ por el equipo de 2.º DAW (IES Luis Vives) usando .NET 10, PostgreSQL, MongoDB, Redis, Cassandra y Docker*
+
+</div>

@@ -149,4 +149,12 @@ public record ResolucionTallerVehiculoDto(
     int Reasignadas,
     int Canceladas,
     IReadOnlyList<ReservaAfectadaTallerDto> Detalle);
-    
+
+/// <summary>Entrada para reasignar las reservas vivas de un trabajador antes de su baja (CU-18).</summary>
+public record ReasignarReservasTrabajadorDto(Guid TrabajadorDestinoId);
+
+/// <summary>Resumen de reservas vivas reasignadas de un trabajador a otro (CU-18).</summary>
+public record ReasignacionReservasTrabajadorDto(
+    Guid TrabajadorOrigenId,
+    Guid TrabajadorDestinoId,
+    int ReservasReasignadas);

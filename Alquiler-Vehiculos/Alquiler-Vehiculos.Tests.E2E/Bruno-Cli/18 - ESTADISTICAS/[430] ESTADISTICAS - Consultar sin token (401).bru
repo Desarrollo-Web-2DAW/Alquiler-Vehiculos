@@ -1,0 +1,22 @@
+meta {
+  name: [430] ESTADISTICAS - Consultar sin token (401)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/estadisticas/modelos/{{periodoActual}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("Consultar estadisticas sin token - Status 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

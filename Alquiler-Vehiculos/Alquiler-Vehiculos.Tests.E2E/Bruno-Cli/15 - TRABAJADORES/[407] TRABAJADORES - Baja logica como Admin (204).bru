@@ -1,0 +1,26 @@
+meta {
+  name: [407] TRABAJADORES - Baja logica como Admin (204)
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/trabajadores/{{trabajadorE2eId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja logica trabajador como Admin - Status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

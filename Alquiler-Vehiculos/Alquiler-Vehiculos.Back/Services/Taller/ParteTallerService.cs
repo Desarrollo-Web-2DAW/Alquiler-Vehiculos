@@ -1,3 +1,4 @@
+using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Dto.Taller;
 using Alquiler_Vehiculos.Enums.Analytics;
@@ -34,7 +35,8 @@ public class ParteTallerService(
     ILogger<ParteTallerService> logger,
     IHubContext<NotificacionesHub> hubContext,
     AppDbContextUsuarios usuariosContext,
-    IVehiculoRepository vehiculoRepository
+    IVehiculoRepository vehiculoRepository,
+    ICacheService? cacheService = null
 ) : IParteTallerService {
     public async Task<Result<ParteTallerDto, DomainError>> AbrirParteAsync(
         Trabajador tramitador, AbrirParteDto dto, CancellationToken ct = default) {
@@ -65,7 +67,7 @@ public class ParteTallerService(
 
         // La notificación sale solo tras el commit: nunca se avisa de un cambio revertido.
         var parte = abierto.Value;
-        await RegistrarEventoTallerAsync(
+        await RegistrarEventoTallerYLimpiarCacheAsync(
             parte.VehiculoId,
             TipoEvento.EntradaTaller,
             parte.Fecha,
@@ -98,7 +100,7 @@ public class ParteTallerService(
 
         var parte = cerrado.Value;
         var fechaSalida = DateTime.UtcNow;
-        await RegistrarEventoTallerAsync(
+        await RegistrarEventoTallerYLimpiarCacheAsync(
             parte.VehiculoId,
             TipoEvento.SalidaTaller,
             fechaSalida,
@@ -190,9 +192,9 @@ public class ParteTallerService(
     }
 
     /// <summary>
-    ///     Registra en PostgreSQL un evento analítico de entrada o salida del taller.
+    ///     Registra en PostgreSQL un evento analítico de entrada o salida del taller e invalida la caché afectada (RNF-02).
     /// </summary>
-    private async Task RegistrarEventoTallerAsync(string vehiculoId, TipoEvento tipo, DateTime fecha,
+    private async Task RegistrarEventoTallerYLimpiarCacheAsync(string vehiculoId, TipoEvento tipo, DateTime fecha,
         CancellationToken ct) {
         var vehiculo = await vehiculoRepository.GetById(vehiculoId);
 
@@ -212,6 +214,18 @@ public class ParteTallerService(
 
         usuariosContext.Eventos.Add(evento);
         await usuariosContext.SaveChangesAsync(ct);
+
+        if (cacheService is not null) {
+            try {
+                await cacheService.RemoveAsync($"vehiculo:id:{vehiculo.Id}");
+                await cacheService.RemoveAsync($"vehiculo:matricula:{vehiculo.Matrícula}");
+                await cacheService.RemoveByTagAsync("disponibilidad");
+            }
+            catch (Exception ex) {
+                logger.LogWarning(ex, "No se pudo invalidar caché tras {TipoEvento} para vehículo {VehiculoId}",
+                    tipo, vehiculoId);
+            }
+        }
 
         logger.LogInformation("Evento analítico {TipoEvento} registrado para el vehículo {VehiculoId}", tipo,
             vehiculoId);

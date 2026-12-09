@@ -1,0 +1,33 @@
+meta {
+  name: [423] TALLER - Abrir parte como Trabajador Operaciones (403)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/taller/partes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "vehiculoId": "vehiculo001",
+    "descripcion": "Intento de apertura por trabajador no mecanico"
+  }
+}
+
+tests {
+  test("Abrir parte sin ser Mecanico (RF-08, RF-12) - Status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

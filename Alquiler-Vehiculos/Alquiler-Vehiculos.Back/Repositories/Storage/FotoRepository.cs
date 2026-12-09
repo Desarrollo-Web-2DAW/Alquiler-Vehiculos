@@ -1,8 +1,9 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Models.Storage;
+using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Microsoft.EntityFrameworkCore;
 
-namespace Alquiler_Vehiculos.Repositories.StorageRefactor;
+namespace Alquiler_Vehiculos.Repositories.Storage;
 
 public class FotoRepository(PostgreDbContext context,  ILogger<FotoRepository> logger) : IFotoRepositoryRefactor   
 {

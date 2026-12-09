@@ -3,7 +3,7 @@ using Alquiler_Vehiculos.Models.Reservas;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
-namespace Alquiler_Vehiculos.Data.Seed.Reserva;
+namespace Alquiler_Vehiculos.Data.Seed.Reservas;
 
 /// <summary>
 /// Datos iniciales de extras ficticios para el catálogo de reservas.

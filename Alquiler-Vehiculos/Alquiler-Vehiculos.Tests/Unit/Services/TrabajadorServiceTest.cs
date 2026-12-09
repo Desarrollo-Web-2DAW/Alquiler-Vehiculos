@@ -1,4 +1,4 @@
-﻿using Alquiler_Vehiculos.Dto.Trabajadores;
+using Alquiler_Vehiculos.Dto.Trabajadores;
 using Alquiler_Vehiculos.Enums.Usuarios;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Usuarios;
@@ -252,6 +252,21 @@ public class TrabajadorServiceTests {
         resultado.IsFailure.Should().BeTrue();
         resultado.Error.Should().Be(TrabajadorError.TrabajadorInactivo(id));
         _repoMock.Verify(r => r.GetById(id), Times.Once);
+        _repoMock.Verify(r => r.Update(It.IsAny<Guid>(), It.IsAny<Trabajador>()), Times.Never);
+    }
+    [Test]
+    public async Task UpdateAsync_ResponsableCambiandoTipoAMecanico_DevuelveConflictYNoActualiza() {
+        // Arrange
+        var id = Guid.NewGuid();
+        var responsable = CrearTrabajador(id: id);
+        var dto = CrearUpdateDtoValido();
+        _repoMock.Setup(r => r.GetById(id)).ReturnsAsync(responsable);
+        _repoMock.Setup(r => r.EsResponsableOficinaAsync(id)).ReturnsAsync(true);
+        // Act
+        var resultado = await _sut.UpdateAsync(id, dto);
+        // Assert
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().Be(TrabajadorError.EsResponsableOficina(id));
         _repoMock.Verify(r => r.Update(It.IsAny<Guid>(), It.IsAny<Trabajador>()), Times.Never);
     }
     [Test]

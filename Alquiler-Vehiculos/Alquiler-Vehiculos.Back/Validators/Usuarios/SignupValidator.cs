@@ -63,5 +63,18 @@ public class SignupValidator : AbstractValidator<SignupDto> {
             .Must(PasaporteValidator.EsValido)
             .When(x => !string.IsNullOrWhiteSpace(x.Pasaporte))
             .WithMessage("El pasaporte no tiene un formato o dígito MRZ válido");
+
+        // RF-13: si el cliente solo se identifica con pasaporte, debe aportar número de permiso de conducir.
+        RuleFor(x => x.NumeroPermisoConducir)
+            .NotEmpty()
+            .When(x => !string.IsNullOrWhiteSpace(x.Pasaporte)
+                    && string.IsNullOrWhiteSpace(x.Dni)
+                    && string.IsNullOrWhiteSpace(x.Nie))
+            .WithMessage("El número del permiso de conducir es obligatorio si solo se identifica con pasaporte");
+
+        RuleFor(x => x.NumeroPermisoConducir)
+            .MaximumLength(20)
+            .When(x => !string.IsNullOrWhiteSpace(x.NumeroPermisoConducir))
+            .WithMessage("El número del permiso de conducir no puede tener más de 20 caracteres");
     }
 }

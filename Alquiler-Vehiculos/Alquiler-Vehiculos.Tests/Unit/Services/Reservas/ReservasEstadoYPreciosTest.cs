@@ -95,4 +95,37 @@ public class ReservaEstadoYPrecioTests {
         // CU-13: pagó 200 € con tarifa de 50 €/día -> reembolso automático de 150 €
         ReservaPrecioCalculator.CalcularReembolsoNoPresentado(200m, 50m).Should().Be(150m);
     }
+
+    [Test]
+    public void Calcular_Tiene24EnRecogidaYCumple25DuranteAlquiler_AplicaRecargo25PorCientoATodoElAlquiler() {
+        // CU-26: nace el 14/12/2001 -> el 12/12/2026 tiene 24 años; cumple 25 el 14/12/2026 (durante el alquiler)
+        var nacimiento = new DateOnly(2001, 12, 14);
+        var recogida = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+        var devolucion = new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc); // 4 días
+
+        var resultado = ReservaPrecioCalculator.Calcular(
+            nacimiento, recogida, devolucion,
+            "Toyota Corolla", 50m, "Básica", 0m);
+
+        resultado.IsSuccess.Should().BeTrue();
+        // Vehículo: 4 * 50 = 200 | Recargo 25% de 200 = 50 -> Total = 250 €
+        resultado.Value.PrecioTotal.Should().Be(250m);
+        resultado.Value.Lineas.Should().Contain(l => l.Tipo == TipoLineaReserva.Recargo && l.Subtotal == 50m);
+    }
+
+    [Test]
+    public void Calcular_Cumple25ElMismoDiaDeRecogida_NoAplicaRecargo() {
+        // CU-26: el día de recogida ya tiene 25 años cumplidos -> sin recargo
+        var nacimiento = new DateOnly(2001, 12, 12);
+        var recogida = new DateTime(2026, 12, 12, 10, 0, 0, DateTimeKind.Utc);
+        var devolucion = new DateTime(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc); // 3 días
+
+        var resultado = ReservaPrecioCalculator.Calcular(
+            nacimiento, recogida, devolucion,
+            "Toyota Corolla", 50m, "Básica", 0m);
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.PrecioTotal.Should().Be(150m);
+        resultado.Value.Lineas.Should().NotContain(l => l.Tipo == TipoLineaReserva.Recargo);
+    }
 }

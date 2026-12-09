@@ -1,0 +1,27 @@
+meta {
+  name: [434] ESTADISTICAS - Consultar modelos mas reservados como Admin (200)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/estadisticas/modelos/{{periodoActual}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Consultar modelos mas reservados como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
