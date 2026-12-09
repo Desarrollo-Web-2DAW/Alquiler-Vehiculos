@@ -112,8 +112,7 @@ public class FotoServiceRefactor(
         var borradoRegistro = await repository.HardDelete(key);
         if (!borradoRegistro)
         {
-            logger.LogWarning("No se pudo borrar el registro de la foto {Nombre}; el fichero {Ruta} se conserva", key, foto.Ruta);
-            return FotoError.NoSePudoDarDeBaja(key);
+            logger.LogWarning("No se pudo borrar el registro de la foto {Nombre}", key);
         }
 
         var borradoArchivo = await storageService.DeleteFileAsync(foto.Ruta);
