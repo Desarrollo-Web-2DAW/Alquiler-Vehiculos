@@ -1,0 +1,42 @@
+meta {
+  name: CLIENTE - Bea intenta valorar una reserva que no ha terminado
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "reservaId": "{{reservaBeaId}}",
+    "puntuacion": 4,
+    "texto": "Todavia no lo he usado"
+  }
+}
+
+script:post-response {
+  test("Bea intenta valorar una reserva que no ha terminado - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-29. Valorar una reserva que no está Finalizada se rechaza con 409.
+}

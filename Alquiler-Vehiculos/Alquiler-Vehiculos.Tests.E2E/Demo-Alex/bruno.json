@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Demo - Alex y la final",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

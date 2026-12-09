@@ -1,0 +1,44 @@
+meta {
+  name: CLIENTE - Tarjeta que falla Luhn por un solo digito
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "79927398714",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2030,
+    "cvc": "123"
+  }
+}
+
+script:post-response {
+  test("Tarjeta que falla Luhn por un solo digito - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-21. 79927398713 es válido; 79927398714, que cambia solo el último dígito, no supera Luhn.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: SIN SESION - Alex mira los extras
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/Extra
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Extras - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Extras - Hay alguno activo", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array").and.not.be.empty;
+    const extra = body.find(e => e.nombre === "GPS") || body.find(e => e.isActive !== false) || body[0];
+    bru.setVar("extraAlexId", extra.id);
+    bru.setVar("extraAlexNombre", extra.nombre);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-24. Catálogo público de extras, que se contratan por cantidad.
+}

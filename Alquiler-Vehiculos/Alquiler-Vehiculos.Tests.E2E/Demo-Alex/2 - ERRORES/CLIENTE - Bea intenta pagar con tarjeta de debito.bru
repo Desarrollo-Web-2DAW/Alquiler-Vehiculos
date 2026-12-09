@@ -1,0 +1,44 @@
+meta {
+  name: CLIENTE - Bea intenta pagar con tarjeta de debito
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "tipoMedio": "Debito",
+    "numeroTarjeta": "4242424242424242",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2030,
+    "cvc": "123"
+  }
+}
+
+script:post-response {
+  test("Bea intenta pagar con tarjeta de debito - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-21. Solo se admite tarjeta de crédito: cualquier otro medio se rechaza con 400.
+}

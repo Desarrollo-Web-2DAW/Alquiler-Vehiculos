@@ -1,0 +1,37 @@
+meta {
+  name: SIN SESION - Alex busca coches de 7 plazas para la final
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/disponibilidad?fechaRecogida={{recogida}}&fechaDevolucion={{devolucion}}&categoria={{categoriaAlex}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Disponibilidad - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Disponibilidad - Hay monovolumenes libres", function () {
+    const body = res.getBody();
+    expect(body).to.be.an("array").and.not.be.empty;
+    const grupo = body.find(c => c.categoria === bru.getEnvVar("categoriaAlex"));
+    expect(grupo, "categoria pedida").to.exist;
+    expect(grupo.unidadesLibres).to.be.greaterThan(0);
+    expect(grupo.precioEstimado).to.be.greaterThan(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-26. Búsqueda pública por fechas y categoría.
+  Devuelve cuántas unidades quedan libres, la tarifa diaria más baja y el precio estimado del rango.
+  Esta consulta se guarda en la caché de Redis y se invalida en cuanto cambia una reserva (RNF-02).
+}

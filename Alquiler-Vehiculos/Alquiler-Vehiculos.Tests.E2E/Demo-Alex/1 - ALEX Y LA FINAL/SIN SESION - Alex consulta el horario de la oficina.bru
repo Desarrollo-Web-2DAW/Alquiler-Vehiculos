@@ -1,0 +1,30 @@
+meta {
+  name: SIN SESION - Alex consulta el horario de la oficina
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/oficina
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Oficina - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Oficina - Muestra el horario", function () {
+    expect(res.getBody().horarioFormateado).to.be.a("string").and.not.be.empty;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-11. Consulta pública. La oficina es única y su horario manda sobre recogidas y devoluciones.
+}

@@ -1,0 +1,83 @@
+meta {
+  name: CLIENTE - Alex reserva el Grand Scenic con seguro y extra
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "matricula": "{{matriculaAlex}}",
+    "fechaRecogida": "{{recogida}}",
+    "fechaDevolucion": "{{devolucion}}",
+    "polizaId": "{{polizaAlexId}}",
+    "extras": [ { "extraId": "{{extraAlexId}}", "cantidad": 1 } ],
+    "observaciones": "Vamos a la final"
+  }
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  const TIPOS = ["Vehiculo","Poliza","Extra","Recargo"];
+  const tipoLinea = v => typeof v === "number" ? TIPOS[v] : v;
+
+  test("Reserva de Alex - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Reserva de Alex - Nace Pendiente de pago", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("Pendiente");
+    expect(res.getBody().codigo).to.match(/^RES-/);
+  });
+
+  test("Reserva de Alex - Lineas de vehiculo, poliza, extra y recargo joven", function () {
+    const tipos = res.getBody().lineas.map(l => tipoLinea(l.tipo));
+    expect(tipos).to.include.members(["Vehiculo", "Poliza", "Extra", "Recargo"]);
+  });
+
+  test("Reserva de Alex - El total es la suma de las lineas", function () {
+    const body = res.getBody();
+    const suma = body.lineas.reduce((acc, l) => acc + l.subtotal, 0);
+    expect(Math.abs(suma - body.precioTotal)).to.be.below(0.01);
+  });
+
+  test("Reserva de Alex - 402 euros, como en la presentacion", function () {
+    expect(res.getBody().precioTotal).to.equal(402);
+  });
+
+  if (res.getStatus() === 201) {
+    const body = res.getBody();
+    bru.setVar("reservaAlexId", body.id);
+    bru.setVar("alexClienteId", body.clienteId);
+    bru.setVar("vehiculoAlexId", body.vehiculoId);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-25, RF-27, RF-28, RF-13 y CU-26.
+  - Reserva a nivel de vehículo concreto, por matrícula.
+  - Se guarda como cabecera con líneas: vehículo (4 días a tarifa congelada), póliza, extra y el recargo del 25 % por conductor menor de 25 años.
+  - PrecioTotal es exactamente la suma de los subtotales.
+  - La protege la restricción EXCLUDE USING gist de PostgreSQL: dos reservas vivas del mismo coche no pueden solaparse (RF-30, RNF-01).
+}

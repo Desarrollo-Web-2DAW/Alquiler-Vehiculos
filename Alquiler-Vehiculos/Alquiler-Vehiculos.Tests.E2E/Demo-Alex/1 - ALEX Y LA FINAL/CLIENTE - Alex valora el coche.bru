@@ -1,0 +1,46 @@
+meta {
+  name: CLIENTE - Alex valora el coche
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "reservaId": "{{reservaAlexId}}",
+    "puntuacion": 5,
+    "texto": "Cabíamos los siete y llegamos con tiempo a la final. ¡Repetiremos!"
+  }
+}
+
+script:post-response {
+  test("Valoracion - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Valoracion - Guarda la puntuacion", function () {
+    expect(res.getBody().puntuacion).to.equal(5);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-29. Solo se valora una reserva Finalizada, solo su cliente y una sola vez.
+}

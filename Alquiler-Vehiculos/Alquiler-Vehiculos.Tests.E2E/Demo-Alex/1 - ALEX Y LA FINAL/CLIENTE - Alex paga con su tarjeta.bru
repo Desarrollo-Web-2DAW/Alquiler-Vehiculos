@@ -1,0 +1,55 @@
+meta {
+  name: CLIENTE - Alex paga con su tarjeta
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "4242424242424242",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2030,
+    "cvc": "123"
+  }
+}
+
+script:post-response {
+  test("Pago de Alex - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Pago de Alex - Solo viajan la marca y los cuatro ultimos digitos", function () {
+    const body = res.getBody();
+    const raw = JSON.stringify(body);
+    expect(body.marcaTarjeta).to.equal("Visa");
+    expect(body.ultimosCuatroDigitos).to.equal("4242");
+    expect(raw).to.not.include("4242424242424242");
+    expect(raw).to.not.include("\"123\"");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-21, RF-22. Solo tarjeta de crédito, validada con Luhn.
+  El número se guarda cifrado y el CVC no se guarda nunca. Pago aprobado y reserva confirmada van en la misma transacción.
+  Aquí sale el correo de "pago aprobado" (RF-34) y el aviso en tiempo real al personal (RF-37).
+}

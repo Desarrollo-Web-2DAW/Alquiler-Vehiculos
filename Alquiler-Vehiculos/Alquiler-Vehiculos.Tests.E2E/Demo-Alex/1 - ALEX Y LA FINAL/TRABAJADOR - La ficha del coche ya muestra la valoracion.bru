@@ -1,0 +1,39 @@
+meta {
+  name: TRABAJADOR - La ficha del coche ya muestra la valoracion
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/api/Vehiculo/{{vehiculoAlexId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Ficha del coche - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Ficha del coche - Incluye la valoracion de Alex", function () {
+    const valoraciones = res.getBody().valoraciones || [];
+    expect(valoraciones.some(v => v.texto === "Cabíamos los siete y llegamos con tiempo a la final. ¡Repetiremos!")).to.equal(true);
+  });
+
+  const estadoCoche = res.getBody().estado;
+  if (estadoCoche && estadoCoche !== "Disponible") console.log("Aviso: el 8901KLM está " + estadoCoche + ". Sin sesión, la ficha pública solo se ve si está Disponible: revisa si tiene otra reserva viva.");
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-29. Las valoraciones aparecen en la ficha del vehículo.
+  Se consulta con el trabajador porque la ficha pública (sin sesión) solo muestra coches en estado Disponible: si el coche tiene otra reserva viva, sin sesión daría 404.
+}

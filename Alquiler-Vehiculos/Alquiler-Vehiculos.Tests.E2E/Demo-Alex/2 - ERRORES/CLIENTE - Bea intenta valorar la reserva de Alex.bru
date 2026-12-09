@@ -1,0 +1,42 @@
+meta {
+  name: CLIENTE - Bea intenta valorar la reserva de Alex
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "reservaId": "{{reservaAlexId}}",
+    "puntuacion": 1,
+    "texto": "Valoracion ajena"
+  }
+}
+
+script:post-response {
+  test("Bea intenta valorar la reserva de Alex - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-29. Valorar la reserva de otro cliente se rechaza con 403.
+}
