@@ -1,6 +1,6 @@
 meta {
-  name: 12 - ERRORES CATALOGOS
-  seq: 12
+  name: 6 - MARCAS
+  seq: 6
 }
 
 auth {
@@ -30,13 +30,10 @@ script:pre-request {
 }
 
 docs {
-  RF-09, RF-10 y RF-46. Ejecutar la carpeta completa y secuencialmente, como Admin.
-  Errores de marcas y concesionarios: obligatorios, longitudes (1 y 101 rechazados, 100 admitido),
-  lista de modelos vacía, GET/PUT/DELETE de inexistentes, modificar dados de baja y teléfono
-  duplicado al modificar.
-  Efectos colaterales: cada bloque lee antes (deja la entrada en caché), lanza el rechazo y
-  vuelve a leer por ID (caché) y en el listado (base de datos) para comprobar que nada cambió.
-  Los campos vacíos los rechaza el binding de ASP.NET (cuerpo ProblemDetails, clave errors)
-  antes que FluentValidation (clave details): el test acepta ambos y exige el campo concreto.
-  No modifica marcas ni concesionarios semilla.
+  RF-09 y RF-46. Ejecutar la carpeta completa, secuencialmente y en una base de pruebas.
+  Arrange: login y datos propios. Act: bloque HTTP de cada petición. Assert: bloque tests.
+  El PUT sustituye toda la lista de modelos. Las consultas antes y después del PUT/DELETE
+  comprueban también que la caché no siga devolviendo el DTO anterior.
+  La baja final conserva el documento por diseño; no demuestra por sí sola su permanencia física.
+  No modificar marcas semilla. No ejecutar en paralelo ni continuar tras fallar un alta.
 }

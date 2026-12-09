@@ -210,11 +210,11 @@ Ramas de `ValoracionServiceTests`:
 
 ### 6.3 Bruno E2E
 
-**Carpeta `14 - VALORACIONES`** (`[360]`–`[390]`). Es autosuficiente: prepara su propia reserva y no depende de lo que deje la carpeta 13. Solo usa los tokens de `1 - AUTHENTICATION`.
+**Carpeta `16 - VALORACIONES`** (`[360]`–`[390]`). Es autosuficiente: prepara su propia reserva y no depende de lo que deje la carpeta 15. Solo usa los tokens de `1 - AUTHENTICATION`.
 
 | Bloque | Peticiones | Qué comprueba |
 |---|---|---|
-| Preparación | `[360]`–`[365]` | Busca una categoría libre en otra semana distinta a la de la carpeta 13, reserva, paga, recoge y devuelve, y deja la reserva Finalizada. En medio, `[363]` comprueba que una reserva confirmada aún no se puede valorar (`409 RESERVA_NO_FINALIZADA`) |
+| Preparación | `[360]`–`[365]` | Busca una categoría libre en otra semana distinta a la de la carpeta 15, reserva, paga, recoge y devuelve, y deja la reserva Finalizada. En medio, `[363]` comprueba que una reserva confirmada aún no se puede valorar (`409 RESERVA_NO_FINALIZADA`) |
 | Crear | `[366]`–`[374]` | Sin token `401`; mecánico `403`; trabajador sin perfil de cliente `403`; datos no válidos `400`; reserva vacía `400`; reserva inexistente `404`; reserva de otro cliente `403`; creación correcta `201`; duplicada `409` |
 | Consultar | `[375]`–`[380]` | Por reserva `200` y sin valoración `404`; el vehículo la incluye por id, por matrícula, en el listado (solo ese vehículo) y en el paginado |
 | Actualizar | `[381]`–`[385]` | Datos no válidos `400`; inexistente `404`; de otro cliente `403`; correcta `200`; el vehículo muestra los datos nuevos aunque su detalle estuviera en caché |
@@ -222,20 +222,20 @@ Ramas de `ValoracionServiceTests`:
 
 El «otro cliente» es el que se da de alta en `[002]` de `1 - AUTHENTICATION` (`nuevoClienteToken`).
 
-**Cambios en `4 - VEHICULOS`.** Esta carpeta se ejecuta antes de que exista ninguna valoración, así que solo comprueba que el campo `valoraciones` viene en la respuesta como lista. Se añadió esa comprobación a:
+**Cambios en `5 - VEHICULOS`.** Esta carpeta se ejecuta antes de que exista ninguna valoración, así que solo comprueba que el campo `valoraciones` viene en la respuesta como lista. Se añadió esa comprobación a:
 
 - `[022] Listar como Admin`: cada vehículo del listado.
 - `[023] Paginar como Admin`: cada vehículo de la página.
 - `[057] Consultar vehículo disponible sin token`: detalle por id.
 - `[058] Consultar por matrícula sin token`: detalle por matrícula.
 
-Que las valoraciones aparezcan con contenido real lo comprueba la carpeta 14 (`[377]`–`[380]`, `[385]` y `[388]`).
+Que las valoraciones aparezcan con contenido real lo comprueba la carpeta 16 (`[377]`–`[380]`, `[385]` y `[388]`).
 
 Ejecución aislada en Docker:
 
 ```powershell
-./scripts/bruno-e2e.ps1 -Carpetas "1 - AUTHENTICATION","14 - VALORACIONES"
-./scripts/bruno-e2e.ps1 -Carpetas "1 - AUTHENTICATION","4 - VEHICULOS","14 - VALORACIONES"
+./scripts/bruno-e2e.ps1 -Carpetas "1 - AUTHENTICATION","16 - VALORACIONES"
+./scripts/bruno-e2e.ps1 -Carpetas "1 - AUTHENTICATION","5 - VEHICULOS","16 - VALORACIONES"
 ```
 
-Resultado: `1 - AUTHENTICATION` + `14 - VALORACIONES` pasan completas (42 peticiones, 72 comprobaciones). En `4 - VEHICULOS` pasan las cuatro comprobaciones nuevas. Esa carpeta se detiene después en `[077] Crear con foto de extensión no permitida`, que espera `422 EXTENSION_NO_PERMITIDA` y recibe `400 VALIDACION`. Es un fallo anterior y ajeno a las valoraciones.
+Resultado: `1 - AUTHENTICATION` + `16 - VALORACIONES` pasan completas (42 peticiones, 72 comprobaciones). En `5 - VEHICULOS` pasan las cuatro comprobaciones nuevas. Esa carpeta se detiene después en `[077] Crear con foto de extensión no permitida`, que espera `422 EXTENSION_NO_PERMITIDA` y recibe `400 VALIDACION`. Es un fallo anterior y ajeno a las valoraciones.

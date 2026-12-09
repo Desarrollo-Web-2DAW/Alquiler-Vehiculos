@@ -7,6 +7,7 @@ using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Mappers.Valoraciones;
 using Alquiler_Vehiculos.Mappers.Vehiculo;
+using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Reservas;
@@ -282,18 +283,29 @@ public class VehiculoService(
             await repository.ExistByMatricula(item.Matricula))
             return VehiculoError.VehiculoYaExiste(item.Matricula);
 
-        var fotoNueva = await fotoService.Create(new FotoCreateDto(item.Foto!, VehiculoFolder));
-        if (fotoNueva.IsFailure) return Result.Failure<VehiculoDto, DomainError>(fotoNueva.Error);
+        // Sin foto en la petición se conserva la actual: no se sube nada ni se borra nada.
+        Foto? fotoNueva = null;
+        if (item.Foto is not null)
+        {
+            var subida = await fotoService.Create(new FotoCreateDto(item.Foto, VehiculoFolder));
+            if (subida.IsFailure) return Result.Failure<VehiculoDto, DomainError>(subida.Error);
+            fotoNueva = subida.Value;
+        }
+        else
+        {
+            Log.Debug("Vehículo {Id} actualizado sin foto nueva: se conserva {Nombre}", key, vehiculoAntiguo.FotoFk);
+        }
 
-        var mapeadoResult = item.ToVehiculoModel(fotoNueva.Value);
+        var fotoFinal = fotoNueva ?? vehiculoAntiguo.Foto ?? new Foto { Nombre = vehiculoAntiguo.FotoFk };
+        var mapeadoResult = item.ToVehiculoModel(fotoFinal);
         if (mapeadoResult.IsFailure)
         {
-            await fotoService.Compensacion(fotoNueva.Value.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
             return Result.Failure<VehiculoDto, DomainError>(mapeadoResult.Error);
         }
 
         var vehiculo = mapeadoResult.Value;
-        
+
         VehiculoModel? actualizado;
         try
         {
@@ -301,21 +313,25 @@ public class VehiculoService(
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Falló la actualización del vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva.Value.Nombre);
-            await fotoService.Compensacion(fotoNueva.Value.Nombre);
+            Log.Error(ex, "Falló la actualización del vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva?.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
             throw;
         }
 
         if (actualizado is null)
         {
-            Log.Warning("No se actualizó el vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva.Value.Nombre);
-            await fotoService.Compensacion(fotoNueva.Value.Nombre);
+            Log.Warning("No se actualizó el vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva?.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
             return VehiculoError.NoActualizable(key);
         }
-        
-        var bajaAnterior = await fotoService.Compensacion(vehiculoAntiguo.FotoFk);
-        if (bajaAnterior.IsFailure)
-            Log.Warning("Vehículo {Id} actualizado, pero no se pudo borrar su foto anterior {Nombre}: {Error}", key, vehiculoAntiguo.FotoFk, bajaAnterior.Error);
+
+        // Solo si se sustituyó la foto: la anterior ya no la usa nadie y se borra físicamente.
+        if (fotoNueva is not null)
+        {
+            var bajaAnterior = await fotoService.Compensacion(vehiculoAntiguo.FotoFk);
+            if (bajaAnterior.IsFailure)
+                Log.Warning("Vehículo {Id} actualizado, pero no se pudo borrar su foto anterior {Nombre}: {Error}", key, vehiculoAntiguo.FotoFk, bajaAnterior.Error);
+        }
 
         var dto = actualizado.ToDto();
         
@@ -335,6 +351,12 @@ public class VehiculoService(
         }
 
         return Result.Success<VehiculoDto, DomainError>(dto);
+    }
+
+    /// <summary>Borra la foto subida en esta petición, si la hay. Sin foto nueva no hay nada que deshacer.</summary>
+    private async Task DescartarFotoNuevaAsync(Foto? fotoNueva)
+    {
+        if (fotoNueva is not null) await fotoService.Compensacion(fotoNueva.Nombre);
     }
 
     /// <inheritdoc cref="IVehiculoService.SoftDelete" />

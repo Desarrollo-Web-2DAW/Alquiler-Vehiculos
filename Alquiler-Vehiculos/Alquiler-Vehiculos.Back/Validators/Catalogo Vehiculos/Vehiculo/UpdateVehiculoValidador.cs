@@ -20,10 +20,10 @@ public class UpdateVehiculoValidator : AbstractValidator<UpdateVehiculoDto>
 
     public UpdateVehiculoValidator() 
     {
+        // La foto es opcional: sin ella se conserva la actual. Si se envía, no puede estar vacía.
         RuleFor(v => v.Foto)
-            .Cascade(CascadeMode.Stop)
-            .NotNull().WithMessage("La foto es obligatoria.")
-            .Must(foto => foto!.Length > 0).WithMessage("La foto es obligatoria.");
+            .Must(foto => foto!.Length > 0).WithMessage("La foto enviada está vacía.")
+            .When(v => v.Foto is not null);
         
         RuleFor(m => m.Matricula)
             .NotEmpty().WithMessage("La matrícula no puede estar vacía.")

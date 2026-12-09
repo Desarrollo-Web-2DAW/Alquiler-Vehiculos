@@ -181,6 +181,30 @@ public class VehiculoFotosDescarteTests : StorageTestBase {
     }
 
     [Test]
+    public async Task Update_SinFoto_ConservaRegistroYFicheroDeLaFotoActual() {
+        // Arrange
+        var original = await VehiculoConFotoGuardada();
+        var ficheroAntes = FicherosEnUploads().Should().ContainSingle().Subject;
+        _vehiculos.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((string _, VehiculoModel v) => v with { Id = VehiculoId });
+        var dto = UpdateDto();
+        dto.Foto = null;
+
+        // Act
+        var resultado = await _service.Update(dto, VehiculoId);
+
+        // Assert: ni se sube una foto nueva ni se borra la actual.
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.FotoRuta.Should().EndWith(original.FotoFk);
+        var foto = (await FotosEnBd()).Should().ContainSingle().Subject;
+        foto.Nombre.Should().Be(original.FotoFk);
+        foto.Activo.Should().BeTrue();
+        FicherosEnUploads().Should().Equal(ficheroAntes);
+        File.ReadAllBytes(ficheroAntes).Should().Equal(7, 7);
+        _vehiculos.Verify(r => r.Update(VehiculoId, It.Is<VehiculoModel>(v => v.FotoFk == original.FotoFk)), Times.Once);
+    }
+
+    [Test]
     public async Task Update_TodoCorrecto_BorraFisicamenteLaFotoAnteriorYConservaLaNueva() {
         // Arrange
         var original = await VehiculoConFotoGuardada();

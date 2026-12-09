@@ -1,5 +1,5 @@
 param(
-    [string[]]$Carpetas = @("4 - VEHICULOS", "5 - MARCAS", "6 - CONCESIONARIOS", "7 - HISTORICO CATALOGO"),
+    [string[]]$Carpetas = @("5 - VEHICULOS", "6 - MARCAS", "7 - CONCESIONARIOS", "8 - HISTORICO CATALOGO"),
     [switch]$MatrizPermisos
 )
 
@@ -48,7 +48,7 @@ try {
     $recorridos = @(@{ Nombre = "catalogo"; Argumentos = @("run") + $Carpetas })
     if ($MatrizPermisos) {
         foreach ($perfil in @("anonimo", "cliente", "trabajador", "responsable", "mecanico")) {
-            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", "8 - PERMISOS CATALOGO", "--env-var", "perfilMatriz=$perfil") }
+            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", "9 - PERMISOS CATALOGO", "--env-var", "perfilMatriz=$perfil") }
         }
     }
 

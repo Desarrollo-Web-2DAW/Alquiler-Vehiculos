@@ -153,6 +153,8 @@ y cambios de caché cuando la combinación no es válida.
 > Desde el refactor:
 > - Al **sustituir** la foto de un vehículo (`PUT /api/vehiculo/{id}`), la foto anterior se
 >   **borra físicamente** (registro y fichero) una vez guardado el vehículo.
+> - En el `PUT` la foto es **opcional**: si no se envía el campo `foto`, el vehículo conserva
+>   la suya y no se sube ni se borra ningún fichero. Si se envía, no puede estar vacía.
 > - Si un alta o modificación falla después de subir la foto nueva, esa foto se **borra
 >   físicamente** (compensación). No quedan fotos ni ficheros huérfanos.
 > - Al dar de **baja un vehículo**, su foto se da de baja lógica en la misma transacción;
@@ -160,7 +162,7 @@ y cambios de caché cuando la combinación no es válida.
 > - `DELETE /api/fotos/{nombre}` sigue rechazando con `409 FOTO_REFERENCIADA` una foto que
 >   use un vehículo, también si está retirado.
 >
-> Lo comprueban las carpetas 7 y 15 de Bruno.
+> Lo comprueban las carpetas 8 y 12 de Bruno.
 
 Se mantiene la secuencia del [controller de 18-ProductosFileStorage](https://github.com/joseluisgs/DesarrolloWebEntornosServidor-02-2026-2027/blob/main/soluciones/18-ProductosFileStorage/ProductosTest/Controllers/ProductosController.cs):
 guardar la subida, construir el DTO y llamar al servicio. A diferencia de la

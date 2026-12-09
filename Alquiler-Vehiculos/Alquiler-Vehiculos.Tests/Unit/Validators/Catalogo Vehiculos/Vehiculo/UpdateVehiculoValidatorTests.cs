@@ -34,8 +34,8 @@ public class UpdateVehiculoValidatorTests {
     }
 
     [Test]
-    public void Validate_SinFoto_DevuelveErrorDeFotoObligatoria() {
-        // Arrange
+    public void Validate_SinFoto_EsValidoPorqueSeConservaLaActual() {
+        // Arrange: en la modificación la foto es opcional.
         var dto = CrearDtoValido();
         dto.Foto = null;
 
@@ -43,13 +43,12 @@ public class UpdateVehiculoValidatorTests {
         var resultado = _validator.Validate(dto);
 
         // Assert
-        resultado.Errors.Should().ContainSingle(e => e.PropertyName == "Foto"
-            && e.ErrorMessage == "La foto es obligatoria.");
+        resultado.IsValid.Should().BeTrue();
     }
 
     [Test]
-    public void Validate_FotoVacia_DevuelveErrorDeFotoObligatoria() {
-        // Arrange
+    public void Validate_FotoVacia_DevuelveErrorDeFotoVacia() {
+        // Arrange: si se envía una foto, tiene que tener contenido.
         using var contenido = new MemoryStream();
         var dto = CrearDtoValido();
         dto.Foto = new FormFile(contenido, 0, 0, "foto", "coche.jpg");
@@ -59,7 +58,7 @@ public class UpdateVehiculoValidatorTests {
 
         // Assert
         resultado.Errors.Should().ContainSingle(e => e.PropertyName == "Foto"
-            && e.ErrorMessage == "La foto es obligatoria.");
+            && e.ErrorMessage == "La foto enviada está vacía.");
     }
 
     [TestCase("ILA")]
@@ -263,10 +262,10 @@ public class UpdateVehiculoValidatorTests {
         // Act
         var resultado = _validator.Validate(dto);
 
-        // Assert
+        // Assert: la foto no aparece porque en la modificación es opcional.
         resultado.IsValid.Should().BeFalse();
         resultado.Errors.Select(e => e.PropertyName).Distinct().Should().BeEquivalentTo(
-            "Foto", "Matricula", "Marca", "Modelo", "Acriss", "Color", "PrecioBaseDia",
+            "Matricula", "Marca", "Modelo", "Acriss", "Color", "PrecioBaseDia",
             "Plazas", "AutonomiaKm", "FechaUltimaRevision", "Concesionario");
     }
 

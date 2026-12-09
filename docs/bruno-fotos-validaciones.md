@@ -5,17 +5,17 @@
 Desde la raíz, con Docker Desktop arrancado:
 
 ```powershell
-.\scripts\bruno-e2e.ps1 -Carpetas @('9 - FOTOS', '10 - VALIDACIONES VEHICULOS')
+.\scripts\bruno-e2e.ps1 -Carpetas @('10 - FOTOS', '11 - VALIDACIONES VEHICULOS')
 ```
 
-No se ha cambiado el runner compartido ni las carpetas 4–8, 11 o 12.
+No se ha cambiado el runner compartido ni las carpetas 5–9, 13 o 14.
 El comando por defecto del runner **no incluye** estas nuevas carpetas: hay que
 pasarlas con `-Carpetas`. Ejecutar las carpetas completas, no peticiones sueltas.
 Se reutiliza el entorno efímero de `compose.e2e.yaml`, sin bases habituales.
 
 ## Escenarios
 
-### 9 - FOTOS (39 peticiones)
+### 10 - FOTOS (39 peticiones)
 
 - Subida independiente con Trabajador, metadatos, Location y descarga pública.
 - Archivo ausente y vacío (400 con detalle de `archivo`).
@@ -33,7 +33,7 @@ Se reutiliza el entorno efímero de `compose.e2e.yaml`, sin bases habituales.
   denegación de los cuatro endpoints con anónimo (401) y Cliente (403).
 - Limpieza de todas las fotos propias y comparación final con el conjunto inicial.
 
-### 10 - VALIDACIONES VEHICULOS
+### 11 - VALIDACIONES VEHICULOS
 
 Catálogos, vehículo y foto propios, con IDs capturados del alta:
 

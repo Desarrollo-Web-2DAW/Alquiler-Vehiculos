@@ -153,7 +153,8 @@ public class
 
     
     /// <summary>
-    /// Actualiza un vehículo recibiendo los datos campo por campo y un archivo adjunto.
+    /// Actualiza un vehículo recibiendo los datos campo por campo y, opcionalmente, una foto nueva.
+    /// Si no se envía el campo <c>foto</c>, el vehículo conserva su foto actual.
     /// </summary>
     [Authorize(Policy = PolicyNames.Trabajador)]
     [HttpPut("{id}")]
@@ -167,7 +168,7 @@ public class
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<VehiculoDto>> Update(
         string id,
-        [FromForm] IFormFile foto,
+        [FromForm] IFormFile? foto,
         [FromForm] string matricula,
         [FromForm] string marca,
         [FromForm] string modelo,

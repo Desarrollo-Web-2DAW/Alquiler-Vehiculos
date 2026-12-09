@@ -11,7 +11,7 @@ get {
 }
 
 script:pre-request {
-  // Semana distinta a la de "13 - RESERVAS Y PAGOS" para no competir por las mismas unidades.
+  // Semana distinta a la de "15 - RESERVAS Y PAGOS" para no competir por las mismas unidades.
   const ahora = new Date();
   const base = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate() + 35, 10, 0, 0));
   const diasHastaLunes = (8 - base.getUTCDay()) % 7 || 7;

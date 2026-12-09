@@ -905,6 +905,122 @@ public partial class VehiculoServiceTests
         VerificarSetCache(ClaveMatricula + Matricula, Times.Never());
     }
 
+    // ─────────────────────── Update sin foto: se conserva la actual ───────────────────────
+
+    private static UpdateVehiculoDto CrearUpdateSinFoto(string matricula = Matricula)
+    {
+        var dto = CrearUpdateValido(matricula);
+        dto.Foto = null;
+        return dto;
+    }
+
+    [Test]
+    public async Task Update_SinFoto_ConservaLaFotoActualSinSubirNiBorrarNada()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((string _, VehiculoModel v) => v with { Id = VehiculoId });
+        var dto = CrearUpdateSinFoto();
+        dto.Kilometraje = 2500;
+
+        // Act
+        var resultado = await _service.Update(dto, VehiculoId);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.FotoRuta.Should().Be(FotoId);
+        resultado.Value.Kilometraje.Should().Be(2500);
+        _repository.Verify(r => r.Update(VehiculoId, It.Is<VehiculoModel>(m => m.FotoFk == FotoId)), Times.Once);
+        _fotoService.Verify(s => s.Create(It.IsAny<FotoCreateDto>()), Times.Never);
+        _fotoService.Verify(s => s.Compensacion(It.IsAny<string>()), Times.Never);
+        VerificarSetCache(ClaveVehiculo + VehiculoId, Times.Once());
+    }
+
+    [Test]
+    public async Task Update_SinFotoYVehiculoLeidoSinNavegacion_ConservaLaClaveDeSuFoto()
+    {
+        // Arrange: si la lectura no trae la navegación Foto, se conserva igualmente su FotoFk.
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo() with { Foto = null });
+        _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((string _, VehiculoModel v) => v with { Id = VehiculoId });
+
+        // Act
+        var resultado = await _service.Update(CrearUpdateSinFoto(), VehiculoId);
+
+        // Assert
+        resultado.IsSuccess.Should().BeTrue();
+        _repository.Verify(r => r.Update(VehiculoId, It.Is<VehiculoModel>(m => m.FotoFk == FotoId)), Times.Once);
+    }
+
+    [Test]
+    public async Task Update_SinFotoYElRepositorioNoActualiza_DevuelveNoActualizableSinCompensar()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo() with { Activo = false });
+        _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>())).ReturnsAsync((VehiculoModel?)null);
+
+        // Act
+        var resultado = await _service.Update(CrearUpdateSinFoto(), VehiculoId);
+
+        // Assert: no se subió nada, así que no hay nada que deshacer; la foto actual no se toca.
+        resultado.Error.Should().Be(VehiculoError.NoActualizable(VehiculoId));
+        _fotoService.Verify(s => s.Compensacion(It.IsAny<string>()), Times.Never);
+        VerificarCacheIntacta();
+    }
+
+    [Test]
+    public async Task Update_SinFotoYElRepositorioLanza_PropagaSinCompensar()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
+            .ThrowsAsync(new InvalidOperationException("Fallo de persistencia"));
+
+        // Act
+        var accion = () => _service.Update(CrearUpdateSinFoto(), VehiculoId);
+
+        // Assert
+        await accion.Should().ThrowAsync<InvalidOperationException>();
+        _fotoService.Verify(s => s.Compensacion(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_SinFotoYElMapperRechaza_DevuelveElErrorSinCompensar()
+    {
+        // Arrange: validador permisivo para alcanzar la rama defensiva del mapper.
+        var service = CrearServicio(updateValidator: ValidadorPermisivo<UpdateVehiculoValidator, UpdateVehiculoDto>());
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        var dto = CrearUpdateSinFoto() with { FechaUltimaRevision = "9999-01-01" };
+
+        // Act
+        var resultado = await service.Update(dto, VehiculoId);
+
+        // Assert
+        resultado.Error.Should().BeOfType<ValidationError>();
+        _fotoService.Verify(s => s.Compensacion(It.IsAny<string>()), Times.Never);
+        _repository.Verify(r => r.Update(It.IsAny<string>(), It.IsAny<VehiculoModel>()), Times.Never);
+    }
+
+    [Test]
+    public async Task Update_SinFotoYCambioDeMatricula_InvalidaLasDosClavesDeCache()
+    {
+        // Arrange
+        _repository.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearModelo());
+        _repository.Setup(r => r.ExistByMatricula(MatriculaNueva)).ReturnsAsync(false);
+        _repository.Setup(r => r.Update(VehiculoId, It.IsAny<VehiculoModel>()))
+            .ReturnsAsync((string _, VehiculoModel v) => v with { Id = VehiculoId });
+
+        // Act
+        var resultado = await _service.Update(CrearUpdateSinFoto(MatriculaNueva), VehiculoId);
+
+        // Assert
+        resultado.Value.Matricula.Should().Be(MatriculaNueva);
+        resultado.Value.FotoRuta.Should().Be(FotoId);
+        _cache.Verify(c => c.RemoveAsync(ClaveMatricula + Matricula, It.IsAny<CancellationToken>()), Times.Once);
+        _cache.Verify(c => c.RemoveAsync(ClaveMatricula + MatriculaNueva, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Test]
     public async Task Update_LaCacheFalla_DevuelveExitoPorqueElCambioYaEstaGuardado()
     {

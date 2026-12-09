@@ -148,7 +148,7 @@ duplicarla o a extraerla a un servicio compartido. Queda como posible mejora.
 | `GetByFilters_FechasInvalidas_Devuelve400SinConsultarReservas` | Un rango no válido no llega a consultar nada. |
 | `GetByFilters_EntradaInvalida_Devuelve400SinConsultar` | Valores fuera de las listas cerradas dan 400. |
 
-### De extremo a extremo con Bruno: `11 - BUSQUEDAS`
+### De extremo a extremo con Bruno: `13 - BUSQUEDAS`
 
 La carpeta crea su propia flota con una marca única, para que los recuentos sean exactos y no
 dependan de la semilla:
@@ -179,7 +179,7 @@ de baja un vehículo con reservas vivas.
 Ejecución aislada en Docker desde la raíz del repositorio:
 
 ```powershell
-.\scripts\bruno-e2e.ps1 -Carpetas "4 - VEHICULOS","5 - MARCAS","6 - CONCESIONARIOS","11 - BUSQUEDAS"
+.\scripts\bruno-e2e.ps1 -Carpetas "5 - VEHICULOS","6 - MARCAS","7 - CONCESIONARIOS","13 - BUSQUEDAS"
 ```
 
 ## Límites conocidos
