@@ -1,16 +1,14 @@
-# Por defecto se ejecuta todo el catálogo: cada carpeta cubre una parte distinta y no se repiten
-# casos entre ellas, así que omitir una deja sin probar lo suyo. La matriz de permisos (9) se
-# ejecuta aparte, una vez por perfil; para saltarla: -MatrizPermisos:$false.
+# Por defecto se ejecuta TODA la colección Bruno (todas las carpetas en orden, 1..20).
+# También puedes limitar carpetas con -Carpetas "5 - VEHICULOS","19 - TALLER".
+# La matriz de permisos (*PERMISOS CATALOGO) se ejecuta además una vez por perfil; para saltarla: -MatrizPermisos:$false.
 param(
-    [string[]]$Carpetas = @(
-        "5 - VEHICULOS", "6 - MARCAS", "7 - CONCESIONARIOS", "8 - HISTORICO CATALOGO",
-        "10 - FOTOS", "11 - VALIDACIONES VEHICULOS", "12 - ALTA Y MODIFICACION VEHICULOS",
-        "13 - BUSQUEDAS", "14 - ERRORES CATALOGOS"),
+    [string[]]$Carpetas = @(),
     [switch]$MatrizPermisos = $true
 )
 
 $ErrorActionPreference = "Stop"
 $raiz = Split-Path $PSScriptRoot -Parent
+$coleccionDir = Join-Path $raiz "Alquiler-Vehiculos/Alquiler-Vehiculos.Tests.E2E/Bruno-Cli"
 $proyecto = "alquiler-e2e"
 $nombreInforme = "$proyecto-" + (Get-Date -Format "yyyyMMdd-HHmmss-fff")
 $compose = @("compose", "--project-directory", $raiz, "-f", (Join-Path $raiz "compose.e2e.yaml"), "-p", $proyecto)
@@ -51,10 +49,16 @@ try {
         $comunes += @("--env-var", "${perfil}Password=$env:E2E_PASSWORD")
     }
 
-    $recorridos = @(@{ Nombre = "catalogo"; Argumentos = @("run") + $Carpetas })
+    $nombrePrincipal = if ($Carpetas.Count -gt 0) { "seleccion" } else { "coleccion-completa" }
+    $recorridos = @(@{ Nombre = $nombrePrincipal; Argumentos = @("run") + $Carpetas })
     if ($MatrizPermisos) {
+        $carpetaPermisos = Get-ChildItem -LiteralPath $coleccionDir -Directory -Filter "*PERMISOS CATALOGO" |
+            Select-Object -First 1 -ExpandProperty Name
+        if (-not $carpetaPermisos) {
+            throw "No se encontró ninguna carpeta '*PERMISOS CATALOGO' en $coleccionDir."
+        }
         foreach ($perfil in @("anonimo", "cliente", "trabajador", "responsable", "mecanico")) {
-            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", "9 - PERMISOS CATALOGO", "--env-var", "perfilMatriz=$perfil") }
+            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", $carpetaPermisos, "--env-var", "perfilMatriz=$perfil") }
         }
     }
 
