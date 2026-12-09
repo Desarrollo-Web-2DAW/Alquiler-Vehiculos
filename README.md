@@ -123,8 +123,8 @@
 └──────────────────────────────────────┼──────────────────────────────────────┘
                                        ▼
                         ┌─────────────────────────────┐
-                        │   Mailpit / Servidor SMTP   │
-                        │  SMTP: 1025 · Web UI: 8025  │
+                        │   Servidor SMTP real (TLS)  │
+                        │  smtp.gmail.com:587         │
                         └─────────────────────────────┘
 ```
 
@@ -273,7 +273,7 @@ Alquiler-Vehiculos/
 
 ### Docker Compose — Desarrollo (Recomendado)
 
-El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos, el servidor de correo de captura **Mailpit** y la **API REST**:
+El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos y la **API REST**. El correo se envía **de verdad en todos los entornos** a través de un servidor SMTP real: define la variable `EMAIL_PASSWORD` (contraseña de la cuenta) antes de levantar el stack; Mailpit solo se usa en las pruebas automatizadas.
 
 ```bash
 # Clonar el repositorio
@@ -291,7 +291,7 @@ docker compose up -d --build
 | **API REST (Backend)** | `http://localhost:8080` *(Rider: `:5216`)* | Endpoints principales de negocio y SignalR (`/hubs/notificaciones`) |
 | **Documentación API (Swagger UI)** | `http://localhost:8080/swagger` | Explorador interactivo OpenAPI con autenticación JWT |
 | **Cliente SignalR (HTML + JS)** | `clients/index.html` | Abrir directamente en el navegador para ver alertas en vivo |
-| **Mailpit (Bandeja de Correo)** | `http://localhost:8025` | Visor web de correos HTML capturados (SMTP en `:1025`) |
+| **Correo saliente (SMTP real)** | `smtp.gmail.com:587` | Los avisos se envían de verdad; en desarrollo llegan al buzón real indicado en `Email:DestinatarioForzado` |
 | **PostgreSQL 17** | `localhost:5433` *(interno `:5432`)* | Bases de datos `alquiler` y `catalogo` |
 | **MongoDB 8.0** | `localhost:27017` | Base de datos documental de marcas y modelos |
 | **Redis 7.4** | `localhost:6379` | Caché distribuida LRU |
@@ -329,8 +329,11 @@ docker run -d --name alquiler-api -p 8080:8080 \
   -e Cassandra__ContactPoints="$PROD_CASSANDRA_HOST" \
   -e JwtSettings__SecretKey="$PROD_JWT_SECRET" \
   -e EncryptionSettings__CardKey="$PROD_CARD_AES_KEY" \
-  -e SmtpSettings__Host="$PROD_SMTP_HOST" \
-  -e SmtpSettings__Password="$PROD_SMTP_PASS" \
+  -e Email__Host="$PROD_SMTP_HOST" \
+  -e Email__Port="$PROD_SMTP_PORT" \
+  -e Email__Username="$PROD_SMTP_USER" \
+  -e Email__From="$PROD_SMTP_USER" \
+  -e Email__Password="$PROD_SMTP_PASS" \
   alquiler-vehiculos-back:prod
 ```
 
@@ -345,7 +348,7 @@ docker run -d --name alquiler-api -p 8080:8080 \
 
 1. Levantar únicamente la infraestructura en Docker:
    ```bash
-   docker compose up -d postgres mongodb redis cassandra mailpit
+   docker compose up -d postgres mongodb redis cassandra
    ```
 2. Ejecutar el proyecto backend con .NET 10 SDK:
    ```bash
@@ -353,6 +356,8 @@ docker run -d --name alquiler-api -p 8080:8080 \
    dotnet restore
    dotnet run
    ```
+   El envío de correo es real también en local: la contraseña de la cuenta va en
+   *user-secrets* (`Email:Password`), nunca en el repositorio.
 
 ---
 
@@ -370,7 +375,10 @@ docker run -d --name alquiler-api -p 8080:8080 \
 | `Cassandra__ContactPoints` | Nodo(s) Apache Cassandra | `cassandra` |
 | `JwtSettings__SecretKey` | Clave firma JWT (mín. 32 caracteres) | `ClaveSecretaProduccionSuperSegura2026!` |
 | `EncryptionSettings__CardKey` | Clave AES-256 (Base64 32 bytes) tarjetas | `4f8a9c2e1b7d...` |
-| `SmtpSettings__Host` / `Port` | Servidor SMTP (Mailpit en dev) | `mailpit` / `1025` |
+| `Email__Host` / `Email__Port` | Servidor SMTP real (todos los entornos) | `smtp.gmail.com` / `587` |
+| `Email__Username` / `Email__From` | Cuenta SMTP autenticada y remitente | `cuenta@gmail.com` |
+| `Email__Password` | Contraseña SMTP (nunca en el repositorio) | *(secreto)* |
+| `Email__DestinatarioForzado` | Redirige los avisos a un buzón real (solo desarrollo) | `cuenta@gmail.com` |
 | `StorageSettings__BasePath` | Ruta persistente de imágenes | `wwwroot/uploads` |
 
 ---

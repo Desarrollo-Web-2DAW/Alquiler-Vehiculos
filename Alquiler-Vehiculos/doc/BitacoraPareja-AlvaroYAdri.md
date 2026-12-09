@@ -659,7 +659,7 @@ La integración final de los emisores se realizará cuando estén disponibles la
 
 ## Tarea: correo real en todos los entornos (cambio de requisito)
 
-> **Fecha de registro:** 09/12/2026 — **Rama:** `feature/notifications/Mail` — **Estado:** implementado y verificado con envíos reales; pendiente de actualizar la documentación desactualizada.
+> **Fecha de registro:** 09/12/2026 — **Rama:** `feature/notifications/Mail` — **Estado:** implementado, verificado con envíos reales y con la documentación actualizada.
 
 ### El cambio
 
@@ -694,18 +694,18 @@ Las credenciales siguen fuera del repositorio (RNF-03): *user-secrets* en desarr
 - Dos correos reales recibidos y confirmados en el buzón del proyecto: uno con envío SMTP directo y otro con el circuito completo del programa (plantilla HTML → cola outbox → envío SMTP).
 - **43/43 pruebas de correo en verde** (41 unitarias + 2 de integración).
 
-### Qué ha quedado desactualizado
+### Qué había quedado desactualizado (corregido el 09/12/2026)
 
 | Elemento | Situación |
 |---|---|
-| Esta bitácora, tarea de correo: RF-36, decisión D4 y flujo del apartado 3 | La interpretación antigua («ver el correo sin salir de la máquina» con Mailpit) ya no vale para la entrega. Se conserva como registro de lo decidido en su día; la interpretación vigente es la de esta entrada. |
-| `doc/Notificaciones-Email-Memoria.md` | El flujo termina en «Mailpit/SMTP» y describe la captura local en desarrollo. Pendiente de actualizar al envío real. |
-| `doc/BitacoraJefeProyecto.md` | Describe el despliegue con `mailpit` (`1025`/`8025`) entre los servicios orquestados; el `compose.yaml` actual ya no lo incluye en desarrollo. |
-| `docs/bruno-catalogo.md` | Menciona Mailpit entre los servicios del entorno local. |
-| `README.md`, diagrama ASCII | La caja «Mailpit / Servidor SMTP» sigue dibujada; pendiente de retocar (cosmético). |
-| Pruebas de integración de correo | **No está desactualizado:** Mailpit se mantiene a propósito como infraestructura de pruebas (Testcontainers y `compose.e2e.yaml`) para no enviar correo real desde las pruebas automatizadas. |
+| `doc/Notificaciones-Email-Memoria.md` | ✅ Actualizado: decisión 4, configuración por entornos (con `DestinatarioForzado`), estrategia de pruebas y glosario |
+| `doc/BitacoraJefeProyecto.md` | ️ Sigue desactualizado (describe `mailpit` entre los servicios del `compose.yaml`): al no ser nuestra bitácora, no la tocamos; que la actualice quien la mantenga |
+| `docs/bruno-catalogo.md` | ✅ Precisada la redacción: describía el entorno E2E (`compose.e2e.yaml`), que sí mantiene Mailpit como captura de pruebas |
+| `README.md` | ✅ Diagrama ASCII, servicios tras el arranque, ejecución local, variables de entorno (`Email__*`) y despliegue en producción |
+| `.env.example` | ✅ Variables `EMAIL_*` apuntando al SMTP real |
+| Esta bitácora, tarea de correo: RF-36, decisión D4 y flujo del apartado 3 | ️ Se conserva **a propósito** como registro de lo decidido en su día; la interpretación vigente es la de esta entrada |
+| Pruebas de integración de correo | **No estaba desactualizado:** Mailpit se mantiene a propósito como infraestructura de pruebas (Testcontainers y `compose.e2e.yaml`) para no enviar correo real desde las pruebas automatizadas |
 
 ### Pendientes
 
-- Actualizar la memoria del módulo de correo y el resto de documentación desactualizada cuando el equipo fije la versión definitiva.
 - En producción, definir `Email__Password` en el entorno de despliegue (no se versiona).

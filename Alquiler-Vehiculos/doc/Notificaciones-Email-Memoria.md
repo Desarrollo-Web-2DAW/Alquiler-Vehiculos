@@ -48,7 +48,7 @@ flowchart LR
     end
 
     TPL[("Templates/Email/*.html<br/>HTML + Bootstrap")]
-    SMTPSrv[("Mailpit en desarrollo<br/>SMTP real en producción")]
+    SMTPSrv[("Servidor SMTP real<br/>en todos los entornos")]
 
     R -->|Evento| N
     P -->|Evento| N
@@ -203,7 +203,7 @@ Todas con la alternativa descartada y el motivo, como exige la entrega.
 | 1 | **Patrón *outbox***: el correo se encola y lo envía un `BackgroundService` | Envío directo desde el servicio de negocio; cola tipo `Channel`/`ConcurrentQueue` en memoria (la que usan las implementaciones de ejemplo) | RF-35 exige que el correo nunca bloquee ni rompa la reserva y que el error quede **registrado para reintentarlo**. Con envío directo, un SMTP caído retrasa o rompe la petición. Con una cola solo en memoria, los mensajes se pierden al reiniciar la aplicación. El outbox deja constancia del mensaje y su estado (`Pendiente`, `Enviado`, `Fallido`) |
 | 2 | **Clave de idempotencia** por evento (`{Tipo}:{CodigoReferencia}`) | Confiar en que cada evento se notifica una sola vez | CU-17 pide *"ni cero ni dos"* correos por cliente. Ante reintentos, reinicios o dobles llamadas (el enunciado advierte de carreras), la clave única hace que el segundo encolado se descarte |
 | 3 | **Reintentos con backoff exponencial** (30 s · 60 s · 120 s…, máx. 5) en el worker | Un único intento; reintento inmediato; Polly con *circuit breaker* (reintentos con apertura de circuito) | Cumple RF-35 sin saturar un SMTP caído. Polly es una mejora válida (la dejamos como ampliación) pero añade una dependencia para algo que el worker resuelve con pocas líneas y es más fácil de explicar y probar. Al agotar intentos, el mensaje queda `Fallido` y auditable: *"el sistema no se queda nunca sin dejar constancia"* |
-| 4 | **Cuenta SMTP real del proyecto (Gmail)** como envío activo, con **Mailpit** disponible para desarrollo (contenedor en `compose.yaml`) | `MemoryEmailService` que solo loguea; MailHog (abandonado) | RF-36 pide **ver** el correo en desarrollo sin salir de la máquina: Mailpit da SMTP real (puerto 1025) y bandeja web (8025) con los HTML renderizados, y se mantiene como alternativa comentada en la configuración de desarrollo. El equipo decide enviar con la cuenta real del proyecto; Mailpit cubre el escenario de captura local |
+| 4 | **Cuenta SMTP real del proyecto (Gmail)** como envío en **todos los entornos**, con `DestinatarioForzado` en desarrollo | `MemoryEmailService` que solo loguea; MailHog (abandonado); captura local con Mailpit en desarrollo (retirada) | El correo tiene que llegar a un buzón real también en desarrollo, no a una captura local. Los datos semilla usan direcciones `.local` que no existen, así que `DestinatarioForzado` redirige todos los avisos a un buzón real sin tocar la lógica de negocio; en producción no se define y cada cliente recibe el correo en su dirección. Mailpit se conserva **solo como infraestructura de pruebas** (Testcontainers y `compose.e2e.yaml`), porque las pruebas automatizadas no deben enviar correo real |
 | 5 | **Plantillas HTML como ficheros** con marcadores `{{Propiedad}}` y bloques `{{#each}}` | HTML embebido en strings de C#; Razor Light / Scriban; generación por código | El equipo pidió plantillas en HTML, CSS, JavaScript y Bootstrap. Como ficheros se editan y previsualizan sin recompilar y separan diseño de lógica. Un motor de plantillas completo (Razor/Scriban) aportaría condicionales a cambio de una dependencia más; el mini-renderizador cubre el 100 % de las necesidades con ~80 líneas |
 | 6 | **MailKit** para SMTP | `System.Net.Mail.SmtpClient` (obsoleto); API de un proveedor de correo (SendGrid, Mailgun) | MailKit es la librería estándar en .NET, soporta TLS/SSL, autenticación opcional (Mailpit no la exige) y permite inyectar `ISmtpClient` para pruebas. Un proveedor de correo ataría el proyecto a un servicio externo de pago (se menciona en la estimación de gastos como opción) |
 | 7 | **Interfaz `IEmailOutboxStore` con implementación en memoria** | Implementación EF Core desde el día uno | La base de datos transaccional aún no está decidida por el equipo. La interfaz está pensada para que al fijar EF Core solo se añada una implementación nueva (con tabla y migración) sin tocar el resto del módulo. La versión en memoria indexa por clave de idempotencia, así que el comportamiento observable es el mismo |
@@ -213,6 +213,8 @@ Todas con la alternativa descartada y el motivo, como exige la entrega.
 
 ## 6. Configuración por entornos (RF-36)
 
+El envío es **real en todos los entornos**: SMTP de la cuenta del proyecto con TLS.
+
 | Variable | Desarrollo | Producción |
 |---|---|---|
 | `Email:Host` / `Email:Port` | `smtp.gmail.com` / `587` | `smtp.gmail.com` / `587` |
@@ -221,20 +223,20 @@ Todas con la alternativa descartada y el motivo, como exige la entrega.
 | `Email:Password` | *user-secrets*, nunca en el repositorio | Variable de entorno `Email__Password`, nunca en el repositorio |
 | `Email:From` / `Email:FromName` | `funkopopapi@gmail.com` / `Alquiler Vehículos` | Igual que en desarrollo |
 | `Email:UseSmtp` | `true`; `false` activa el servicio simulado (pruebas) | `true` |
+| `Email:DestinatarioForzado` | `funkopopapi@gmail.com` (buzón real) | No se define: cada cliente recibe el correo en su dirección |
 
-Alternativa de desarrollo con captura local (RF-36): Mailpit sigue disponible en el
-`compose.yaml`; para usarlo se cambia el bloque `Email` de `appsettings.Development.json`
-al que viene comentado (`localhost:1025`, sin credenciales):
+`DestinatarioForzado` redirige todos los avisos a un buzón real en desarrollo, porque los
+datos semilla usan direcciones `.local` que no existen. En producción no se define.
 
-```bash
-# Desarrollo: un solo comando (RNF-05)
-docker compose up -d mailpit
-# Bandeja de captura: http://localhost:8025
-```
+Mailpit **no** forma parte del entorno de desarrollo: se mantiene únicamente como
+infraestructura de pruebas (contenedor con servidor SMTP y bandeja de captura) en
+`compose.e2e.yaml` y con Testcontainers, para que las pruebas automatizadas no envíen
+correo real.
 
-## 7. Estrategia de pruebas prevista (RNF-04)
+## 7. Estrategia de pruebas (RNF-04)
 
-> Aún no implementadas (pendientes de la fase de pruebas del equipo).
+> Unitarias e integración implementadas (**43/43 en verde**: 41 unitarias + 2 de integración).
+> El flujo E2E de Bruno queda pendiente.
 
 | Requisito | Prueba | Nivel |
 |---|---|---|
@@ -242,9 +244,10 @@ docker compose up -d mailpit
 | RF-34 | `EmailNotifier` encola un mensaje por evento con la plantilla correcta | Unitaria (con `InMemoryEmailOutboxStore`) |
 | RF-35 | Con un `IEmailService` que falla, `Notificar*Async` **no lanza excepción** y el mensaje queda encolado | Unitaria |
 | RF-35 | El worker reintenta con backoff y, tras agotar `MaxIntentos`, marca `Fallido` | Unitaria (worker con store y sender falsos) |
-| RF-36 | El perfil de desarrollo apunta a Mailpit y el correo llega a la bandeja | Integración (contenedor Mailpit, SMTP real) |
+| RF-36 | El envío SMTP real funciona con credenciales y respeta `DestinatarioForzado` | Unitaria + integración (Mailpit en contenedor como SMTP de prueba) |
+| RF-36 | Envíos reales confirmados en un buzón real: SMTP directo y circuito completo (plantilla → outbox → envío) | Verificación manual con envíos reales |
 | CU-17 | 10 eventos con el SMTP caído → al volver, **exactamente 10** correos, ninguno duplicado; un evento notificado dos veces se descarta por clave | Unitaria + integración |
-| RF-36 / RNF-04 | Flujos de Bruno: crear reserva → comprobar en Mailpit que llega el acuse | E2E |
+| RF-36 / RNF-04 | Flujos de Bruno: crear reserva → comprobar que llega el acuse | E2E (pendiente) |
 
 ## 8. Glosario para la memoria
 
@@ -254,14 +257,17 @@ docker compose up -d mailpit
   encolados con la misma clave producen un solo correo.
 - **Backoff exponencial**: espera creciente entre reintentos (30 s, 60 s, 120 s…) para no
   saturar un servidor caído.
-- **Mailpit**: contenedor con servidor SMTP y bandeja de captura para desarrollo.
+- **Mailpit**: contenedor con servidor SMTP y bandeja de captura **para las pruebas
+  automatizadas** (Testcontainers y `compose.e2e.yaml`); no forma parte del entorno de
+  desarrollo.
 
 ## 9. Pendientes del módulo
 
 1. Pasar `IEmailOutboxStore` a EF Core cuando el equipo fije la base transaccional (tabla
    `EmailOutbox` con índice único sobre `ClaveIdempotencia`).
 2. Añadir Polly (retry + *circuit breaker*) como ampliación si se decide justificar.
-3. Decisión a documentar: los clientes de correo reales (Outlook, Gmail) no soportan
-   Bootstrap ni JavaScript; si la práctica exige correos a buzones reales en producción,
-   generar variante con estilos *inline* manteniendo las plantillas actuales para desarrollo.
-4. Pruebas (apartado 7) y ejemplos numéricos de cada correo en la memoria.
+3. Los clientes de correo reales (Outlook, Gmail) no soportan Bootstrap ni JavaScript y
+   ahora los correos llegan a buzones reales en todos los entornos: generar variante con
+   estilos *inline* manteniendo las plantillas actuales como base.
+4. Ejemplos numéricos de cada correo en la memoria (las pruebas del apartado 7 están
+   hechas, salvo el flujo E2E de Bruno).
