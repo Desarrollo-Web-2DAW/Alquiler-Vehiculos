@@ -5,6 +5,7 @@ using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Storage;
+using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Common;
 using Alquiler_Vehiculos.Services.Taller;
@@ -28,6 +29,7 @@ public class VehiculoTransactionsServiceTests {
 
     private Mock<IVehiculoRepository> _vehiculos = null!;
     private Mock<IFotoRepository> _fotos = null!;
+    private Mock<IFotoRepositoryRefactor> _fotosRefactor = null!;
     private Mock<ITransactionManager> _transactions = null!;
     private VehiculoTransactionsService _service = null!;
 
@@ -47,10 +49,18 @@ public class VehiculoTransactionsServiceTests {
             .Returns((Func<Task<Result<VehiculoModel, DomainError>>> operation, CancellationToken _) =>
                 operation());
 
+        _transactions.Setup(t => t.ExecuteAsync(
+                It.IsAny<Func<Task<Result<bool, DomainError>>>>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((Func<Task<Result<bool, DomainError>>> operation, CancellationToken _) =>
+                operation());
+
+        _fotosRefactor = new Mock<IFotoRepositoryRefactor>();
+
         _service = new VehiculoTransactionsService(
             _vehiculos.Object,
             _fotos.Object,
-            new Mock<IParteTallerService>().Object,
+            _fotosRefactor.Object,
             _transactions.Object,
             NullLogger<VehiculoTransactionsService>.Instance);
     }
@@ -156,13 +166,13 @@ public class VehiculoTransactionsServiceTests {
         var foto = new Foto { Nombre = FotoId, Activo = true };
         _vehiculos.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(retirado);
         _vehiculos.Setup(r => r.Restore(VehiculoId)).ReturnsAsync(restaurado);
-        _fotos.Setup(r => r.Restore(FotoId)).ReturnsAsync(foto);
+        _fotosRefactor.Setup(r => r.Restore(FotoId)).ReturnsAsync(foto);
 
         var resultado = await _service.RestoreAsync(VehiculoId);
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value.Should().BeSameAs(restaurado);
-        _fotos.Verify(r => r.Restore(FotoId), Times.Once);
+        _fotosRefactor.Verify(r => r.Restore(FotoId), Times.Once);
     }
 
     [Test]
@@ -182,11 +192,64 @@ public class VehiculoTransactionsServiceTests {
         var restaurado = CrearVehiculo() with { Activo = true };
         _vehiculos.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(retirado);
         _vehiculos.Setup(r => r.Restore(VehiculoId)).ReturnsAsync(restaurado);
-        _fotos.Setup(r => r.Restore(FotoId)).ReturnsAsync((Foto?)null);
+        _fotosRefactor.Setup(r => r.Restore(FotoId)).ReturnsAsync((Foto?)null);
 
         var resultado = await _service.RestoreAsync(VehiculoId);
 
         resultado.IsFailure.Should().BeTrue();
         resultado.Error.Should().Be(FotoError.NoSePudoRestaurar(FotoId));
+    }
+
+    [Test]
+    public async Task SoftDeleteAsync_VehiculoDisponible_DaDeBajaVehiculoYFoto() {
+        _vehiculos.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearVehiculo());
+        _vehiculos.Setup(r => r.SoftDelete(VehiculoId)).ReturnsAsync(true);
+        _fotosRefactor.Setup(r => r.SoftDelete(FotoId)).ReturnsAsync(true);
+
+        var resultado = await _service.SoftDeleteAsync(VehiculoId);
+
+        resultado.IsSuccess.Should().BeTrue();
+        _vehiculos.Verify(r => r.SoftDelete(VehiculoId), Times.Once);
+        _fotosRefactor.Verify(r => r.SoftDelete(FotoId), Times.Once);
+    }
+
+    [Test]
+    public async Task SoftDeleteAsync_VehiculoInexistente_DevuelveNotFoundSinTocarNada() {
+        _vehiculos.Setup(r => r.GetById(VehiculoId)).ReturnsAsync((VehiculoModel?)null);
+
+        var resultado = await _service.SoftDeleteAsync(VehiculoId);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().Be(VehiculoError.NotFoundVehiculo(VehiculoId));
+        _vehiculos.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
+        _fotosRefactor.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task SoftDeleteAsync_EstadoCambiadoPorOtroProceso_DevuelveEstadoRealSinTocarFoto() {
+        var reservado = CrearVehiculo();
+        reservado.CambiarEstadoMapper(EstadoVehiculo.Reservado);
+        _vehiculos.SetupSequence(r => r.GetById(VehiculoId))
+            .ReturnsAsync(CrearVehiculo())
+            .ReturnsAsync(reservado);
+        _vehiculos.Setup(r => r.SoftDelete(VehiculoId)).ReturnsAsync(false);
+
+        var resultado = await _service.SoftDeleteAsync(VehiculoId);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().Be(VehiculoError.NoDisponibleParaBaja(EstadoVehiculo.Reservado));
+        _fotosRefactor.Verify(r => r.SoftDelete(It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task SoftDeleteAsync_FallaBajaDeFoto_DevuelveErrorYPermiteRollback() {
+        _vehiculos.Setup(r => r.GetById(VehiculoId)).ReturnsAsync(CrearVehiculo());
+        _vehiculos.Setup(r => r.SoftDelete(VehiculoId)).ReturnsAsync(true);
+        _fotosRefactor.Setup(r => r.SoftDelete(FotoId)).ReturnsAsync(false);
+
+        var resultado = await _service.SoftDeleteAsync(VehiculoId);
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error.Should().Be(FotoError.NoSePudoDarDeBaja(FotoId));
     }
 }

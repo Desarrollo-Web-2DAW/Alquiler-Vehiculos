@@ -354,16 +354,21 @@ public class VehiculoServiceRefactor(
 
         var tieneReserva = await reservaRepository.VehiculoTieneReservasVivasAsync(key);
         if (tieneReserva) return VehiculoError.VehiculoConReservasVivas(key);
+        
+        var result = await transactionsService.SoftDeleteAsync(key);
+        if (result.IsFailure) return result.Error;
+        
+        try
+        {
+            await cache.RemoveAsync(ClaveVehiculo + key);
+            await cache.RemoveAsync(ClaveMatricula + vehiculo.Matrícula);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Vehículo {Id} dado de baja, pero no se pudo limpiar la caché", key);
+        }
 
-        var result = await repository.SoftDelete(key);
-
-        var resultFoto = await fotoService.SoftDelete(vehiculo.FotoFk);
-        if (resultFoto.IsFailure) return FotoError.NoSePudoDarDeBaja(vehiculo.FotoFk);
-
-        await cache.RemoveAsync(ClaveVehiculo + key);
-        await cache.RemoveAsync(ClaveMatricula + vehiculo.Matrícula);
-
-        return Result.Success<bool, DomainError>(result);
+        return Result.Success<bool, DomainError>(true);
     }
 
     /// <inheritdoc cref="IVehiculoService.Restore" />

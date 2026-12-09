@@ -4,6 +4,7 @@ using Alquiler_Vehiculos.Errors.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Storage;
+using Alquiler_Vehiculos.Repositories.StorageRefactor;
 using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Services.Common;
 using Alquiler_Vehiculos.Services.Storage;
@@ -23,53 +24,11 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// </summary>
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
-    IFotoRepository fotoRepository,
+    IFotoRepository fotoRepository, // Legacy: solo lo usa UpdateAsync (VehiculoService antiguo)
+    IFotoRepositoryRefactor fotoRepositoryRefactor,
     ITransactionManager transactionManager,
     ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService
 {
-
-    /// <inheritdoc cref="IVehiculoTransactionsService.UpdateAsync" />
-    public async Task<Result<UpdateVehiculoResult, DomainError>> UpdateAsync(
-        string id, VehiculoModel datos, CancellationToken ct = default)
-    {
-        try {
-            return await transactionManager.ExecuteAsync(async () =>
-            {
-                logger.LogInformation("Actualizando vehículo {Id}", id);
-
-                var actual = await vehiculoRepository.GetByIdForUpdate(id, ct);
-                if (actual is null)
-                    return Result.Failure<UpdateVehiculoResult, DomainError>(VehiculoError.NotFoundVehiculo(id));
-                if (!actual.Activo)
-                    return Result.Failure<UpdateVehiculoResult, DomainError>(VehiculoError.NoActualizable(id));
-                if (datos.Matrícula != actual.Matrícula &&
-                    await vehiculoRepository.ExistByMatricula(datos.Matrícula))
-                    return Result.Failure<UpdateVehiculoResult, DomainError>(
-                        VehiculoError.VehiculoYaExiste(datos.Matrícula));
-
-                // La foto nueva ya está persistida por FotoService.Create antes de llegar aquí.
-                var fotoNueva = datos.Foto;
-                var matriculaAnterior = actual.Matrícula;
-                var fotoAnterior = actual.FotoFk;
-                var actualizado = vehiculoRepository.ApplyChanges(actual, datos);
-
-                if (!string.IsNullOrEmpty(fotoAnterior) && fotoAnterior != fotoNueva.Nombre)
-                {
-                    var result =  await fotoRepository.SoftDeleteSiNoAsociada(fotoAnterior, actual.Id); 
-                    if (!result) return FotoError.NoSePudoDarDeBaja(fotoAnterior);
-                }
-
-                return Result.Success<UpdateVehiculoResult, DomainError>(
-                    new(actualizado, matriculaAnterior));
-            }, ct);
-        } catch (DbUpdateException ex) when (ex.InnerException is PostgresException {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_Vehiculos_Matrícula"
-        }) {
-          
-            return VehiculoError.VehiculoYaExiste(datos.Matrícula);
-        }
-    }
 
     /// <inheritdoc cref="IVehiculoTransactionsService.RestoreAsync" />
     /// <remarks>
@@ -82,8 +41,7 @@ public sealed class VehiculoTransactionsService(
         => transactionManager.ExecuteAsync(async () =>
         {
             logger.LogInformation("Restaurando vehículo {Id}", id);
-
-            // ── Fase 1: validación optimista (solo lectura) ─────────────────────
+            
             var vehiculo = await vehiculoRepository.GetById(id);
             if (vehiculo is null)
             {
@@ -95,32 +53,58 @@ public sealed class VehiculoTransactionsService(
                 return Result.Failure<VehiculoModel, DomainError>(
                     VehiculoError.NoRetiradoParaRestaurar(vehiculo.Estado));
             }
-
-            // ── Fase 2: compare-and-set (la garantía real) ──────────────────────
+            
             var restaurado = await vehiculoRepository.Restore(id);
             if (restaurado is null)
             {
-                // 0 filas = otro proceso cambió el estado entre la fase 1 y la fase 2.
                 var ultimo = await vehiculoRepository.GetById(id);
                 if (ultimo is null)
                 {
                     return Result.Failure<VehiculoModel, DomainError>(VehiculoError.NotFoundVehiculo(id));
                 }
 
-                return Result.Failure<VehiculoModel, DomainError>(
-                    VehiculoError.NoRetiradoParaRestaurar(ultimo.Estado));
+                return Result.Failure<VehiculoModel, DomainError>(VehiculoError.NoRetiradoParaRestaurar(ultimo.Estado));
             }
 
             if (!string.IsNullOrEmpty(restaurado.FotoFk))
             {
-                var fotoRestaurada = await fotoRepository.Restore(restaurado.FotoFk);
+                var fotoRestaurada = await fotoRepositoryRefactor.Restore(restaurado.FotoFk);
                 if (fotoRestaurada == null)
                 {
-                    return Result.Failure<VehiculoModel, DomainError>(
-                        FotoError.NoSePudoRestaurar(restaurado.FotoFk));
+                    return Result.Failure<VehiculoModel, DomainError>(FotoError.NoSePudoRestaurar(restaurado.FotoFk));
                 }
             }
             return Result.Success<VehiculoModel, DomainError>(restaurado);
+        }, ct);
+
+    /// <inheritdoc cref="IVehiculoTransactionsService.SoftDeleteAsync" />
+    /// <remarks>
+    /// La baja del vehículo es un compare-and-set (<c>UPDATE ... WHERE Activo AND Estado = Disponible</c>):
+    /// si otro proceso lo reservó o cambió de estado entre las validaciones del servicio y esta
+    /// escritura, no se toca ninguna fila. Si falla la baja de la foto, se revierte también la del vehículo.
+    /// </remarks>
+    public Task<Result<bool, DomainError>> SoftDeleteAsync(string id, CancellationToken ct = default)
+        => transactionManager.ExecuteAsync(async () =>
+        {
+            logger.LogInformation("Dando de baja vehículo {Id}", id);
+
+            var vehiculo = await vehiculoRepository.GetById(id);
+            if (vehiculo is null)
+                return Result.Failure<bool, DomainError>(VehiculoError.NotFoundVehiculo(id));
+
+            if (!await vehiculoRepository.SoftDelete(id))
+            {
+                var ultimo = await vehiculoRepository.GetById(id);
+                if (ultimo is null)
+                    return Result.Failure<bool, DomainError>(VehiculoError.NotFoundVehiculo(id));
+
+                return Result.Failure<bool, DomainError>(VehiculoError.NoDisponibleParaBaja(ultimo.Estado));
+            }
+
+            if (!string.IsNullOrEmpty(vehiculo.FotoFk) && !await fotoRepositoryRefactor.SoftDelete(vehiculo.FotoFk))
+                return Result.Failure<bool, DomainError>(FotoError.NoSePudoDarDeBaja(vehiculo.FotoFk));
+
+            return Result.Success<bool, DomainError>(true);
         }, ct);
 
 }
