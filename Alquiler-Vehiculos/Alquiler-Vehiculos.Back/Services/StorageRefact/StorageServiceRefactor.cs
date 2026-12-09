@@ -1,8 +1,6 @@
 using Alquiler_Vehiculos.Config;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
-using Alquiler_Vehiculos.Models.Storage;
-using Alquiler_Vehiculos.Services.Storage;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Options;
 
@@ -13,7 +11,7 @@ public class StorageServiceRefactor : IStorageServiceRefactor
     private readonly StorageSettings _settings;
     private readonly string _rootPath;
     private readonly string _uploadPath;
-    private readonly ILogger<StorageService> _logger;
+    private readonly ILogger<StorageServiceRefactor> _logger;
 
     /// <summary>
     /// Lee los límites y tipos admitidos, calcula la ubicación del almacenamiento
@@ -21,14 +19,14 @@ public class StorageServiceRefactor : IStorageServiceRefactor
     /// </summary>
     /// <param name="settings">Configuración que contiene la sección Storage.</param>
     /// <param name="logger">Registrador de los mensajes y errores de este servicio.</param>
-    public StorageServiceRefactor(IOptions<StorageSettings> settings, ILogger<StorageService> logger)
+    public StorageServiceRefactor(IOptions<StorageSettings> settings, ILogger<StorageServiceRefactor> logger)
     {
         _settings = settings.Value;
         _logger = logger;
         _uploadPath = _settings.UploadPath;
-        
-        var webRoot = string.IsNullOrEmpty(_settings.CustomRootPath) ?  Environment.CurrentDirectory : _settings.CustomRootPath;
-            
+
+        var webRoot = string.IsNullOrEmpty(_settings.CustomRootPath) ? Environment.CurrentDirectory : _settings.CustomRootPath;
+
         _rootPath = Path.Combine(webRoot, _uploadPath);
 
         if (!Directory.Exists(_rootPath))
@@ -36,11 +34,11 @@ public class StorageServiceRefactor : IStorageServiceRefactor
             Directory.CreateDirectory(_rootPath);
             _logger.LogInformation("Directorio raíz de almacenamiento creado en: {Path}", _rootPath);
         }
-        
+
         _logger.LogInformation("Storage service inicializado correctamente en: {Path}", _rootPath);
     }
 
-    /// <inheritdoc cref="IStorageService.SaveFileAsync"/>
+    /// <inheritdoc cref="IStorageServiceRefactor.SaveFileAsync"/>
     public async Task<Result<string, DomainError>> SaveFileAsync(IFormFile file, string folder, CancellationToken ct = default)
     {
         string? filePath = null;
@@ -56,17 +54,17 @@ public class StorageServiceRefactor : IStorageServiceRefactor
             }
 
             filePath = Path.Combine(mainFolderPath, fileName);
-            
+
             _logger.LogInformation("Iniciando guardado de archivo: {FileName} en ruta: {FilePath}", fileName, filePath);
 
             await using (var stream = new FileStream(filePath, FileMode.Create))
             {
                 await file.CopyToAsync(stream, ct);
             }
-            
+
             _logger.LogInformation("Archivo guardado exitosamente: {FileName} ({Size} bytes)", fileName, file.Length);
 
-            return GetRelativePath(fileName, folder);;
+            return GetRelativePath(fileName, folder);
         }
         catch (Exception e)
         {
@@ -75,84 +73,79 @@ public class StorageServiceRefactor : IStorageServiceRefactor
             return StorageError.ErrorGuardando();
         }
     }
-    
-    /// <inheritdoc cref="IStorageService.DeleteFileAsync"/>
+
+    /// <inheritdoc cref="IStorageServiceRefactor.DeleteFileAsync"/>
     public Task<Result<bool, DomainError>> DeleteFileAsync(string? filename)
     {
-        if (!FileExists(filename))
+        if (string.IsNullOrWhiteSpace(filename))
+            return Task.FromResult<Result<bool, DomainError>>(true);
+
+        if (!TryResolveFullPath(filename, out var fullPath))
+        {
+            _logger.LogWarning("Ruta fuera del almacenamiento rechazada: {Filename}", filename);
+            return Task.FromResult<Result<bool, DomainError>>(StorageError.NombreArchivoInvalido());
+        }
+
+        if (!File.Exists(fullPath))
         {
             _logger.LogWarning("No se encontró el archivo {Filename}", filename);
             return Task.FromResult<Result<bool, DomainError>>(true);
         }
-        
+
         try
         {
-            File.Delete(ResolvePath(filename));
+            File.Delete(fullPath);
             _logger.LogInformation("Archivo eliminado correctamente: {Filename}", filename);
             return Task.FromResult<Result<bool, DomainError>>(true);
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error al intentar eliminar el archivo {Filename}", filename);
-
             return Task.FromResult<Result<bool, DomainError>>(StorageError.ErrorEliminando());
         }
     }
 
-    /// <inheritdoc cref="IStorageService.FileExists"/>
+    /// <inheritdoc cref="IStorageServiceRefactor.FileExists"/>
     public bool FileExists(string? filename)
     {
-        if (string.IsNullOrWhiteSpace(filename))
+        if (!TryResolveFullPath(filename, out var fullPath))
             return false;
 
-        var exists = File.Exists(ResolvePath(filename));
+        var exists = File.Exists(fullPath);
 
         _logger.LogDebug("Comprobando existencia del archivo {Filename}: {Exists}", filename, exists);
 
         return exists;
     }
 
-    /// <inheritdoc cref="IStorageService.GetFullPath"/>
-    /// <remarks>
-    /// Devuelve sin cambios las rutas que Path.IsPathRooted reconoce como enraizadas.
-    /// Para las demás, retira el prefijo de uploads si aparece y las combina con la raíz del almacenamiento.
-    /// </remarks>
+    /// <inheritdoc cref="IStorageServiceRefactor.GetFullPath"/>
+    /// <exception cref="ArgumentException">La ruta está vacía o queda fuera del almacenamiento.</exception>
     public string GetFullPath(string filename)
     {
-        filename = filename.Replace('\\', '/').TrimStart('/');
-
-        var prefix = $"{_uploadPath.Trim('/')}/";
-
-        if (filename.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            filename = filename[prefix.Length..];
-
-        var root = Path.GetFullPath(_rootPath);
-        var fullPath = Path.GetFullPath(Path.Combine(root, filename));
+        if (!TryResolveFullPath(filename, out var fullPath))
+            throw new ArgumentException("La ruta queda fuera del almacenamiento.", nameof(filename));
 
         return fullPath;
     }
 
-    /// <inheritdoc cref="IStorageService.GetRelativePath"/>
+    /// <inheritdoc cref="IStorageServiceRefactor.GetRelativePath"/>
     public string GetRelativePath(string filename, string folder = "vehiculos")
     {
         return $"/{_uploadPath}/{folder}/{filename}";
     }
-    
-    /// <inheritdoc cref="IStorageService.GetFileName"/>
+
+    /// <inheritdoc cref="IStorageServiceRefactor.GetFileName"/>
     public string GetFileName(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("La ruta no puede estar vacía.", nameof(path));
 
         return Path.GetFileName(path.Replace('\\', '/'));
     }
-    
+
     /// <summary>
-    /// Genera un nombre de archivo único combinando una marca de tiempo UTC y un GUID corto, 
-    /// conservando únicamente la extensión original en minúsculas. Se descarta el nombre 
-    /// original para evitar problemas de compatibilidad con caracteres especiales o de otros idiomas.
+    /// Genera un nombre de archivo único combinando una marca de tiempo UTC y un GUID corto,
+    /// conservando únicamente la extensión original en minúsculas.
     /// </summary>
-    /// <param name="fileName">Nombre original del archivo del cual se extraerá la extensión.</param>
-    /// <returns>Un nombre de archivo único y seguro para contenedores y sistemas de almacenamiento.</returns>
     private static string GenerateUniqueFilename(string fileName)
     {
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
@@ -160,17 +153,44 @@ public class StorageServiceRefactor : IStorageServiceRefactor
         var uniqueId = Guid.NewGuid().ToString("N")[..8];
         return $"{timestamp}_{uniqueId}{extension}";
     }
-    
+
     /// <summary>
-    /// Resuelve la ruta de un archivo convirtiéndola en una ruta física absoluta.
-    /// Si la ruta proporcionada ya es absoluta, la normaliza directamente.
-    /// En caso contrario, obtiene su ruta física a partir del directorio raíz de almacenamiento.
+    /// Resuelve una ruta pública (<c>/uploads/carpeta/fichero</c>), una ruta relativa a la raíz
+    /// o una ruta física dentro de la raíz, y comprueba que el resultado queda dentro del almacenamiento.
+    /// Cualquier ruta que escape de la raíz (<c>..</c>, unidad absoluta o ruta UNC) se rechaza.
     /// </summary>
-    /// <param name="filename">Ruta relativa o absoluta del archivo.</param>
-    /// <returns>Ruta física absoluta del archivo.</returns>
-    private string ResolvePath(string filename)
+    private bool TryResolveFullPath(string? filename, out string fullPath)
     {
-        var fullPath = Path.IsPathRooted(filename) ? Path.GetFullPath(filename) : GetFullPath(filename);
-        return fullPath;
+        fullPath = string.Empty;
+        if (string.IsNullOrWhiteSpace(filename)) return false;
+
+        var root = Path.GetFullPath(_rootPath);
+
+        // Ruta física absoluta que ya está dentro de la raíz (p. ej. la que devuelve SaveFileAsync internamente).
+        if (Path.IsPathFullyQualified(filename))
+        {
+            var absoluta = Path.GetFullPath(filename);
+            if (IsInside(absoluta, root))
+            {
+                fullPath = absoluta;
+                return true;
+            }
+        }
+
+        // Ruta pública o relativa: se quita la barra inicial y el prefijo de uploads.
+        var relative = filename.Replace('\\', '/').TrimStart('/');
+
+        var prefix = $"{_uploadPath.Trim('/')}/";
+        if (relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            relative = relative[prefix.Length..];
+
+        var candidate = Path.GetFullPath(Path.Combine(root, relative));
+        if (!IsInside(candidate, root)) return false;
+
+        fullPath = candidate;
+        return true;
     }
+
+    private static bool IsInside(string path, string root) =>
+        path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 }

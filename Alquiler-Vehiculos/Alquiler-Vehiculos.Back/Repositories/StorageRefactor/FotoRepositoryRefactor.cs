@@ -99,4 +99,16 @@ public class FotoRepositoryRefactor(PostgreDbContext context,  ILogger<FotoRepos
     
         return actualizado;
     }
+    
+    /// <inheritdoc cref="IFotoRepository.HardDelete" />
+    public async Task<bool> HardDelete(string name)
+    {
+        logger.LogInformation("Realizando el borrado físico de la foto con el ID: {Name}", name);
+        
+        var rowsAffected = await context.Set<Foto>()
+            .Where(f => f.Nombre == name)
+            .ExecuteDeleteAsync();
+        
+        return rowsAffected > 0;
+    }
 }

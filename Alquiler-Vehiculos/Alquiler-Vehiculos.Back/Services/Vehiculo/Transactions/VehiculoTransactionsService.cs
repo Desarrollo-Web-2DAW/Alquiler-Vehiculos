@@ -24,7 +24,6 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 public sealed class VehiculoTransactionsService(
     IVehiculoRepository vehiculoRepository,
     IFotoRepository fotoRepository,
-    IParteTallerService parteTallerService,
     ITransactionManager transactionManager,
     ILogger<VehiculoTransactionsService> logger) : IVehiculoTransactionsService
 {
@@ -48,8 +47,8 @@ public sealed class VehiculoTransactionsService(
                     return Result.Failure<UpdateVehiculoResult, DomainError>(
                         VehiculoError.VehiculoYaExiste(datos.Matrícula));
 
+                // La foto nueva ya está persistida por FotoService.Create antes de llegar aquí.
                 var fotoNueva = datos.Foto;
-                await fotoRepository.Create(fotoNueva);
                 var matriculaAnterior = actual.Matrícula;
                 var fotoAnterior = actual.FotoFk;
                 var actualizado = vehiculoRepository.ApplyChanges(actual, datos);

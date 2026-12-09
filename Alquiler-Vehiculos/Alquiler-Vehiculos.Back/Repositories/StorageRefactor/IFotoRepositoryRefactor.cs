@@ -18,5 +18,12 @@ public interface IFotoRepositoryRefactor : ICrud<Foto, string>
     /// <param name="name">El id</param>
     /// <returns><see cref="Foto"/>si existe, null si no existe</returns>
     Task<Foto?> Restore(string name);
+    
+    /// <summary>
+    /// Borra permanentemente una foto
+    /// </summary>
+    /// <param name="name">El id</param>
+    /// <returns>True si se ha borrado, false si no se ha borrado</returns>
+    Task<bool> HardDelete(string name);
 
 }
