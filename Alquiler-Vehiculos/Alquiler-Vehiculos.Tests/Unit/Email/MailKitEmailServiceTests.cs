@@ -39,7 +39,8 @@ public class MailKitEmailServiceTests {
             .Returns(Task.CompletedTask);
     }
 
-    private MailKitEmailService CrearServicio(string security = "None", string? username = null) {
+    private MailKitEmailService CrearServicio(string security = "None", string? username = null,
+        string? destinatarioForzado = null) {
         var settings = new EmailSettings {
             Host = "smtp.ejemplo.com",
             Port = 587,
@@ -47,7 +48,8 @@ public class MailKitEmailServiceTests {
             Password = "secreto",
             From = "no-reply@ejemplo.com",
             FromName = "Alquiler Vehículos",
-            Security = security
+            Security = security,
+            DestinatarioForzado = destinatarioForzado
         };
         return new MailKitEmailService(Options.Create(settings), NullLogger<MailKitEmailService>.Instance, _smtp.Object);
     }
@@ -126,6 +128,24 @@ public class MailKitEmailServiceTests {
         // Assert
         _smtp.Verify(c => c.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), esperado,
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Dado que hay un destinatario forzado (modo desarrollo), cuando se envía,
+    /// entonces el correo se dirige al buzón real indicado en lugar del original.
+    /// </summary>
+    [Test]
+    public async Task Enviar_ConDestinatarioForzado_EnviaAlBuzonReal() {
+        // Arrange
+        var servicio = CrearServicio(username: "usuario", destinatarioForzado: "buzon-real@ejemplo.com");
+        var mensaje = Mensaje();
+
+        // Act
+        await servicio.EnviarAsync(mensaje);
+
+        // Assert
+        _mensajeEnviado.Should().NotBeNull();
+        _mensajeEnviado!.To.Mailboxes.Single().Address.Should().Be("buzon-real@ejemplo.com");
     }
 
     /// <summary>

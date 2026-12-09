@@ -64,7 +64,7 @@
 | **Apache Cassandra 5.0** | Almacén histórico de eventos y tablas precalculadas de analítica |
 | **ASP.NET Core Identity + JWT** | Autenticación *stateless* con claims de dominio y autorización por 5 perfiles |
 | **SignalR** | Notificaciones en tiempo real por WebSockets para el personal de oficina |
-| **MailKit + Mailpit** | Envío de correo HTML transaccional mediante patrón Outbox y captura local |
+| **MailKit (SMTP real)** | Envío de correo HTML transaccional real mediante patrón Outbox (todos los entornos) |
 | **CSharpFunctionalExtensions** | Patrón `Result<T, DomainError>` mapeado a `ProblemDetails` (RFC 7807) |
 | **Serilog** | Logging estructurado con enmascaramiento de datos sensibles |
 | **Swagger / OpenAPI (`Swashbuckle`)** | Documentación interactiva con autenticación JWT Bearer en `/swagger` |
