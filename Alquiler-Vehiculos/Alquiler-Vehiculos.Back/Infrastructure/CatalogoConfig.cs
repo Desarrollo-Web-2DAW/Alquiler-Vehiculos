@@ -67,7 +67,7 @@ public static class CatalogoConfig {
         services.AddScoped<IConcesionarioRepository, ConcesionarioRepository>();
         services.AddScoped<IConcesionarioService, ConcesionarioService>();
         services.AddScoped<IFotoRepository, FotoRepository>();
-        services.AddScoped<IFotoRepositoryRefactor, FotoRepositoryRefactor>();
+        services.AddScoped<IFotoRepositoryRefactor, FotoRepository>();
 
         services.AddScoped<CreateVehiculoValidator>();
         services.AddScoped<UpdateVehiculoValidator>();

@@ -1,60 +1,66 @@
 using Alquiler_Vehiculos.Errors.Common;
-using Alquiler_Vehiculos.Models.Storage;
 using CSharpFunctionalExtensions;
-using Microsoft.AspNetCore.Http;
 
 namespace Alquiler_Vehiculos.Services.Storage;
 
 /// <summary>
-/// Define las operaciones que necesita la API para gestionar los archivos y sus rutas.
+/// Define las operaciones disponibles para gestionar el almacenamiento
+/// de archivos dentro de la aplicación.
 /// </summary>
-public interface IStorageService 
+public interface IStorageService
 {
     /// <summary>
-    /// Almacena el archivo recibido en la carpeta indicada y devuelve su modelo asociado.
+    /// Guarda un archivo en el directorio de almacenamiento indicado,
+    /// generando un nombre único para evitar colisiones.
     /// </summary>
-    /// <param name="file">Archivo enviado a la API que se quiere almacenar.</param>
-    /// <param name="folder">Carpeta del almacenamiento en la que se guardará.</param>
-    /// <param name="fileName">El nombre definitivo del archivo.</param>
-    /// <returns>El modelo <see cref="Foto"/> creado a partir de los datos del archivo, o un error de dominio.</returns>
-    Task<Result<Foto, DomainError>> SaveFileAsync(
-        IFormFile file, string folder, string fileName, CancellationToken ct = default);
-    
+    /// <param name="file">Archivo recibido que se desea almacenar.</param>
+    /// <param name="folder">Carpeta de destino dentro del almacenamiento.</param>
+    /// <param name="ct">Token para cancelar la operación de guardado.</param>
+    /// <returns>
+    /// Un resultado que contiene la ruta relativa del archivo guardado
+    /// si la operación tiene éxito, o un error de dominio si falla.
+    /// </returns>
+    Task<Result<string, DomainError>> SaveFileAsync(IFormFile file, string folder, CancellationToken ct = default);
 
     /// <summary>
-    /// Borra del almacenamiento el archivo identificado por su ruta relativa o nombre.
+    /// Elimina un archivo del almacenamiento.
+    /// Si el archivo no existe, la operación se considera exitosa.
     /// </summary>
-    /// <param name="filename">Ruta relativa o nombre que permite localizar el archivo que se quiere borrar.</param>
-    /// <returns>Éxito con true si no hay excepciones, incluso si el archivo ya no existe; error si falla el borrado.</returns>
-    Task<Result<bool, DomainError>> DeleteFileAsync(string filename);
+    /// <param name="filename">Ruta o nombre del archivo que se desea eliminar.</param>
+    /// <returns>
+    /// Un resultado que indica si la operación se ha realizado correctamente
+    /// o contiene un error de dominio si se produce un fallo.
+    /// </returns>
+    Task<Result<bool, DomainError>> DeleteFileAsync(string? filename);
 
     /// <summary>
-    /// Indica si el archivo indicado se encuentra en el almacenamiento.
+    /// Comprueba si un archivo existe dentro del almacenamiento.
     /// </summary>
-    /// <param name="filename">Nombre o ruta relativa del archivo que se quiere buscar.</param>
-    /// <returns>True si se encuentra el archivo; false si no existe.</returns>
-    bool FileExists(string filename);
+    /// <param name="filename">Ruta o nombre del archivo que se desea comprobar.</param>
+    /// <returns>
+    /// True si el archivo existe; false en caso contrario.
+    /// </returns>
+    bool FileExists(string? filename);
 
     /// <summary>
-    /// Resuelve la ubicación completa del archivo en el disco del servidor.
+    /// Obtiene la ruta física absoluta correspondiente a una ruta de archivo.
     /// </summary>
-    /// <param name="filename">Nombre o ruta relativa a partir de la que se localizará el archivo.</param>
-    /// <returns>La ruta física completa, no una dirección web.</returns>
+    /// <param name="filename">Ruta relativa o pública del archivo.</param>
+    /// <returns>Ruta física absoluta del archivo.</returns>
     string GetFullPath(string filename);
 
     /// <summary>
-    /// Construye la referencia al archivo que se puede guardar en la base de datos,
-    /// sin incluir la ruta física del servidor.
+    /// Genera la ruta relativa o pública de un archivo dentro del almacenamiento.
     /// </summary>
-    /// <param name="filename">Nombre que tendrá el archivo en la referencia.</param>
-    /// <param name="folder">Carpeta a la que pertenece; se utiliza "vehiculos" por defecto si no se indica otra.</param>
-    /// <returns>Una referencia con la estructura /uploads/{carpeta}/{nombre}.</returns>
+    /// <param name="filename">Nombre del archivo.</param>
+    /// <param name="folder">Carpeta donde se encuentra el archivo.</param>
+    /// <returns>Ruta relativa del archivo.</returns>
     string GetRelativePath(string filename, string folder = "vehiculos");
-
+    
     /// <summary>
-    /// Detecta si el archivo es nulo o está vacío.
+    /// Obtiene el nombre de un archivo a partir de una ruta relativa o absoluta.
     /// </summary>
-    /// <param name="file">El archivo que se quiere comprobar.</param>
-    /// <returns>True si está vacío o es nulo, False en caso contrario.</returns>
-    bool IsEmpty(IFormFile? file);
+    /// <param name="path">Ruta del archivo.</param>
+    /// <returns>Nombre del archivo con su extensión.</returns>
+    string GetFileName(string path);
 }
