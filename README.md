@@ -40,7 +40,7 @@
 
 ## 🎯 Descripción
 
-**Alquiler-Vehiculos** es una solución backend completa desarrollada en **ASP.NET Core 10** para digitalizar la operativa de una empresa de alquiler de vehículos con sede única en **Leganés (Madrid)**. El sistema expone toda la lógica de negocio mediante una **API REST** segura, acompañada de una interfaz de demostración en **Razor Pages** (`Alquiler-Vehiculos.Clients`) conectada en tiempo real mediante **SignalR**.
+**Alquiler-Vehiculos** es una solución backend completa desarrollada en **ASP.NET Core 10** para digitalizar la operativa de una empresa de alquiler de vehículos con sede única en **Leganés (Madrid)**. El sistema expone toda la lógica de negocio mediante una **API REST** segura, acompañada de un cliente ligero **HTML + JavaScript** (`Alquiler-Vehiculos.Clients/signalr-client-js/index.html`) conectado en tiempo real mediante **SignalR**.
 
 - ✅ **Persistencia políglota real:** PostgreSQL 17 (2 bases de datos), MongoDB 8.0, Redis 7.4 y Apache Cassandra 5.0
 - ✅ **Concurrencia garantizada a nivel de motor:** Restricción declarativa `EXCLUDE USING gist` en PostgreSQL + bloqueo optimista `xmin`
@@ -67,12 +67,12 @@
 | **MailKit + Mailpit** | Envío de correo HTML transaccional mediante patrón Outbox y captura local |
 | **CSharpFunctionalExtensions** | Patrón `Result<T, DomainError>` mapeado a `ProblemDetails` (RFC 7807) |
 | **Serilog** | Logging estructurado con enmascaramiento de datos sensibles |
-| **Scalar / OpenAPI** | Documentación interactiva de los endpoints de la API |
+| **Swagger / OpenAPI (`Swashbuckle`)** | Documentación interactiva con autenticación JWT Bearer en `/swagger` |
 
-### Frontend y Testing / DevOps
+### Cliente SignalR y Testing / DevOps
 | Tecnología | Propósito |
 |------------|-----------|
-| **Razor Pages (`Alquiler-Vehiculos.Clients`)** | Aplicación cliente de demostración con cliente SignalR en vivo |
+| **HTML + JS (`signalr-client-js/index.html`)** | Cliente web ligero para probar notificaciones SignalR en vivo (`@microsoft/signalr`) |
 | **NUnit + Moq + FluentAssertions** | Pruebas unitarias y de integración expresivas |
 | **Testcontainers** | Levanta PostgreSQL, MongoDB, Redis y Cassandra reales en contenedores durante los tests |
 | **Bruno CLI (`@usebruno/cli`)** | Ejecución automatizada de colecciones de pruebas E2E sobre la API |
@@ -92,8 +92,8 @@
         ┌───────────────────────────┴───────────────────────────┐
         │                  CONSUMIDORES / CLIENTES              │
         │   ┌─────────────────────┐   ┌─────────────────────┐   │
-        │   │ Razor Pages Client  │   │  Bruno CLI / Apps   │   │
-        │   │    Puerto: 5001     │   │  HTTP REST + JWT    │   │
+        │   │ Cliente SignalR JS  │   │  Bruno CLI / Apps   │   │
+        │   │  (HTML + @signalr)  │   │  HTTP REST + JWT    │   │
         │   └──────────┬──────────┘   └──────────┬──────────┘   │
         └──────────────┼─────────────────────────┼──────────────┘
                        │ WebSockets + HTTP       │ HTTP REST
@@ -101,7 +101,7 @@
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                    ALQUILER-VEHICULOS.BACK (.NET 10)                        │
 │  ┌───────────────────────────────────────────────────────────────────────┐  │
-│  │   Controllers REST (/api/*)   ·   SignalR Hub (/notificacionesHub)    │  │
+│  │   Controllers REST (/api/*)   ·   SignalR Hub (/hubs/notificaciones)  │  │
 │  └───────────────────────────────────┬───────────────────────────────────┘  │
 │                                      ▼                                      │
 │  ┌───────────────────────────────────────────────────────────────────────┐  │
@@ -251,10 +251,9 @@ Alquiler-Vehiculos/
 │   ├── 🗂 Validators/                         # DNI, NIE, Pasaporte MRZ, Matrícula, ACRISS, Luhn
 │   └── 🗂 Workers/                            # ReservaCaducidadWorker, EmailBackgroundWorker, EstadisticasWorker
 │
-├── 📁 Alquiler-Vehiculos.Clients/             # Cliente Web (Razor Pages + SignalR Client)
-│   ├── Program.cs
-│   ├── Dockerfile
-│   └── Pages/                                 # Vistas de flota, reservas y panel tiempo real
+├── 📁 Alquiler-Vehiculos.Clients/             # Cliente ligero SignalR (HTML + JS)
+│   └── signalr-client-js/
+│       └── index.html                         # Panel de notificaciones en tiempo real (@microsoft/signalr)
 │
 ├── 📁 Alquiler-Vehiculos.Tests/               # Pruebas Unitarias e Integración (NUnit)
 │   ├── Unit/                                  # Validadores, cálculo tarifas, servicios con Moq
@@ -275,14 +274,14 @@ Alquiler-Vehiculos/
 
 ### Docker Compose — Desarrollo (Recomendado)
 
-El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos, el servidor de correo de captura **Mailpit**, la **API REST** y el **Cliente Razor**:
+El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos, el servidor de correo de captura **Mailpit** y la **API REST**:
 
 ```bash
 # Clonar el repositorio
-git clone https://github.com/tu-organizacion/Alquiler-Vehiculos.git
+git clone https://github.com/Desarrollo-Web-2DAW/Alquiler-Vehiculos.git
 cd Alquiler-Vehiculos
 
-# Levantar toda la infraestructura y aplicaciones
+# Levantar toda la infraestructura y la API en desarrollo
 docker compose up -d --build
 ```
 
@@ -290,14 +289,14 @@ docker compose up -d --build
 
 | Servicio | URL / Dirección | Descripción |
 | :--- | :--- | :--- |
-| **API REST (Backend)** | `http://localhost:5000` | Endpoints principales de negocio |
-| **Documentación API (Scalar)** | `http://localhost:5000/scalar/v1` | Explorador interactivo OpenAPI |
-| **Cliente Web (Razor + SignalR)** | `http://localhost:5001` | Interfaz operativa y alertas en vivo |
+| **API REST (Backend)** | `http://localhost:8080` *(Rider: `:5216`)* | Endpoints principales de negocio y SignalR (`/hubs/notificaciones`) |
+| **Documentación API (Swagger UI)** | `http://localhost:8080/swagger` | Explorador interactivo OpenAPI con autenticación JWT |
+| **Cliente SignalR (HTML + JS)** | `Alquiler-Vehiculos.Clients/signalr-client-js/index.html` | Abrir directamente en el navegador para ver alertas en vivo |
 | **Mailpit (Bandeja de Correo)** | `http://localhost:8025` | Visor web de correos HTML capturados (SMTP en `:1025`) |
-| **PostgreSQL 17** | `localhost:5432` | Bases de datos `alquiler` y `catalogo` |
+| **PostgreSQL 17** | `localhost:5433` *(interno `:5432`)* | Bases de datos `alquiler` y `catalogo` |
 | **MongoDB 8.0** | `localhost:27017` | Base de datos documental de marcas y modelos |
 | **Redis 7.4** | `localhost:6379` | Caché distribuida LRU |
-| **Apache Cassandra 5.0** | `localhost:9042` | Keyspace `alquiler_estadisticas` |
+| **Apache Cassandra 5.0** | `localhost:9042` | Keyspace `alquiler_vehiculos` |
 
 **Comandos útiles de gestión:**
 ```bash
