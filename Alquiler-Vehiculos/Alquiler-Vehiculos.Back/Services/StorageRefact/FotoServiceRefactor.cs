@@ -14,12 +14,14 @@ public class FotoServiceRefactor(
     IStorageServiceRefactor storageService,
     ILogger<FotoServiceRefactor> logger) : IFotoServiceRefactor
 {
+    /// <inheritdoc/>
     public async Task<Result<Foto, DomainError>> Create(FotoCreateDto dto)
     {
         var validationResult = await validador.ValidateAsync(dto.Archivo);
         if (!validationResult.IsValid)
         {
-            logger.LogInformation("El archivo dado es incorrecto");
+            logger.LogInformation("Archivo {OriginalName} rechazado por validación: {Errores}",
+                dto.Archivo?.FileName, validationResult.ToString(" | "));
             var errorsDictionary = new Dictionary<string, string[]>(validationResult.ToDictionary());
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
@@ -40,53 +42,89 @@ public class FotoServiceRefactor(
 
         try
         {
-            return await repository.Create(fotoModel);
+            var creada = await repository.Create(fotoModel);
+            logger.LogInformation("Foto {Nombre} creada en {Ruta} ({Tamano} bytes)", creada.Nombre, creada.Ruta, creada.Tamano);
+            return creada;
         }
         catch (Exception e)
         {
-            logger.LogError(e, "Error al guardar los datos de la fotografía {Nombre}", fileName);
-            await storageService.DeleteFileAsync(rutaRelativa.Value);
-            return StorageError.ErrorGuardando();
+            logger.LogError(e, "Error al registrar la foto {Nombre}; se borra el fichero {Ruta}", fileName, rutaRelativa.Value);
+
+            var borrado = await storageService.DeleteFileAsync(rutaRelativa.Value);
+            if (borrado.IsFailure)
+                logger.LogError("Fichero huérfano: {Ruta} sigue en disco sin registro de foto {Nombre}; requiere limpieza manual",
+                    rutaRelativa.Value, fileName);
+
+            return FotoError.NosePudoCrear(fileName);
         }
     }
 
+    /// <inheritdoc/>
     public async Task<Result<Foto, DomainError>> GetById(string key)
     {
         var foto = await repository.GetById(key);
         return foto is null ? FotoError.FotoNotFound(key) : foto;
     }
 
+    /// <inheritdoc/>
     public Task<IEnumerable<Foto>> GetAll() => repository.GetAll();
 
+    /// <inheritdoc/>
     public async Task<Result<bool, DomainError>> SoftDelete(string key)
     {
         // El repositorio devuelve false solo cuando la foto no existe.
-        if (!await repository.SoftDelete(key)) return FotoError.FotoNotFound(key);
+        if (!await repository.SoftDelete(key))
+        {
+            logger.LogWarning("No se pudo dar de baja la foto {Nombre}: no existe", key);
+            return FotoError.FotoNotFound(key);
+        }
+
+        logger.LogInformation("Foto {Nombre} dada de baja (el fichero se conserva)", key);
         return true;
     }
 
+    /// <inheritdoc/>
     public async Task<Result<Foto, DomainError>> Restore(string key)
     {
         var result = await repository.Restore(key);
-        return result is null ? FotoError.FotoNotFound(key) : result;
+        if (result is null)
+        {
+            logger.LogWarning("No se pudo restaurar la foto {Nombre}: no existe", key);
+            return FotoError.FotoNotFound(key);
+        }
+
+        logger.LogInformation("Foto {Nombre} restaurada", key);
+        return result;
     }
 
+    /// <inheritdoc/>
     public async Task<Result<bool, DomainError>> Compensacion(string key)
     {
         var foto = await repository.GetById(key);
-        if (foto is null) return true;
+        if (foto is null)
+        {
+            logger.LogDebug("Borrado físico de la foto {Nombre} omitido: no existe", key);
+            return true;
+        }
 
-        // Primero el registro: si falla, el fichero sigue y la foto no queda apuntando a un archivo borrado.
+        logger.LogInformation("Borrando físicamente la foto {Nombre} (registro y fichero {Ruta})", key, foto.Ruta);
+        
         var borradoRegistro = await repository.HardDelete(key);
-        if (!borradoRegistro) return FotoError.NoSePudoDarDeBaja(key);
+        if (!borradoRegistro)
+        {
+            logger.LogWarning("No se pudo borrar el registro de la foto {Nombre}; el fichero {Ruta} se conserva", key, foto.Ruta);
+            return FotoError.NoSePudoDarDeBaja(key);
+        }
 
         var borradoArchivo = await storageService.DeleteFileAsync(foto.Ruta);
         if (borradoArchivo.IsFailure)
         {
-            logger.LogWarning("Registro de foto {Nombre} borrado, pero no el fichero {Ruta}", key, foto.Ruta);
+            logger.LogError("Fichero huérfano: registro de la foto {Nombre} borrado, pero el fichero {Ruta} sigue en disco; requiere limpieza manual",
+                key, foto.Ruta);
             return borradoArchivo.Error;
         }
 
+        logger.LogInformation("Foto {Nombre} borrada físicamente (registro y fichero)", key);
         return true;
     }
 }

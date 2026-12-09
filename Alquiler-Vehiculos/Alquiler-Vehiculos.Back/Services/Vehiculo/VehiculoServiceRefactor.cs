@@ -316,7 +316,7 @@ public class VehiculoServiceRefactor(
         
         var bajaAnterior = await fotoService.Compensacion(vehiculoAntiguo.FotoFk);
         if (bajaAnterior.IsFailure)
-            Log.Warning("No se pudo dar de baja la foto anterior {Nombre} del vehículo {Id}: {Error}", vehiculoAntiguo.FotoFk, key, bajaAnterior.Error);
+            Log.Warning("Vehículo {Id} actualizado, pero no se pudo borrar su foto anterior {Nombre}: {Error}", key, vehiculoAntiguo.FotoFk, bajaAnterior.Error);
 
         var dto = actualizado.ToDto();
         

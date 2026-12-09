@@ -61,4 +61,13 @@ public static class StorageError {
     public static InternalError ErrorEliminando() {
         return new InternalError("No se ha podido eliminar el archivo del servidor.");
     }
+
+    /// <summary>
+    /// Genera un error interno cuando una ruta almacenada apunta fuera del directorio de almacenamiento.
+    /// La ruta procede de datos internos, no del usuario, así que no se expone en el mensaje.
+    /// </summary>
+    /// <returns>Error de tipo InternalError.</returns>
+    public static InternalError RutaFueraDelAlmacenamiento() {
+        return new InternalError("La ruta del archivo no pertenece al almacenamiento del servidor.");
+    }
 }

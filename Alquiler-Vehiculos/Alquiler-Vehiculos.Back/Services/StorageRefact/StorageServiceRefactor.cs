@@ -66,10 +66,22 @@ public class StorageServiceRefactor : IStorageServiceRefactor
 
             return GetRelativePath(fileName, folder);
         }
+        catch (OperationCanceledException)
+        {
+            // Una cancelación no es un fallo del servidor: se registra como aviso, no como error.
+            _logger.LogWarning(
+                "Guardado cancelado del archivo {OriginalName} ({FileName}) en la carpeta {Folder}; se descarta lo escrito",
+                file.FileName, fileName, folder);
+            await DeleteFileAsync(filePath);
+            return StorageError.ErrorGuardando();
+        }
         catch (Exception e)
         {
+            // Se registra antes de limpiar para que el log muestre primero la causa real.
+            _logger.LogError(e,
+                "Error al guardar el archivo {OriginalName} como {FileName} en la carpeta {Folder}; se descarta lo escrito",
+                file.FileName, fileName, folder);
             await DeleteFileAsync(filePath);
-            _logger.LogError(e, "Error crítico al guardar el archivo {FileName} en la carpeta {Folder}", fileName, folder);
             return StorageError.ErrorGuardando();
         }
     }
@@ -82,13 +94,14 @@ public class StorageServiceRefactor : IStorageServiceRefactor
 
         if (!TryResolveFullPath(filename, out var fullPath))
         {
-            _logger.LogWarning("Ruta fuera del almacenamiento rechazada: {Filename}", filename);
-            return Task.FromResult<Result<bool, DomainError>>(StorageError.NombreArchivoInvalido());
+            // La ruta viene de datos internos: si escapa de la raíz es un dato corrupto o un intento de ataque.
+            _logger.LogError("Borrado rechazado: la ruta {Filename} queda fuera del almacenamiento {Root}", filename, _rootPath);
+            return Task.FromResult<Result<bool, DomainError>>(StorageError.RutaFueraDelAlmacenamiento());
         }
 
         if (!File.Exists(fullPath))
         {
-            _logger.LogWarning("No se encontró el archivo {Filename}", filename);
+            _logger.LogWarning("No se encontró el archivo {Filename} al borrarlo; se considera ya eliminado", filename);
             return Task.FromResult<Result<bool, DomainError>>(true);
         }
 
@@ -100,7 +113,7 @@ public class StorageServiceRefactor : IStorageServiceRefactor
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Error al intentar eliminar el archivo {Filename}", filename);
+            _logger.LogError(e, "Error al eliminar el archivo {Filename} ({FullPath}); el fichero sigue en disco", filename, fullPath);
             return Task.FromResult<Result<bool, DomainError>>(StorageError.ErrorEliminando());
         }
     }

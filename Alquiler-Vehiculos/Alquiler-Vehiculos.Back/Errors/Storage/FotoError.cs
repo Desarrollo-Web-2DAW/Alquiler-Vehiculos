@@ -29,8 +29,7 @@ public static class FotoError
     /// <returns>Error técnico de tipo <see cref="InternalError"/> (HTTP 500).</returns>
     public static InternalError NoSePudoDarDeBaja(string nombre)
     {
-        return new InternalError(
-            $"No se pudo actualizar el vehículo: fallo al dar de baja la foto anterior '{nombre}'.");
+        return new InternalError($"No se pudo dar de baja la foto '{nombre}'.");
     }
 
     /// <summary>
@@ -46,12 +45,12 @@ public static class FotoError
     
     
     /// <summary>
-    /// Genera un error cuando no se puede crear una foto
+    /// Genera un error cuando no se puede registrar una foto en la base de datos
     /// </summary>
-    /// <param name="nombre">Nombre de la foto que no se pudo restaurar.</param>
-    /// <returns>Error técnico de tipo <see cref="BusinessRuleError"/> (HTTP 422).</returns>
+    /// <param name="nombre">Nombre de la foto que no se pudo registrar.</param>
+    /// <returns>Error técnico de tipo <see cref="InternalError"/> (HTTP 500).</returns>
     public static InternalError NosePudoCrear(string nombre)
     {
-        return new InternalError($"No se pudo restaurar la foto '{nombre}' asociada al vehículo.");
+        return new InternalError($"No se pudo registrar la foto '{nombre}'.");
     }
 }

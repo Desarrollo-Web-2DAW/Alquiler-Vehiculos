@@ -48,7 +48,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     /// <inheritdoc cref="IVehiculoRepository.SoftDelete" />
     public async Task<bool> SoftDelete(string key)
     {
-        logger.LogInformation("Baja lógicade Vehiculo {Id}", key);
+        logger.LogInformation("Baja lógica de Vehiculo {Id}", key);
 
         var ahora = DateTime.UtcNow;
         
