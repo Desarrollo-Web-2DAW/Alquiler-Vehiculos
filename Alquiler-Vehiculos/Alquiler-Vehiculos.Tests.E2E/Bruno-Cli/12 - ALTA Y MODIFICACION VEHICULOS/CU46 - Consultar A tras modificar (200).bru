@@ -1,0 +1,21 @@
+meta {
+  name: CU46 - Consultar A tras modificar (200)
+  type: http
+  seq: 46
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: none
+  auth: none
+}
+
+tests {
+  // La consulta por id del CU19 dejó el vehículo en caché: debe verse ya modificado.
+  test("La caché por id devuelve los datos nuevos", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().modelo).to.equal("Modelo Dos");
+    expect(res.getBody().kilometraje).to.equal(2000);
+    expect(res.getBody().fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoA2"));
+  });
+}

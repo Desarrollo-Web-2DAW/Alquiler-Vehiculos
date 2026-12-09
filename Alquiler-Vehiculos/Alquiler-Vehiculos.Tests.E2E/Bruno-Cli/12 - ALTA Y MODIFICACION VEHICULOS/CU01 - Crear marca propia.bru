@@ -1,0 +1,51 @@
+meta {
+  name: CU01 - Crear marca propia
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/marca
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  { "nombre": "{{marcaCU}}", "pais": "España", "web": "https://alta-modificacion.example", "modelosDisponibles": ["Modelo Uno", "Modelo Dos"] }
+}
+
+script:pre-request {
+  // Arrange: nombres y matrículas únicos para poder repetir la carpeta.
+  const sufijo = Date.now();
+  bru.setVar("marcaCU", `Marca CU ${sufijo}`);
+  bru.setVar("marcaCUBaja", `Marca CU Baja ${sufijo}`);
+  const telefono = () => `9${String(Math.floor(Math.random() * 100000000)).padStart(8, "0")}`;
+  bru.setVar("telefonoCU", telefono());
+  bru.setVar("telefonoCUBaja", telefono());
+  const letras = "BCDFGHJKLMNPRSTVWXYZ";
+  const usadas = new Set();
+  const matricula = () => {
+    let m;
+    do {
+      m = String(Math.floor(Math.random() * 10000)).padStart(4, "0") +
+        Array.from({ length: 3 }, () => letras[Math.floor(Math.random() * letras.length)]).join("");
+    } while (usadas.has(m));
+    usadas.add(m);
+    return m;
+  };
+  bru.setVar("matriculaA", matricula());
+  bru.setVar("matriculaB", matricula());
+  bru.setVar("matriculaNueva", matricula());
+}
+
+tests {
+  test("Marca propia con dos modelos", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().modelosDisponibles).to.deep.equal(["Modelo Uno", "Modelo Dos"]);
+    bru.setVar("marcaCUId", res.getBody().id);
+  });
+}

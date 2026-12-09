@@ -1,0 +1,22 @@
+meta {
+  name: CU62 - Limpieza concesionario
+  type: http
+  seq: 62
+}
+
+delete {
+  url: {{baseUrl}}/api/concesionario/{{concesionarioCUId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja de los datos propios", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.equal(true);
+  });
+}

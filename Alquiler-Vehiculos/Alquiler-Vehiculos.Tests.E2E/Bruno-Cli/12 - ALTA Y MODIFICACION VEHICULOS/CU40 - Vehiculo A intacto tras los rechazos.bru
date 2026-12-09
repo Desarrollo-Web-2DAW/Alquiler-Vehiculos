@@ -1,0 +1,27 @@
+meta {
+  name: CU40 - Vehiculo A intacto tras los rechazos
+  type: http
+  seq: 40
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Los PUT rechazados no modifican el vehículo ni su foto", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.matricula).to.equal(bru.getVar("matriculaA"));
+    expect(body.modelo).to.equal("Modelo Uno");
+    expect(body.kilometraje).to.equal(1000);
+    expect(body.concesionario).to.equal(bru.getVar("concesionarioCUId"));
+    expect(body.fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoA"));
+  });
+}

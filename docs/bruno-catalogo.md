@@ -10,14 +10,14 @@ Desde la raíz, con Docker Desktop arrancado:
 
 El script utiliza Bruno CLI **4.3.0** en un contenedor. Antes del recorrido imprime
 su versión y su ayuda, construye la API real y espera un `/health` correcto.
-Ejecuta las carpetas 4–7 en orden. Con `-MatrizPermisos`, repite además los diez
-endpoints de la carpeta 8 para anónimo, Cliente, Trabajador, Responsable y Mecánico,
-guardando un informe separado por perfil. Sin esa opción no ejecuta la matriz.
+Ejecuta en orden todas las carpetas del catálogo (5–8 y 10–14) y, además, repite los diez
+endpoints de la carpeta 9 para anónimo, Cliente, Trabajador, Responsable y Mecánico,
+guardando un informe separado por perfil. Para saltar la matriz: `-MatrizPermisos:$false`.
 
 Para ejecutar solo el histórico:
 
 ```powershell
-.\scripts\bruno-e2e.ps1 -Carpetas @('7 - HISTORICO CATALOGO')
+.\scripts\bruno-e2e.ps1 -Carpetas @('8 - HISTORICO CATALOGO')
 ```
 
 `compose.e2e.yaml` es independiente del compose de desarrollo. Usa PostgreSQL
@@ -52,7 +52,7 @@ Se usa `--bail` para no encadenar peticiones con un ID sin crear.
 | 113 | Decisión existente del proyecto: teléfono único (409), no requisito adicional inventado de RF-10. |
 | 116 | RF-19: formato de correo inválido y detalle del campo `Email`. |
 | 121–141 y 152 | RF-01, RF-09, RF-10 y RF-48: vehículo con catálogos propios; cambiar foto; bajas de marca y concesionario sin cascada; baja de vehículo; retirada de foto; archivo histórico accesible al personal y denegado al público/Cliente. El 152 consulta el listado sin caché individual. |
-| 142–151 por perfil | RF-46: los diez endpoints CRUD de marcas y concesionarios con cada perfil no administrador. Admin se cubre con el CRUD de las carpetas 5 y 6. |
+| 142–151 por perfil | RF-46: los diez endpoints CRUD de marcas y concesionarios con cada perfil no administrador. Admin se cubre con el CRUD de las carpetas 6 y 7. |
 
 Se mantienen nombres, secuencias y formato `.bru` de la colección anterior.
 AAA: la autenticación y los datos propios son **Arrange**, el bloque HTTP es
@@ -77,7 +77,7 @@ No ha requerido cambios nuevos en la lógica de producción.
 
 Evidencia anterior, antes de incorporar histórico y matriz:
 
-Ejecución de `4 - VEHICULOS`, `5 - MARCAS` y `6 - CONCESIONARIOS` con la API
+Ejecución de `5 - VEHICULOS`, `6 - MARCAS` y `7 - CONCESIONARIOS` con la API
 arrancada y PostgreSQL, MongoDB y Redis reales:
 
 - **99 peticiones correctas y 130/130 tests correctos**.
@@ -86,13 +86,13 @@ arrancada y PostgreSQL, MongoDB y Redis reales:
 - Contenedores y red de pruebas eliminados al finalizar; Funko no se modificó.
 - No ha sido necesario cambiar lógica de producción para estos escenarios.
 
-Se movieron las comprobaciones de las carpetas 4–6 a `tests`: en la primera
+Se movieron las comprobaciones de las carpetas 5–7 a `tests`: en la primera
 ejecución los callbacks de `post-response` aparecían en consola y JUnit, pero el
 resumen de CLI mostraba 0 tests. Con `tests`, resumen e informe registran los casos.
 
 ### Pendiente
 
-- La matriz de la carpeta 8 se limita a marcas y concesionarios; no equivale a la matriz
+- La matriz de la carpeta 9 se limita a marcas y concesionarios; no equivale a la matriz
   completa de vehículos, fotos ni de todos los módulos del proyecto.
 - Un 404 tras DELETE no demuestra la permanencia física del registro: también debe
   comprobarse en integración con la base real.

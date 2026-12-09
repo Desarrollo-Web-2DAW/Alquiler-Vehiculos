@@ -1,0 +1,18 @@
+meta {
+  name: CU20 - Consultar A por matricula (200)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/matricula/{{matriculaA}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("El alta queda consultable por matrícula", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("vehiculoAId"));
+  });
+}

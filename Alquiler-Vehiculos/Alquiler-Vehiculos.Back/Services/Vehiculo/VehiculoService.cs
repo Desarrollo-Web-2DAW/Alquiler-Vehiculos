@@ -1,6 +1,7 @@
 using Alquiler_Vehiculos.Cache;
 using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Query;
 using Alquiler_Vehiculos.Dto.Catalogo_Vehiculos.Vehiculo;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Errors.Common;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Errors.Vehiculo;
@@ -11,8 +12,8 @@ using Alquiler_Vehiculos.Models.Vehiculo;
 using Alquiler_Vehiculos.Models.Vehiculo.Enums;
 using Alquiler_Vehiculos.Repositories.Reservas;
 using Alquiler_Vehiculos.Repositories.Valoraciones;
-using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Concesionario;
+using Alquiler_Vehiculos.Repositories.Vehiculo.MainModel;
 using Alquiler_Vehiculos.Repositories.Vehiculo.Marca;
 using Alquiler_Vehiculos.Services.Storage;
 using Alquiler_Vehiculos.Services.Taller;
@@ -24,11 +25,6 @@ using Serilog;
 
 namespace Alquiler_Vehiculos.Services.Vehiculo;
 
-/// <summary>
-/// Servicio de aplicación de Vehículo: validación, caché y orquestación.
-/// Las operaciones que tocan más de una entidad delegan en
-/// <see cref="IVehiculoTransactionsService"/>.
-/// </summary>
 public class VehiculoService(
     IVehiculoRepository repository,
     IFotoService fotoService,
@@ -42,10 +38,12 @@ public class VehiculoService(
     IValoracionesRepository valoracionesRepository,
     IParteTallerService tallerService,
     IReservaRepository reservaRepository
-    ) : IVehiculoService {
-    
+) : IVehiculoService
+{
+
     private const string ClaveVehiculo = "vehiculo:id:";
     private const string ClaveMatricula = "vehiculo:matricula:";
+    private const string VehiculoFolder = "vehiculos";
 
     /// <inheritdoc cref="IVehiculoService.GetAll" />
     public async Task<IEnumerable<VehiculoDto>> GetAll()
@@ -108,10 +106,11 @@ public class VehiculoService(
 
         return Result.Success<VehiculoDto, DomainError>(dto);
     }
-    
-    
+
+
     /// <inheritdoc cref="IVehiculoService.GetByMatricula" />
-    public async Task<Result<VehiculoDto, DomainError>> GetByMatricula(string matricula) {
+    public async Task<Result<VehiculoDto, DomainError>> GetByMatricula(string matricula)
+    {
         Log.Debug("Consultando vehículo con matricula {Matricula}", matricula);
 
         var cached = await cache.GetAsync<VehiculoDto>(ClaveMatricula + matricula);
@@ -120,7 +119,8 @@ public class VehiculoService(
                 await IncluirValoracionesAsync(cached));
 
         var vehiculo = await repository.GetByMatricula(matricula);
-        if (vehiculo is null) return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculoMatricula(matricula));
+        if (vehiculo is null)
+            return Result.Failure<VehiculoDto, DomainError>(VehiculoError.NotFoundVehiculoMatricula(matricula));
 
         var dto = await IncluirValoracionesAsync(vehiculo.ToDto());
         await cache.SetAsync(ClaveVehiculo + dto.Id, dto);
@@ -139,26 +139,31 @@ public class VehiculoService(
     }
 
     /// <inheritdoc cref="IVehiculoService.GetByFilters" />
-    public async Task<Result<IEnumerable<QueryResponseVehiculoDto>, DomainError>> GetByFilters(QueryRequestVehiculoDto request, bool esAdmin = false) {
+    public async Task<Result<IEnumerable<QueryResponseVehiculoDto>, DomainError>> GetByFilters(
+        QueryRequestVehiculoDto request, bool esAdmin = false)
+    {
         Log.Debug("Consultando el catálogo de vehículos por filtros");
 
         var validationResult = await queryRequestVehiculoValidator.ValidateAsync(request);
-        if (!validationResult.IsValid) {
+        if (!validationResult.IsValid)
+        {
             var errorsDictionary = new Dictionary<string, string[]>(validationResult.ToDictionary());
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
 
         HashSet<string>? ocupados = null;
-        if (request.FechaRecogida.HasValue && request.FechaDevolucion.HasValue) {
+        if (request.FechaRecogida.HasValue && request.FechaDevolucion.HasValue)
+        {
             ocupados = await reservaRepository.FindVehiculosOcupadosAsync(
                 request.FechaRecogida.Value, request.FechaDevolucion.Value);
         }
-        
+
         var vehiculos = (await repository.GetByFilters(request)).Where(v => v.Activo);
 
         var grupos = vehiculos
             .GroupBy(v => new { v.Marca, v.Modelo, v.Carroceria })
-            .Select(grupo => new QueryResponseVehiculoDto {
+            .Select(grupo => new QueryResponseVehiculoDto
+            {
                 Marca = grupo.Key.Marca,
                 Modelo = grupo.Key.Modelo,
                 Categoria = grupo.Key.Carroceria.ToString(),
@@ -215,26 +220,34 @@ public class VehiculoService(
         var catalogo = await ValidarMarcaModeloAsync(item.Marca, item.Modelo);
         if (catalogo.IsFailure) return catalogo.Error;
 
-        var fotoCreada = await fotoService.Create(item.Foto!, "vehiculos");
+        var fotoCreada = await fotoService.Create(new FotoCreateDto(item.Foto!, VehiculoFolder));
         if (fotoCreada.IsFailure) return Result.Failure<VehiculoDto, DomainError>(fotoCreada.Error);
 
         var vehiculo = item.ToVehiculo(fotoCreada.Value);
-        if (vehiculo.IsFailure) {
-            await DescartarFotoNuevaAsync(fotoCreada.Value.Nombre);
+        if (vehiculo.IsFailure)
+        {
+            await fotoService.Compensacion(fotoCreada.Value.Nombre);
             return Result.Failure<VehiculoDto, DomainError>(vehiculo.Error);
         }
 
         Result<VehiculoModel, DomainError> creado;
-        try {
+        try
+        {
             creado = await repository.Create(vehiculo.Value);
-        } catch {
-            await DescartarFotoNuevaAsync(fotoCreada.Value.Nombre);
+            if (creado.IsFailure)
+            {
+                await fotoService.Compensacion(fotoCreada.Value.Nombre);
+                return Result.Failure<VehiculoDto, DomainError>(creado.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Falló la creación del vehículo {Matricula}; se deshace la foto {Nombre}",
+                item.Matricula, fotoCreada.Value.Nombre);
+            await fotoService.Compensacion(fotoCreada.Value.Nombre);
             throw;
         }
-        if (creado.IsFailure) {
-            await DescartarFotoNuevaAsync(fotoCreada.Value.Nombre);
-            return Result.Failure<VehiculoDto, DomainError>(creado.Error);
-        }
+
         var dto = creado.Value.ToDto();
         await cache.RemoveAsync(ClaveVehiculo + creado.Value.Id);
         await cache.RemoveAsync(ClaveMatricula + creado.Value.Matrícula);
@@ -256,81 +269,133 @@ public class VehiculoService(
             return ValidationError.WithFieldErrors(errorsDictionary);
         }
 
+        var vehiculoAntiguo = await repository.GetById(key);
+        if (vehiculoAntiguo == null) return VehiculoError.NotFoundVehiculo(key);
+        
         if (await concesionarioRepository.GetById(item.Concesionario) is null)
-            return ValidationError.Create($"El concesionario con ID '{item.Concesionario}' no existe o está dado de baja.");
+            return ValidationError.Create(
+                $"El concesionario con ID '{item.Concesionario}' no existe o está dado de baja.");
 
         var catalogo = await ValidarMarcaModeloAsync(item.Marca, item.Modelo);
         if (catalogo.IsFailure) return catalogo.Error;
+        
+        if (item.Matricula != vehiculoAntiguo.Matrícula &&
+            await repository.ExistByMatricula(item.Matricula))
+            return VehiculoError.VehiculoYaExiste(item.Matricula);
 
-        var fotoPreparada = await fotoService.PrepareAsync(item.Foto!, "vehiculos");
-        if (fotoPreparada.IsFailure) return Result.Failure<VehiculoDto, DomainError>(fotoPreparada.Error);
+        // Sin foto en la petición se conserva la actual: no se sube nada ni se borra nada.
+        Foto? fotoNueva = null;
+        if (item.Foto is not null)
+        {
+            var subida = await fotoService.Create(new FotoCreateDto(item.Foto, VehiculoFolder));
+            if (subida.IsFailure) return Result.Failure<VehiculoDto, DomainError>(subida.Error);
+            fotoNueva = subida.Value;
+        }
+        else
+        {
+            Log.Debug("Vehículo {Id} actualizado sin foto nueva: se conserva {Nombre}", key, vehiculoAntiguo.FotoFk);
+        }
 
-        var mapeadoResult = item.ToVehiculoModel(fotoPreparada.Value);
+        var fotoFinal = fotoNueva ?? vehiculoAntiguo.Foto ?? new Foto { Nombre = vehiculoAntiguo.FotoFk };
+        var mapeadoResult = item.ToVehiculoModel(fotoFinal);
         if (mapeadoResult.IsFailure)
         {
-            await EliminarArchivoPreparadoAsync(fotoPreparada.Value.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
             return Result.Failure<VehiculoDto, DomainError>(mapeadoResult.Error);
         }
 
         var vehiculo = mapeadoResult.Value;
-        Result<UpdateVehiculoResult, DomainError> result;
-        try {
-            result = await transactionsService.UpdateAsync(key, vehiculo);
-        } catch (Exception ex) {
-            Log.Error(ex, "Falló la actualización del vehículo {Id}; se eliminará el archivo preparado {Nombre}",
-                key, fotoPreparada.Value.Nombre);
-            await EliminarArchivoPreparadoAsync(fotoPreparada.Value.Nombre);
+
+        VehiculoModel? actualizado;
+        try
+        {
+            actualizado = await repository.Update(key, vehiculo);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Falló la actualización del vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva?.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
             throw;
         }
-        if (result.IsFailure)
+
+        if (actualizado is null)
         {
-            Log.Warning("No se actualizó el vehículo {Id}; se eliminará el archivo preparado {Nombre}: {Error}",
-                key, fotoPreparada.Value.Nombre, result.Error);
-            await EliminarArchivoPreparadoAsync(fotoPreparada.Value.Nombre);
-            return Result.Failure<VehiculoDto, DomainError>(result.Error);
+            Log.Warning("No se actualizó el vehículo {Id}; se deshace la foto nueva {Nombre}", key, fotoNueva?.Nombre);
+            await DescartarFotoNuevaAsync(fotoNueva);
+            return VehiculoError.NoActualizable(key);
         }
 
-        var actualizado = result.Value.Vehiculo;
-        await cache.RemoveAsync(ClaveVehiculo + key);
-        await cache.RemoveAsync(ClaveMatricula + result.Value.MatriculaAnterior);
-        if (actualizado.Matrícula != result.Value.MatriculaAnterior)
-            await cache.RemoveAsync(ClaveMatricula + actualizado.Matrícula);
+        // Solo si se sustituyó la foto: la anterior ya no la usa nadie y se borra físicamente.
+        if (fotoNueva is not null)
+        {
+            var bajaAnterior = await fotoService.Compensacion(vehiculoAntiguo.FotoFk);
+            if (bajaAnterior.IsFailure)
+                Log.Warning("Vehículo {Id} actualizado, pero no se pudo borrar su foto anterior {Nombre}: {Error}", key, vehiculoAntiguo.FotoFk, bajaAnterior.Error);
+        }
 
         var dto = actualizado.ToDto();
-        await cache.SetAsync(ClaveVehiculo + key, dto);
-        await cache.SetAsync(ClaveMatricula + actualizado.Matrícula, dto);
+        
+        try
+        {
+            await cache.RemoveAsync(ClaveVehiculo + key);
+            await cache.RemoveAsync(ClaveMatricula + vehiculoAntiguo.Matrícula);
+            if (actualizado.Matrícula != vehiculoAntiguo.Matrícula)
+                await cache.RemoveAsync(ClaveMatricula + actualizado.Matrícula);
+
+            await cache.SetAsync(ClaveVehiculo + key, dto);
+            await cache.SetAsync(ClaveMatricula + actualizado.Matrícula, dto);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Vehículo {Id} actualizado, pero no se pudo refrescar la caché", key);
+        }
 
         return Result.Success<VehiculoDto, DomainError>(dto);
+    }
+
+    /// <summary>Borra la foto subida en esta petición, si la hay. Sin foto nueva no hay nada que deshacer.</summary>
+    private async Task DescartarFotoNuevaAsync(Foto? fotoNueva)
+    {
+        if (fotoNueva is not null) await fotoService.Compensacion(fotoNueva.Nombre);
     }
 
     /// <inheritdoc cref="IVehiculoService.SoftDelete" />
     public async Task<Result<bool, DomainError>> SoftDelete(string key)
     {
         Log.Debug("Borrado lógico de vehículo con ID {Id}", key);
-        
+
         var vehiculo = await repository.GetById(key);
         if (vehiculo == null) return VehiculoError.NotFoundVehiculo(key);
-        
+
         if (vehiculo.Estado != EstadoVehiculo.Disponible) return VehiculoError.NoDisponibleParaBaja(vehiculo.Estado);
-        
+
         var partesAbiertos = await tallerService.TienePartesAbiertosAsync(key);
         if (partesAbiertos.IsFailure) return partesAbiertos.Error;
-        if (partesAbiertos.Value)  return VehiculoError.VehiculoConPartesAbiertos(key);
+        if (partesAbiertos.Value) return VehiculoError.VehiculoConPartesAbiertos(key);
 
         var tieneReserva = await reservaRepository.VehiculoTieneReservasVivasAsync(key);
         if (tieneReserva) return VehiculoError.VehiculoConReservasVivas(key);
+        
+        var result = await transactionsService.SoftDeleteAsync(key);
+        if (result.IsFailure) return result.Error;
+        
+        try
+        {
+            await cache.RemoveAsync(ClaveVehiculo + key);
+            await cache.RemoveAsync(ClaveMatricula + vehiculo.Matrícula);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Vehículo {Id} dado de baja, pero no se pudo limpiar la caché", key);
+        }
 
-        var result = await repository.SoftDelete(key);
-
-        await cache.RemoveAsync(ClaveVehiculo + key);
-        await cache.RemoveAsync(ClaveMatricula + vehiculo.Matrícula);
-
-        return Result.Success<bool, DomainError>(result);
+        return Result.Success<bool, DomainError>(true);
     }
 
     /// <inheritdoc cref="IVehiculoService.Restore" />
     public async Task<Result<VehiculoDto, DomainError>> Restore(string key)
     {
+
         Log.Debug("Restaurando vehículo con ID {Id}", key);
 
         var result = await transactionsService.RestoreAsync(key);
@@ -352,42 +417,26 @@ public class VehiculoService(
     /// Comprueba la combinación contra las marcas activas y sus modelos del catálogo.
     /// Los nombres deben coincidir con los almacenados; no se alteran datos históricos.
     /// </summary>
-    private async Task<Result<bool, DomainError>> ValidarMarcaModeloAsync(string nombreMarca, string nombreModelo) {
+    private async Task<Result<bool, DomainError>> ValidarMarcaModeloAsync(string nombreMarca, string nombreModelo)
+    {
         var marcas = await marcaRepository.GetAll();
         var marca = marcas.FirstOrDefault(m => !m.IsDeleted && m.Nombre == nombreMarca);
-        if (marca is null) {
-            return ValidationError.WithFieldErrors(new Dictionary<string, string[]> {
+        if (marca is null)
+        {
+            return ValidationError.WithFieldErrors(new Dictionary<string, string[]>
+            {
                 [nameof(CreateVehiculoDto.Marca)] = ["La marca indicada no existe o está dada de baja."]
             });
         }
 
-        if (!marca.ModelosDisponibles.Contains(nombreModelo)) {
-            return ValidationError.WithFieldErrors(new Dictionary<string, string[]> {
+        if (!marca.ModelosDisponibles.Contains(nombreModelo))
+        {
+            return ValidationError.WithFieldErrors(new Dictionary<string, string[]>
+            {
                 [nameof(CreateVehiculoDto.Modelo)] = [$"El modelo indicado no pertenece a la marca '{marca.Nombre}'."]
             });
         }
 
         return Result.Success<bool, DomainError>(true);
-    }
-
-    private async Task DescartarFotoNuevaAsync(string nombre) {
-        try {
-            var resultado = await fotoService.SoftDelete(nombre);
-            if (resultado.IsFailure) {
-                Log.Error("No se pudo descartar la foto nueva {Nombre}: {Error}", nombre, resultado.Error);
-            }
-        } catch (Exception ex) {
-            Log.Error(ex, "No se pudo descartar la foto nueva {Nombre}", nombre);
-        }
-    }
-
-    private async Task EliminarArchivoPreparadoAsync(string nombre) {
-        try {
-            var resultado = await fotoService.DeletePreparedFileAsync(nombre, "vehiculos");
-            if (resultado.IsFailure)
-                Log.Error("No se pudo eliminar el archivo preparado {Nombre}: {Error}", nombre, resultado.Error);
-        } catch (Exception ex) {
-            Log.Error(ex, "No se pudo eliminar el archivo preparado {Nombre}", nombre);
-        }
     }
 }

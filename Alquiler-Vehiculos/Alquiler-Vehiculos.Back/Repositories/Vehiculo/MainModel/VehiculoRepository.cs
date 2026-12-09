@@ -48,7 +48,7 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
     /// <inheritdoc cref="IVehiculoRepository.SoftDelete" />
     public async Task<bool> SoftDelete(string key)
     {
-        logger.LogInformation("Baja lógicade Vehiculo {Id}", key);
+        logger.LogInformation("Baja lógica de Vehiculo {Id}", key);
 
         var ahora = DateTime.UtcNow;
         
@@ -96,38 +96,6 @@ public class VehiculoRepository(PostgreDbContext context, ILogger<VehiculoReposi
             .AsNoTracking()
             .Include(f => f.Foto)
             .FirstOrDefaultAsync(f => f.Id == key);
-    }
-
-    public Task<VehiculoModel?> GetByIdForUpdate(string key, CancellationToken ct = default) {
-        logger.LogDebug("Obteniendo Vehiculo rastreado para actualizar: {Id}", key);
-        return context.Vehiculos.FirstOrDefaultAsync(v => v.Id == key, ct);
-    }
-
-    public VehiculoModel ApplyChanges(VehiculoModel actual, VehiculoModel datos) {
-        var actualizado = actual with {
-            FotoFk = datos.FotoFk,
-            Matrícula = datos.Matrícula,
-            Marca = datos.Marca,
-            Modelo = datos.Modelo,
-            Acriss = datos.Acriss,
-            Carroceria = datos.Carroceria,
-            Combustible = datos.Combustible,
-            Transmision = datos.Transmision,
-            Color = datos.Color,
-            PrecioBaseDia = datos.PrecioBaseDia,
-            Plazas = datos.Plazas,
-            MaleteroLitros = datos.MaleteroLitros,
-            AutonomiaKm = datos.AutonomiaKm,
-            Kilometraje = datos.Kilometraje,
-            FechaUltimaRevision = datos.FechaUltimaRevision,
-            ConesionarioFk = datos.ConesionarioFk,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        var entry = context.Entry(actual);
-        entry.CurrentValues.SetValues(actualizado);
-        entry.Reference(v => v.Foto).CurrentValue = datos.Foto;
-        return actual;
     }
 
     /// <inheritdoc cref="IVehiculoRepository.Update" />

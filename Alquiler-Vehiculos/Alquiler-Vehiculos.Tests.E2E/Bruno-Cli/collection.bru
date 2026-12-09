@@ -47,11 +47,23 @@ docs {
   - `1 - AUTHENTICATION`: alta de cliente, login de los 5 perfiles semilla (RF-46) y consulta de `/api/auth/me`.
   - `2 - USERS`: administración de usuarios.
   - `3 - OFICINA`: consulta y permisos de oficina.
-  - `4 - VEHICULOS`: flota, búsquedas, validaciones y permisos.
-  - `5 - MARCAS`: CRUD, sustitución de modelos, invalidación de caché y permisos.
-  - `6 - CONCESIONARIOS`: CRUD, validación de correo, teléfono duplicado, caché y permisos.
-  - `7 - HISTORICO CATALOGO`: bajas con vehículo asociado, sustitución y conservación de fotos.
-  - `8 - PERMISOS CATALOGO`: diez endpoints de marcas/concesionarios por perfil; ejecutar el script con `-MatrizPermisos`.
+  - `4 - CLIENTES`: CRUD, cuenta propia y permisos de clientes.
+  - `5 - VEHICULOS`: permisos por perfil, visibilidad de retirados y recorrido alta → baja → restauración.
+  - `6 - MARCAS`: CRUD correcto, sustitución de modelos e invalidación de caché.
+  - `7 - CONCESIONARIOS`: CRUD correcto e invalidación de caché.
+  - `8 - HISTORICO CATALOGO`: qué se conserva al dar de baja marcas, concesionarios y vehículos.
+  - `9 - PERMISOS CATALOGO`: diez endpoints de marcas/concesionarios por perfil; el script la ejecuta siempre, una vez por perfil.
+  - `10 - FOTOS`: subida, validación de ficheros, histórico y permisos de /api/fotos.
+  - `11 - VALIDACIONES VEHICULOS`: límites de cada campo en alta y modificación, sin fotos huérfanas.
+  - `12 - ALTA Y MODIFICACION VEHICULOS`: todas las ramas de POST y PUT de vehículos, sustitución de foto y caché.
+  - `13 - BUSQUEDAS`: buscador del catálogo con un conjunto de vehículos propio y recuentos exactos.
+  - `14 - ERRORES CATALOGOS`: errores de marcas y concesionarios sin efectos en caché ni base de datos.
+  - `15 - RESERVAS Y PAGOS`: disponibilidad, reserva, pago, doble cobro, recogida y devolución.
+  - `16 - VALORACIONES`: reserva finalizada y reglas de valoración visibles en los vehículos.
+  - `17 - TRABAJADORES`: gestión de perfiles de trabajador por Admin (alta, baja lógica, restauración).
+  - `18 - POLIZAS Y EXTRAS`: pólizas y extras: consulta pública, alta y baja lógica por Admin.
+  - `19 - TALLER`: partes de taller abiertos y cerrados por Mecánico.
+  - `20 - ESTADISTICAS`: procesamiento y consulta de estadísticas de flota.
   - Ejecución aislada sin instalar Bruno CLI en el PC: desde la raíz, `./scripts/bruno-e2e.ps1`.
     Consulta `docs/bruno-catalogo.md` antes de usar las bases habituales.
 }

@@ -1,0 +1,19 @@
+meta {
+  name: CU49 - Consultar por matricula nueva (200)
+  type: http
+  seq: 49
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/matricula/{{matriculaNueva}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("El vehículo se encuentra por su matrícula nueva", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("vehiculoAId"));
+    expect(res.getBody().fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoA3"));
+  });
+}

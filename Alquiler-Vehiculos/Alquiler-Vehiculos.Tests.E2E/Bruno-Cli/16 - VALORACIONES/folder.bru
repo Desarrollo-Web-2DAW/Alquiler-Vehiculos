@@ -1,0 +1,21 @@
+meta {
+  name: 16 - VALORACIONES
+  seq: 16
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Valoraciones de vehículos por parte de los clientes.
+
+  Flujo: [360]-[365] preparan una reserva propia del cliente semilla y la llevan a Finalizada
+  (pagada, recogida y devuelta), comprobando antes que no se puede valorar sin finalizar.
+  [366]-[390] recorren las reglas de crear, consultar, actualizar y eliminar una valoración,
+  y comprueban que los endpoints de vehículos (por id, por matrícula, listado y paginado)
+  devuelven la valoración y reflejan sus cambios.
+
+  Requiere los tokens de `1 - AUTHENTICATION` (clienteToken, nuevoClienteToken,
+  trabajadorToken, mecanicoToken).
+}

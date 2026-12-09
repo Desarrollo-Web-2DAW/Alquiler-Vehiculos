@@ -1,0 +1,18 @@
+meta {
+  name: [135] HISTORICO - Foto de vehiculo retirado oculta al publico (404)
+  type: http
+  seq: 16
+}
+get {
+  url: {{baseUrl}}/api/fotos/{{fotoActualHistorico}}/archivo
+  body: none
+  auth: none
+}
+tests {
+  // Assert: la baja del vehículo da de baja también su foto en la misma transacción.
+  // El fichero se conserva y el personal lo sigue descargando desde el histórico ([139]).
+  test("RF-48: la foto del vehículo retirado deja de ser pública", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("FOTO_NO_ENCONTRADA");
+  });
+}

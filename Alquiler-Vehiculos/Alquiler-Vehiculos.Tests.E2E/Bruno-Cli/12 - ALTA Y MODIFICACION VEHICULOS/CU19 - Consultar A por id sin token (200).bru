@@ -1,0 +1,19 @@
+meta {
+  name: CU19 - Consultar A por id sin token (200)
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("El alta queda consultable públicamente por id", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().matricula).to.equal(bru.getVar("matriculaA"));
+    expect(res.getBody().fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoA"));
+  });
+}

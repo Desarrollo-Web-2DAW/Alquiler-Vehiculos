@@ -1,0 +1,38 @@
+meta {
+  name: CU51 - Actualizar B dado de baja (409)
+  type: http
+  seq: 51
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoBId}}
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaB}}
+  marca: {{marcaCU}}
+  modelo: Modelo Uno
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  test("Vehículo dado de baja: 409 VEHICULO_NO_ACTUALIZABLE", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().code).to.equal("VEHICULO_NO_ACTUALIZABLE");
+  });
+}

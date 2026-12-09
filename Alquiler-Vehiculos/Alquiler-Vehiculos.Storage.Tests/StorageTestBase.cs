@@ -1,13 +1,11 @@
 using Alquiler_Vehiculos.Data.Context;
 using Alquiler_Vehiculos.Config;
-using Alquiler_Vehiculos.Models.Storage;
 using Alquiler_Vehiculos.Repositories.Storage;
 using Alquiler_Vehiculos.Services.Storage;
 using Alquiler_Vehiculos.Validators.Storage;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -41,21 +39,25 @@ public abstract class StorageTestBase {
         if (RootPath is not null && Directory.Exists(RootPath)) Directory.Delete(RootPath, true);
     }
 
+    protected string Uploads => Path.Combine(RootPath, "uploads");
+
     protected static IConfiguration Configuracion(Dictionary<string, string?>? valores = null) =>
         new ConfigurationBuilder().AddInMemoryCollection(valores ?? new Dictionary<string, string?>()).Build();
 
-    protected StorageService CrearServicio(IConfiguration? configuracion = null) =>
-        new(Options.Create(CrearStorageSettings(configuracion)), NullLogger<StorageService>.Instance);
+    protected StorageService CrearServicio(IConfiguration? configuracion = null, ILogger<StorageService>? logger = null) =>
+        new(Options.Create(CrearStorageSettings(configuracion)), logger ?? NullLogger<StorageService>.Instance);
 
     protected FotoService CrearFotoService(
         IConfiguration? configuracion = null,
-        IFotoRepository? repository = null) =>
+        IFotoRepository? repository = null,
+        ILogger<FotoService>? logger = null) =>
         new(
             new FileValidator(Options.Create(CrearStorageSettings(configuracion))),
             repository ?? new FotoRepository(Db, NullLogger<FotoRepository>.Instance),
-            CrearServicio(configuracion));
+            CrearServicio(configuracion),
+            logger ?? NullLogger<FotoService>.Instance);
 
-    private StorageSettings CrearStorageSettings(IConfiguration? configuracion) {
+    protected StorageSettings CrearStorageSettings(IConfiguration? configuracion = null) {
         var settings = new StorageSettings {
             CustomRootPath = RootPath,
             UploadPath = "uploads",
@@ -79,12 +81,10 @@ public abstract class StorageTestBase {
             EnvironmentName = "Testing", Args = Array.Empty<string>()
         }).Build();
 
-    private sealed class EntornoStorage : IWebHostEnvironment {
-        public string ApplicationName { get; set; } = "StorageTests";
-        public string EnvironmentName { get; set; } = "Testing";
-        public string ContentRootPath { get; set; } = string.Empty;
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-        public string WebRootPath { get; set; } = null!;
-        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
-    }
+    /// <summary>Ficheros físicos guardados bajo uploads (sin contar .gitkeep).</summary>
+    protected string[] FicherosEnUploads() =>
+        Directory.Exists(Uploads)
+            ? Directory.GetFiles(Uploads, "*", SearchOption.AllDirectories)
+                .Where(f => Path.GetFileName(f) != ".gitkeep").ToArray()
+            : [];
 }

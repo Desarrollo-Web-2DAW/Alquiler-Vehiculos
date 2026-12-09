@@ -1,6 +1,12 @@
+# Por defecto se ejecuta todo el catálogo: cada carpeta cubre una parte distinta y no se repiten
+# casos entre ellas, así que omitir una deja sin probar lo suyo. La matriz de permisos (9) se
+# ejecuta aparte, una vez por perfil; para saltarla: -MatrizPermisos:$false.
 param(
-    [string[]]$Carpetas = @("4 - VEHICULOS", "5 - MARCAS", "6 - CONCESIONARIOS", "7 - HISTORICO CATALOGO"),
-    [switch]$MatrizPermisos
+    [string[]]$Carpetas = @(
+        "5 - VEHICULOS", "6 - MARCAS", "7 - CONCESIONARIOS", "8 - HISTORICO CATALOGO",
+        "10 - FOTOS", "11 - VALIDACIONES VEHICULOS", "12 - ALTA Y MODIFICACION VEHICULOS",
+        "13 - BUSQUEDAS", "14 - ERRORES CATALOGOS"),
+    [switch]$MatrizPermisos = $true
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,7 +54,7 @@ try {
     $recorridos = @(@{ Nombre = "catalogo"; Argumentos = @("run") + $Carpetas })
     if ($MatrizPermisos) {
         foreach ($perfil in @("anonimo", "cliente", "trabajador", "responsable", "mecanico")) {
-            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", "8 - PERMISOS CATALOGO", "--env-var", "perfilMatriz=$perfil") }
+            $recorridos += @{ Nombre = "permisos-$perfil"; Argumentos = @("run", "9 - PERMISOS CATALOGO", "--env-var", "perfilMatriz=$perfil") }
         }
     }
 

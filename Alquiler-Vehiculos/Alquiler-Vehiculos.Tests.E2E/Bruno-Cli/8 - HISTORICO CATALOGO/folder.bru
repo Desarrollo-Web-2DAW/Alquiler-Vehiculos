@@ -1,0 +1,29 @@
+meta {
+  name: 8 - HISTORICO CATALOGO
+  seq: 8
+}
+
+script:pre-request {
+  // Arrange: datos y usuarios de este escenario, sin tocar la flota semilla.
+  const axios = require("axios");
+  for (const perfil of ["admin", "cliente"]) {
+    if (!bru.getVar(`${perfil}Token`)) {
+      const respuesta = await axios.post(`${bru.getEnvVar("baseUrl")}/api/auth/login`, {
+        email: bru.getEnvVar(`${perfil}Email`), password: bru.getEnvVar(`${perfil}Password`)
+      });
+      bru.setVar(`${perfil}Token`, respuesta.data.token);
+    }
+  }
+}
+
+docs {
+  RF-01, RF-09, RF-10 y RF-48. Ejecutar toda la carpeta en orden y en datos aislados.
+  Qué se conserva al dar de baja: se crean marca, concesionario y vehículo con foto propios,
+  se dan de baja los catálogos y se comprueba la conservación del vehículo y de su foto.
+  Finalmente se da de baja el vehículo, que da de baja también su foto sin borrar el fichero:
+  el público ya no la ve, el personal la descarga del histórico y /api/fotos rechaza darla de
+  baja mientras un vehículo la use (409). No requiere reservas semilla.
+  La sustitución de foto se prueba en 12 - ALTA Y MODIFICACION VEHICULOS y los permisos del
+  histórico de fotos en 10 - FOTOS.
+  La conservación física del documento de marca requiere además pruebas de integración.
+}

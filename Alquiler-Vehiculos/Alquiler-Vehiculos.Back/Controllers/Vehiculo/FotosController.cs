@@ -1,3 +1,4 @@
+﻿using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Errors.Storage;
 using Alquiler_Vehiculos.Extensions;
 using Alquiler_Vehiculos.Infrastructure;
@@ -107,7 +108,7 @@ public class FotosController(IFotoService service, IStorageService storage) : Co
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<Foto>> Create(IFormFile? archivo) {
         // El servicio valida también la ausencia del fichero (400 con detalle en «archivo»).
-        return (await service.Create(archivo, "vehiculos")).Match(
+        return (await service.Create(new FotoCreateDto(archivo!, "vehiculos"))).Match(
             response => CreatedAtAction(nameof(GetById), new { nombre = response.Nombre }, response),
             error => error.ToHttpResult<Foto>()
         );

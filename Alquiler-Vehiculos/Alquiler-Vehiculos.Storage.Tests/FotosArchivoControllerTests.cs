@@ -1,4 +1,5 @@
 using Alquiler_Vehiculos.Controllers.Vehiculo;
+using Alquiler_Vehiculos.Dto.Storage;
 using Alquiler_Vehiculos.Models.Storage;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +21,7 @@ public class FotosArchivoControllerTests : StorageTestBase {
         var archivo = new FormFile(contenido, 0, contenido.Length, "archivo", "foto.jpg") {
             Headers = new HeaderDictionary(), ContentType = "image/jpeg"
         };
-        var creada = await service.Create(archivo);
+        var creada = await service.Create(new FotoCreateDto(archivo, "vehiculos"));
         creada.IsSuccess.Should().BeTrue();
         (await service.SoftDelete(creada.Value.Nombre)).IsSuccess.Should().BeTrue();
 
@@ -57,7 +58,7 @@ public class FotosArchivoControllerTests : StorageTestBase {
         var archivo = new FormFile(contenido, 0, contenido.Length, "archivo", nombre) {
             Headers = new HeaderDictionary(), ContentType = mime
         };
-        var creada = await service.Create(archivo);
+        var creada = await service.Create(new FotoCreateDto(archivo, "vehiculos"));
         creada.IsSuccess.Should().BeTrue();
 
         var resultado = await controller.GetArchivo(creada.Value.Nombre);

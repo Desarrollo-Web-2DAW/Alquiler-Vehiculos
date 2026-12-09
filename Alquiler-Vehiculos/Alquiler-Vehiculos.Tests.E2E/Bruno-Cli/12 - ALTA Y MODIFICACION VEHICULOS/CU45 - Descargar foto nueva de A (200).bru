@@ -1,0 +1,18 @@
+meta {
+  name: CU45 - Descargar foto nueva de A (200)
+  type: http
+  seq: 45
+}
+
+get {
+  url: {{baseUrl}}/api/fotos/{{fotoA2}}/archivo
+  body: none
+  auth: none
+}
+
+tests {
+  test("La foto nueva está en disco y es pública", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.include("image/jpeg");
+  });
+}

@@ -9,10 +9,12 @@ namespace Alquiler_Vehiculos.Services.Vehiculo.Transactions;
 /// </summary>
 public interface IVehiculoTransactionsService
 {
-    /// <summary>Actualiza los datos de un vehículo y reemplaza su foto si ha cambiado, sin tocar su estado.</summary>
-    Task<Result<UpdateVehiculoResult, DomainError>> UpdateAsync(
-        string id, VehiculoModel datos, CancellationToken ct = default);
-
     /// <summary>Restaura un vehículo retirado y su foto asociada.</summary>
     Task<Result<VehiculoModel, DomainError>> RestoreAsync(string id, CancellationToken ct = default);
+
+    /// <summary>
+    /// Da de baja lógica un vehículo disponible y su foto asociada en una única transacción:
+    /// o se dan de baja los dos, o ninguno.
+    /// </summary>
+    Task<Result<bool, DomainError>> SoftDeleteAsync(string id, CancellationToken ct = default);
 }

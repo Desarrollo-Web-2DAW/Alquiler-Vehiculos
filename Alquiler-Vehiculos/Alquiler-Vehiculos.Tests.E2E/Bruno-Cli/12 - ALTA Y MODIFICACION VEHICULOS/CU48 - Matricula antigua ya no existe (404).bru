@@ -1,0 +1,19 @@
+meta {
+  name: CU48 - Matricula antigua ya no existe (404)
+  type: http
+  seq: 48
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/matricula/{{matriculaA}}
+  body: none
+  auth: none
+}
+
+tests {
+  // CU20 dejó la matrícula antigua en caché: el PUT debe haberla invalidado.
+  test("La caché por matrícula antigua se invalida", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("VEHICULO_NO_ENCONTRADO");
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: CU05 - Crear concesionario para dar de baja
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/concesionario
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  { "nombre": "{{marcaCUBaja}} concesionario", "ciudad": "Getafe", "telefono": "{{telefonoCUBaja}}", "email": "cu-baja@concesionario.example" }
+}
+
+tests {
+  test("Concesionario auxiliar creado", function () {
+    expect(res.getStatus()).to.equal(201);
+    bru.setVar("concesionarioCUBajaId", res.getBody().id);
+  });
+}

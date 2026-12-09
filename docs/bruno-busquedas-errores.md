@@ -1,17 +1,17 @@
-# Bruno: carpetas 11 - BUSQUEDAS y 12 - ERRORES CATALOGOS
+# Bruno: carpetas 13 - BUSQUEDAS y 14 - ERRORES CATALOGOS
 
 Parte del reparto: búsquedas, permisos y errores de catálogos (RF-06, RF-09, RF-10, RF-46).
-No se modifican las carpetas 4–8, ni la 9/10 del compañero, ni `scripts/bruno-e2e.ps1`.
+No se modifican las carpetas 5–9, ni la 10/11 del compañero, ni `scripts/bruno-e2e.ps1`.
 Numeración propia para no colisionar: 11 usa `[201]–[287]` y 12 usa `[301]–[357]`.
 
 ## Comando ejecutado
 
 ```powershell
 # Solo las carpetas nuevas
-.\scripts\bruno-e2e.ps1 -Carpetas @('11 - BUSQUEDAS','12 - ERRORES CATALOGOS')
+.\scripts\bruno-e2e.ps1 -Carpetas @('13 - BUSQUEDAS','14 - ERRORES CATALOGOS')
 
 # Regresión completa del catálogo con las nuevas carpetas y la matriz de permisos
-.\scripts\bruno-e2e.ps1 -Carpetas @('4 - VEHICULOS','5 - MARCAS','6 - CONCESIONARIOS','7 - HISTORICO CATALOGO','11 - BUSQUEDAS','12 - ERRORES CATALOGOS') -MatrizPermisos
+.\scripts\bruno-e2e.ps1 -Carpetas @('5 - VEHICULOS','6 - MARCAS','7 - CONCESIONARIOS','8 - HISTORICO CATALOGO','13 - BUSQUEDAS','14 - ERRORES CATALOGOS') -MatrizPermisos
 ```
 
 ## Resultado (24/11/2026)
@@ -24,7 +24,7 @@ Numeración propia para no colisionar: 11 usa `[201]–[287]` y 12 usa `[301]–
 
 No se ha encontrado ningún fallo en servicios ni validadores; no se ha tocado código de producción.
 
-## 11 - BUSQUEDAS
+## 13 - BUSQUEDAS
 
 Universo propio por ejecución (marca única `BQ<timestamp>`), todas las búsquedas filtran por ella:
 
@@ -44,12 +44,12 @@ ignorado cambia la cardinalidad y falla.
   transmisión, plazas, maletero, autonomía y combinaciones; Admin frente a público.
 - 243–251: filtros inválidos → 400 con el campo concreto (valor no admitido, numérico, dos valores,
   mínimos fuera de rango, valor no convertible).
-- 252–266: cruces perfil × endpoint que faltaban en la carpeta 4: paginar como Trabajador,
+- 252–266: cruces perfil × endpoint que faltaban en la carpeta 5: paginar como Trabajador,
   Responsable y Mecánico; consultar por ID y matrícula una unidad retirada (personal 200,
   Cliente/anónimo 404); matrícula disponible como Cliente; PUT como Responsable y Mecánico.
 - 267–275: recuento intacto tras los PUT, limpieza y recuento final (Admin 3/0, 2/0, 1/0; público vacío).
 
-## 12 - ERRORES CATALOGOS
+## 14 - ERRORES CATALOGOS
 
 Patrón para cada rechazo: leer (deja la entrada en caché) → rechazo → leer por ID (caché) y en el
 listado (base de datos) → sin cambios.
@@ -89,6 +89,5 @@ No se pueden cerrar solo con Bruno en esta rama (no hay controladores de reserva
 
 ## Para el integrador
 
-Para incluir las carpetas en la ejecución por defecto, añadir `"11 - BUSQUEDAS"` y
-`"12 - ERRORES CATALOGOS"` a `$Carpetas` en `scripts/bruno-e2e.ps1` y una línea por carpeta en
-`docs` de `collection.bru`.
+Desde el 09/12/2026 ambas carpetas forman parte de la ejecución por defecto de
+`scripts/bruno-e2e.ps1`.
