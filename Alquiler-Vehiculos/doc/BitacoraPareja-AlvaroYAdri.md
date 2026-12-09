@@ -654,3 +654,58 @@ La infraestructura de comunicación está implementada. Quedan pendientes las in
 **Alcance respetado:** no se han creado servicios, repositorios, controladores ni operaciones ficticias de reservas o vehículos. Tampoco se han modificado las configuraciones generales de autenticación de otros compañeros para resolver necesidades que no exige el transporte actual.
 
 La integración final de los emisores se realizará cuando estén disponibles las operaciones reales, manteniendo esta infraestructura común de SignalR.
+
+---
+
+## Tarea: correo real en todos los entornos (cambio de requisito)
+
+> **Fecha de registro:** 09/12/2026 — **Rama:** `feature/notifications/Mail` — **Estado:** implementado, verificado con envíos reales y con la documentación actualizada.
+
+### El cambio
+
+El requisito de entrega ha cambiado: los correos deben llegar de verdad a buzones reales **tanto en desarrollo como en producción**. La captura local del correo deja de ser válida para la entrega. Mailpit se conserva únicamente como infraestructura de pruebas (Testcontainers y `compose.e2e.yaml`), porque las pruebas automatizadas no deben enviar correo real.
+
+### Decisiones (continúan la numeración de la tarea de correo)
+
+**D9 — SMTP real también en desarrollo.**
+- *Justificación:* el envío tiene que poder demostrarse en cualquier entorno contra un buzón real, no contra una captura local.
+- *Alternativa descartada:* mantener Mailpit como captura en desarrollo (ya no cumple el requisito).
+
+**D10 — Opción `DestinatarioForzado` en `EmailSettings`.**
+- *Justificación:* los datos semilla usan direcciones `.local` que no existen; con esta opción todos los avisos se redirigen a un buzón real en desarrollo sin tocar la lógica de negocio. En producción no se define y cada cliente recibe el correo en su dirección.
+- *Alternativa descartada:* cambiar las direcciones de los datos semilla (mezclar datos de prueba con datos reales).
+
+### Implementación (09/12/2026)
+
+| Fichero | Cambio |
+|---|---|
+| `appsettings.Development.json` | SMTP real (`smtp.gmail.com:587`, TLS) con `DestinatarioForzado` hacia un buzón real |
+| `appsettings.json` y `appsettings.Production.json` | La cuenta del proyecto como remitente (el servidor SMTP exige que `From` sea la cuenta autenticada) |
+| `Infrastructure/EmailSettings.cs` | Nueva opción `DestinatarioForzado` |
+| `Services/Email/MailKitEmailService.cs` | El envío aplica el destinatario forzado cuando existe |
+| `compose.yaml` | Mailpit retirado del entorno de desarrollo y variables `Email__*` del servicio `api` apuntando al SMTP real |
+| `README.md` | Tabla de tecnologías actualizada |
+| `Tests/Unit/Email/MailKitEmailServiceTests.cs` | Test `Enviar_ConDestinatarioForzado_EnviaAlBuzonReal` |
+
+Las credenciales siguen fuera del repositorio (RNF-03): *user-secrets* en desarrollo y variable de entorno `Email__Password` en producción. No se registran en el código, en la configuración versionada ni en esta bitácora.
+
+### Verificación con envíos reales
+
+- Dos correos reales recibidos y confirmados en el buzón del proyecto: uno con envío SMTP directo y otro con el circuito completo del programa (plantilla HTML → cola outbox → envío SMTP).
+- **43/43 pruebas de correo en verde** (41 unitarias + 2 de integración).
+
+### Qué había quedado desactualizado (corregido el 09/12/2026)
+
+| Elemento | Situación |
+|---|---|
+| `doc/Notificaciones-Email-Memoria.md` | ✅ Actualizado: decisión 4, configuración por entornos (con `DestinatarioForzado`), estrategia de pruebas y glosario |
+| `doc/BitacoraJefeProyecto.md` | ️ Sigue desactualizado (describe `mailpit` entre los servicios del `compose.yaml`): al no ser nuestra bitácora, no la tocamos; que la actualice quien la mantenga |
+| `docs/bruno-catalogo.md` | ✅ Precisada la redacción: describía el entorno E2E (`compose.e2e.yaml`), que sí mantiene Mailpit como captura de pruebas |
+| `README.md` | ✅ Diagrama ASCII, servicios tras el arranque, ejecución local, variables de entorno (`Email__*`) y despliegue en producción |
+| `.env.example` | ✅ Variables `EMAIL_*` apuntando al SMTP real |
+| Esta bitácora, tarea de correo: RF-36, decisión D4 y flujo del apartado 3 | ️ Se conserva **a propósito** como registro de lo decidido en su día; la interpretación vigente es la de esta entrada |
+| Pruebas de integración de correo | **No estaba desactualizado:** Mailpit se mantiene a propósito como infraestructura de pruebas (Testcontainers y `compose.e2e.yaml`) para no enviar correo real desde las pruebas automatizadas |
+
+### Pendientes
+
+- En producción, definir `Email__Password` en el entorno de despliegue (no se versiona).

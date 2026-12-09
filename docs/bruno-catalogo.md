@@ -21,7 +21,8 @@ Para ejecutar solo el histórico:
 ```
 
 `compose.e2e.yaml` es independiente del compose de desarrollo. Usa PostgreSQL
-con las dos bases (`alquiler` y `catalogo`), MongoDB, Redis y Mailpit reales.
+con las dos bases (`alquiler` y `catalogo`), MongoDB, Redis y Mailpit (SMTP y
+bandeja de captura solo para las pruebas; el correo real no se envía en los E2E).
 No publica puertos ni usa las bases, las subidas o los contenedores habituales.
 Los nombres son cortos y fijos: `alquiler-e2e-api`, `alquiler-e2e-postgres`,
 `alquiler-e2e-mongo`, `alquiler-e2e-redis`, `alquiler-e2e-mail` y `alquiler-e2e-bruno`.

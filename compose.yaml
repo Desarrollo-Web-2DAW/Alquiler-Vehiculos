@@ -1,8 +1,12 @@
 # Desarrollo y despliegue local con un solo comando (RNF-05).
 # - Solo infraestructura (para dotnet run + bru --env local):
-#     docker compose up -d postgres mongodb redis mailpit
+#     docker compose up -d postgres mongodb redis cassandra
 # - Stack completo con la API en http://localhost:8080 (para bru --env desarrollo):
 #     docker compose up -d --build
+# El correo se envía de verdad en todos los entornos (requisito de entrega):
+# SMTP de la cuenta del proyecto; la contraseña va en EMAIL_PASSWORD (o en
+# user-secrets al ejecutar con dotnet run). Mailpit solo se usa en las pruebas
+# automatizadas (Testcontainers y compose.e2e.yaml).
 services:
   postgres:
     image: postgres:17-alpine
@@ -77,15 +81,18 @@ services:
     networks:
       - alquiler-network
 
-  mailpit:
-    image: axllent/mailpit:latest
-    container_name: alquiler-vehiculos-mailpit
-    ports:
-      - "1025:1025"   # SMTP (a lo que apunta Email:Host/Port en desarrollo)
-      - "8025:8025"   # Bandeja web para ver los correos sin salir de la máquina
-    restart: unless-stopped
-    networks:
-      - alquiler-network
+  # Mailpit retirado del entorno de desarrollo: el correo ahora es real
+  # (requisito de entrega). Se mantiene como infraestructura de pruebas en
+  # compose.e2e.yaml y con Testcontainers.
+  # mailpit:
+  #   image: axllent/mailpit:latest
+  #   container_name: alquiler-vehiculos-mailpit
+  #   ports:
+  #     - "1025:1025"
+  #     - "8025:8025"
+  #   restart: unless-stopped
+  #   networks:
+  #     - alquiler-network
 
   api:
     build:
@@ -103,13 +110,14 @@ services:
       - Redis__ConnectionString=redis:6379
       - Jwt__Key=${JWT_KEY:-ClaveDesarrolloDockerSoloPruebasMinimo32Chars!}
       - Pagos__EncryptionKey=${PAGOS_ENCRYPTION_KEY:-ClaveDesarrolloTarjetasDockerMinimo32Chars!}
-      - Email__Host=${EMAIL_HOST:-mailpit}
-      - Email__Port=${EMAIL_PORT:-1025}
-      - Email__Security=${EMAIL_SECURITY:-None}
-      - Email__Username=${EMAIL_USERNAME:-}
+      - Email__Host=${EMAIL_HOST:-smtp.gmail.com}
+      - Email__Port=${EMAIL_PORT:-587}
+      - Email__Security=${EMAIL_SECURITY:-Tls}
+      - Email__Username=${EMAIL_USERNAME:-funkopopapi@gmail.com}
       - Email__Password=${EMAIL_PASSWORD:-}
-      - Email__From=${EMAIL_FROM:-no-reply@alquilervehiculos.local}
+      - Email__From=${EMAIL_FROM:-funkopopapi@gmail.com}
       - Email__UseSmtp=${EMAIL_USE_SMTP:-true}
+      - Email__DestinatarioForzado=${EMAIL_DESTINATARIO_FORZADO:-funkopopapi@gmail.com}
       - Cassandra__Enabled=${CASSANDRA_ENABLED:-true}
       - Cassandra__Hosts__0=cassandra
       - Cassandra__Port=9042

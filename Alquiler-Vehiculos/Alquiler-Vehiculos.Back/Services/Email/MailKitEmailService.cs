@@ -21,12 +21,17 @@ public class MailKitEmailService(
 
     /// <inheritdoc />
     public async Task EnviarAsync(EmailOutboxMessage mensaje, CancellationToken cancellationToken = default) {
+        // En desarrollo, DestinatarioForzado redirige el aviso a un buzón real.
+        var destinatario = string.IsNullOrWhiteSpace(_settings.DestinatarioForzado)
+            ? mensaje.DestinatarioEmail
+            : _settings.DestinatarioForzado;
+
         var mimeMessage = new MimeMessage {
             Subject = mensaje.Asunto,
             Body = new TextPart(TextFormat.Html) { Text = mensaje.CuerpoHtml }
         };
         mimeMessage.From.Add(new MailboxAddress(_settings.FromName, _settings.From));
-        mimeMessage.To.Add(new MailboxAddress(mensaje.DestinatarioNombre, mensaje.DestinatarioEmail));
+        mimeMessage.To.Add(new MailboxAddress(mensaje.DestinatarioNombre, destinatario));
 
         try {
             using var client = smtpClient ?? new SmtpClient();
@@ -37,7 +42,7 @@ public class MailKitEmailService(
                 ObtenerSecureSocket(_settings.Security),
                 cancellationToken);
 
-            // Mailpit (desarrollo) no pide autenticación; el servidor de producción sí.
+            // Solo se autentica si hay usuario configurado (el servidor real siempre lo pide).
             if (!string.IsNullOrEmpty(_settings.Username)) {
                 await client.AuthenticateAsync(_settings.Username, _settings.Password ?? string.Empty, cancellationToken);
             }

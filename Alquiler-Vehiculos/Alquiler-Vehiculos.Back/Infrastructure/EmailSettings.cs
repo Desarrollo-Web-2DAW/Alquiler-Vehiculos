@@ -2,26 +2,26 @@ namespace Alquiler_Vehiculos.Infrastructure;
 
 /// <summary>
 ///     Configuración del servicio de correo (sección <c>Email</c> de la configuración).
-///     En desarrollo apunta a Mailpit (contenedor local, sin credenciales);
-///     en producción, al servidor SMTP real con credenciales fuera del repositorio (RF-36).
+///     El envío es real en todos los entornos (requisito de entrega): SMTP de la
+///     cuenta del proyecto con TLS y credenciales fuera del repositorio (RNF-03).
 /// </summary>
 public class EmailSettings {
     /// <summary>Nombre de la sección de configuración.</summary>
     public const string Seccion = "Email";
 
-    /// <summary>Servidor SMTP.</summary>
+    /// <summary>Servidor SMTP real (por ejemplo, smtp.gmail.com).</summary>
     public string Host { get; set; } = "localhost";
 
-    /// <summary>Puerto SMTP (Mailpit usa el 1025).</summary>
+    /// <summary>Puerto SMTP (587 con STARTTLS).</summary>
     public int Port { get; set; } = 1025;
 
-    /// <summary>Usuario SMTP (vacío en desarrollo: Mailpit no exige autenticación).</summary>
+    /// <summary>Usuario SMTP (cuenta del proyecto).</summary>
     public string? Username { get; set; }
 
-    /// <summary>Contraseña SMTP (nunca en el repositorio; variable de entorno en producción).</summary>
+    /// <summary>Contraseña SMTP (nunca en el repositorio; user-secrets en desarrollo y variable de entorno en producción).</summary>
     public string? Password { get; set; }
 
-    /// <summary>Correo del remitente.</summary>
+    /// <summary>Correo del remitente (la cuenta SMTP autenticada).</summary>
     public string From { get; set; } = "no-reply@alquilervehiculos.local";
 
     /// <summary>Nombre visible del remitente.</summary>
@@ -31,10 +31,18 @@ public class EmailSettings {
     public string Security { get; set; } = "None";
 
     /// <summary>
-    ///     <c>true</c> envía de verdad por SMTP (Mailpit en desarrollo, servidor real en
-    ///     producción); <c>false</c> usa el servicio simulado en memoria (pruebas).
+    ///     <c>true</c> envía de verdad por SMTP; <c>false</c> usa el servicio
+    ///     simulado en memoria (solo para pruebas automatizadas).
     /// </summary>
     public bool UseSmtp { get; set; } = true;
+
+    /// <summary>
+    ///     Si está definido, todos los correos se envían a esta dirección en lugar
+    ///     del destinatario original. Útil en desarrollo para que los avisos lleguen
+    ///     a un buzón real mientras los datos semilla usen direcciones no registradas.
+    ///     En producción no se define: cada cliente recibe el correo en su dirección.
+    /// </summary>
+    public string? DestinatarioForzado { get; set; }
 
     /// <summary>Máximo de intentos de envío antes de marcar el correo como fallido.</summary>
     public int MaxIntentos { get; set; } = 5;
