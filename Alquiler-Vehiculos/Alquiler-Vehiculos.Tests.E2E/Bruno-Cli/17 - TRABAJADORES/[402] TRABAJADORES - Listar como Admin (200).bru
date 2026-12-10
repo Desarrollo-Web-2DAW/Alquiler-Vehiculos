@@ -1,0 +1,32 @@
+meta {
+  name: [402] TRABAJADORES - Listar como Admin (200)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/trabajadores
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Listar trabajadores como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Listar trabajadores como Admin - Incluye perfiles semilla", function () {
+    const lista = res.getBody();
+    expect(lista).to.be.an("array");
+    expect(lista.length).to.be.at.least(3);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

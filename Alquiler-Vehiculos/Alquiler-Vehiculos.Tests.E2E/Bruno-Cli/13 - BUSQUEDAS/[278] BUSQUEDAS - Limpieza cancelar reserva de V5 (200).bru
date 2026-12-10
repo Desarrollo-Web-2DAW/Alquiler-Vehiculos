@@ -1,0 +1,34 @@
+meta {
+  name: [278] BUSQUEDAS - Limpieza cancelar reserva de V5 (200)
+  type: http
+  seq: 78
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{bqReservaV5Id}}/cancelar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "motivo": "Limpieza E2E RF-06"
+  }
+}
+
+tests {
+  test("Limpieza: la reserva queda Cancelada y deja de estar viva", function () {
+    expect(res.getStatus()).to.equal(200);
+    // EstadoReserva.Cancelada: la API serializa el enum como número (5).
+    expect([5, "Cancelada"]).to.include(res.getBody().estado);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

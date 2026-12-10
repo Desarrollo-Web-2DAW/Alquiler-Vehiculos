@@ -1,0 +1,46 @@
+meta {
+  name: 12 - ALTA Y MODIFICACION VEHICULOS
+  seq: 12
+}
+
+auth {
+  mode: inherit
+}
+
+script:pre-request {
+  // Arrange: tokens de los perfiles que usa la carpeta; se renuevan si faltan o van a caducar.
+  const axios = require("axios");
+  const vigente = (token) => {
+    if (!token || token.split(".").length !== 3) return false;
+    try {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(Buffer.from(base64, "base64").toString("utf8")).exp * 1000 > Date.now() + 60000;
+    } catch (e) {
+      return true;
+    }
+  };
+  for (const perfil of ["admin", "trabajador", "cliente"]) {
+    if (vigente(bru.getVar(`${perfil}Token`))) continue;
+    const res = await axios.post(`${bru.getEnvVar("baseUrl")}/api/auth/login`, {
+      email: bru.getEnvVar(`${perfil}Email`), password: bru.getEnvVar(`${perfil}Password`)
+    });
+    bru.setVar(`${perfil}Token`, res.data.token);
+  }
+}
+
+docs {
+  POST y PUT de /api/vehiculo: todas las ramas de VehiculoController.Create/Update y VehiculoService.
+  Ejecutar la carpeta completa y en orden: cada paso usa datos capturados en los anteriores.
+
+  Arrange (CU01–CU07): marca y concesionario propios, una marca y un concesionario dados de baja
+  y la lista de fotos de partida. No se modifica ningún dato semilla.
+  Alta (CU10–CU23): 400 por foto, marca, modelo y concesionario; 201; 409; caché por id y
+  matrícula; y ninguna foto huérfana tras las altas rechazadas.
+  Modificación (CU32–CU53): 404, 400, 409; sin foto (campo desactivado con ~) se conserva
+  la foto actual; vehículo intacto tras los rechazos; cambio de
+  foto (la anterior se borra físicamente: registro y fichero), cambio de matrícula con invalidación
+  de caché y 409 al modificar un vehículo dado de baja, sin dejar la foto subida.
+  Limpieza (CU60–CU62): baja de todo lo creado.
+
+  Los permisos (401/403) de POST y PUT los cubre la carpeta 5 - VEHICULOS por perfil.
+}

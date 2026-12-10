@@ -1,0 +1,44 @@
+meta {
+  name: CLIENTE - Alex inicia sesion
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{alexEmail}}",
+    "password": "{{alexPassword}}"
+  }
+}
+
+script:post-response {
+  test("Login de Alex - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Login de Alex - Recibe su token de cliente", function () {
+    expect(res.getBody().token).to.be.a("string").and.not.be.empty;
+    expect(res.getBody().role).to.equal("Cliente");
+  });
+
+  if (res.getStatus() === 200) bru.setVar("alexToken", res.getBody().token);
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-16. Alex inicia sesión y recibe su JWT de cliente para el resto de la historia.
+}

@@ -1,0 +1,20 @@
+meta {
+  name: CU23 - Fotos tras las altas
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/api/fotos
+  body: none
+  auth: none
+}
+
+tests {
+  test("Solo quedan las fotos de las dos altas correctas", function () {
+    expect(res.getStatus()).to.equal(200);
+    const esperadas = [...bru.getVar("fotosAntesCU"), bru.getVar("fotoA"), bru.getVar("fotoB")].sort();
+    expect(res.getBody().map(f => f.nombre).sort()).to.deep.equal(esperadas);
+    bru.setVar("fotosTrasAltasCU", esperadas);
+  });
+}

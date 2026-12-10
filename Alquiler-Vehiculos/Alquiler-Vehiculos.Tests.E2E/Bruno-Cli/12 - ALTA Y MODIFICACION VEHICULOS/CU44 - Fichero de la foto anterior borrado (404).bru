@@ -1,0 +1,21 @@
+meta {
+  name: CU44 - Fichero de la foto anterior borrado (404)
+  type: http
+  seq: 44
+}
+
+get {
+  url: {{baseUrl}}/api/fotos/historico/{{fotoA}}/archivo
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+tests {
+  test("El fichero de la foto anterior tampoco se puede descargar", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

@@ -1,0 +1,47 @@
+meta {
+  name: CLIENTE - Alex quiere el mismo coche que Bea en las mismas fechas
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "vehiculoId": "{{vehiculoBeaId}}",
+    "fechaRecogida": "{{recogida}}",
+    "fechaDevolucion": "{{devolucion}}"
+  }
+}
+
+script:post-response {
+  test("Alex quiere el mismo coche que Bea en las mismas fechas - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("Alex quiere el mismo coche que Bea en las mismas fechas - Codigo VEHICULO_NO_DISPONIBLE", function () {
+    expect(res.getBody().code).to.equal("VEHICULO_NO_DISPONIBLE");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-30, CU-15. El vehículo ya está retenido por una reserva viva: 409 con el detalle de los alternativos disponibles.
+}

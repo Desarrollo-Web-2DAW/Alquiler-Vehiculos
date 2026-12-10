@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cliente SignalR — Alquiler de Vehículos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.0/dist/browser/signalr.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #334155;
+      --border: #475569;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    h1 { font-size: 1.35rem; font-weight: 700; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+
+    .badge.connected { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+    .badge.connecting { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .badge.error { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 14px;
+      color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.88; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: var(--surface-alt); color: var(--text); }
+
+    .feedback {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+
+    .feedback.err { color: var(--danger); }
+    .feedback.ok { color: var(--success); }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    #notifications-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      padding: 16px 0;
+      text-align: center;
+    }
+
+    .notification-item {
+      background: var(--bg);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .notification-item.taller { border-left-color: var(--warning); }
+    .notification-item.caducada { border-left-color: var(--danger); }
+    .notification-item.disponible { border-left-color: var(--success); }
+
+    .notification-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
+
+    .notification-title { font-weight: 700; font-size: 0.95rem; }
+    .notification-date { color: var(--muted); font-size: 0.78rem; }
+    .notification-body { font-size: 0.9rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Notificaciones en tiempo real — SignalR (RF-37)</h1>
+        <p class="subtitle">Hub: <code>/hubs/notificaciones</code> · Alquiler-Vehículos API</p>
+      </div>
+      <span id="connection-status" class="badge">Desconectado</span>
+    </header>
+
+    <section class="card">
+      <h2>1. Conexión y autenticación (Trabajador / Responsable / Admin)</h2>
+      <div class="grid">
+        <label>
+          URL base de la API
+          <input id="api-url" type="url" value="http://localhost:5216" placeholder="http://localhost:5216 o http://localhost:8080" />
+        </label>
+        <label>
+          Email del personal
+          <input id="email" type="email" value="trabajador@alquiler.local" />
+        </label>
+        <label>
+          Contraseña
+          <input id="password" type="password" value="Trabajador12345!" />
+        </label>
+      </div>
+      <label style="margin-bottom: 12px;">
+        Token JWT (se rellena automáticamente al hacer login o puedes pegarlo manualmente)
+        <input id="jwt-token" type="text" placeholder="eyJhbGciOiJIUzI1NiIs..." />
+      </label>
+      <div class="actions">
+        <button id="btn-login-connect" class="btn-primary">Iniciar sesión y conectar</button>
+        <button id="btn-connect-token" class="btn-secondary">Conectar con token</button>
+        <button id="btn-disconnect" class="btn-danger" disabled>Desconectar</button>
+      </div>
+      <div id="feedback" class="feedback"></div>
+    </section>
+
+    <section class="card">
+      <div class="log-header">
+        <h2 style="margin: 0;">2. Eventos recibidos en vivo</h2>
+        <button id="btn-clear" class="btn-secondary">Limpiar</button>
+      </div>
+      <div id="notifications-container" role="log" aria-live="polite" aria-relevant="additions">
+        <p class="empty">Esperando notificaciones del hub <code>/hubs/notificaciones</code>...</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    "use strict";
+
+    const statusBadge = document.getElementById("connection-status");
+    const apiUrlInput = document.getElementById("api-url");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const tokenInput = document.getElementById("jwt-token");
+    const feedback = document.getElementById("feedback");
+    const container = document.getElementById("notifications-container");
+    const btnLoginConnect = document.getElementById("btn-login-connect");
+    const btnConnectToken = document.getElementById("btn-connect-token");
+    const btnDisconnect = document.getElementById("btn-disconnect");
+    const btnClear = document.getElementById("btn-clear");
+
+    let connection = null;
+
+    function setStatus(text, stateClass = "") {
+      statusBadge.textContent = text;
+      statusBadge.className = `badge ${stateClass}`.trim();
+    }
+
+    function setFeedback(text, kind = "") {
+      feedback.textContent = text;
+      feedback.className = `feedback ${kind}`.trim();
+    }
+
+    function addNotification(title, message, date = new Date(), variant = "") {
+      const empty = container.querySelector(".empty");
+      if (empty) empty.remove();
+
+      const item = document.createElement("div");
+      item.className = `notification-item ${variant}`.trim();
+
+      const top = document.createElement("div");
+      top.className = "notification-top";
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "notification-title";
+      titleEl.textContent = title;
+
+      const dateEl = document.createElement("span");
+      dateEl.className = "notification-date";
+      dateEl.textContent = new Date(date).toLocaleString("es-ES");
+
+      const bodyEl = document.createElement("p");
+      bodyEl.className = "notification-body";
+      bodyEl.textContent = message;
+
+      top.append(titleEl, dateEl);
+      item.append(top, bodyEl);
+      container.prepend(item);
+    }
+
+    async function disconnect() {
+      if (connection) {
+        try {
+          await connection.stop();
+        } catch (err) {
+          console.error(err);
+        }
+        connection = null;
+      }
+      setStatus("Desconectado");
+      btnDisconnect.disabled = true;
+    }
+
+    async function connectWithJwt(token) {
+      await disconnect();
+
+      const baseUrl = apiUrlInput.value.trim().replace(/\/+$/, "");
+      const hubUrl = `${baseUrl}/hubs/notificaciones`;
+
+      connection = new signalR.HubConnectionBuilder()
+        .withUrl(hubUrl, {
+          accessTokenFactory: () => token
+        })
+        .withAutomaticReconnect()
+        .build();
+
+      connection.onreconnecting(() => setStatus("Reconectando...", "connecting"));
+      connection.onreconnected(() => setStatus("Conectado", "connected"));
+      connection.onclose(() => {
+        setStatus("Desconectado");
+        btnDisconnect.disabled = true;
+      });
+
+      // Eventos definidos en NotificacionEventos.cs
+      connection.on("ReservaCreada", (data) => {
+        const msg = data?.codigo
+          ? `Reserva ${data.codigo} creada para el vehículo ${data.matricula ?? data.vehiculoId} (${data.estado ?? "Pendiente"}).`
+          : JSON.stringify(data);
+        addNotification("Nueva reserva", msg, data?.fecha ?? new Date());
+      });
+
+      connection.on("EstadoReservaCambiado", (data) => {
+        const msg = data?.codigo
+          ? `Reserva ${data.codigo}: ${data.estadoAnterior} → ${data.estadoNuevo}${data.motivo ? ` (${data.motivo})` : ""}.`
+          : JSON.stringify(data);
+        addNotification("Estado de reserva actualizado", msg, data?.fecha ?? new Date());
+      });
+
+      connection.on("VehiculoDisponible", (data) => {
+        const msg = data?.vehiculoId
+          ? `El vehículo ${data.vehiculoId} vuelve a estar disponible para alquilar.`
+          : JSON.stringify(data);
+        addNotification("Vehículo disponible", msg, data?.fecha ?? new Date(), "disponible");
+      });
+
+      connection.on("ReservaCaducada", (data) => {
+        const msg = data?.codigo
+          ? `La reserva ${data.codigo} (${data.matricula ?? data.vehiculoId}) ha caducado por falta de pago.`
+          : JSON.stringify(data);
+        addNotification("Reserva caducada", msg, data?.fecha ?? new Date(), "caducada");
+      });
+
+      connection.on("VehiculoEntradaTaller", (data) => {
+        const msg = data?.vehiculoId
+          ? `El vehículo ${data.vehiculoId} ha entrado en taller. Trabajo: ${data.descripcion ?? "-"}`
+          : JSON.stringify(data);
+        addNotification("Entrada en taller", msg, data?.fecha ?? new Date(), "taller");
+      });
+
+      connection.on("VehiculoSalidaTaller", (data) => {
+        const msg = data?.vehiculoId
+          ? `El vehículo ${data.vehiculoId} ha salido de taller. Trabajo: ${data.descripcion ?? "-"}`
+          : JSON.stringify(data);
+        addNotification("Salida de taller", msg, data?.fecha ?? new Date(), "taller");
+      });
+
+      try {
+        setStatus("Conectando...", "connecting");
+        setFeedback(`Conectando a ${hubUrl}...`);
+        await connection.start();
+        setStatus("Conectado", "connected");
+        setFeedback(`Conectado al hub ${hubUrl}`, "ok");
+        btnDisconnect.disabled = false;
+      } catch (err) {
+        console.error("Error SignalR:", err);
+        setStatus("Error de conexión", "error");
+        setFeedback(`No se pudo conectar: ${err.message}`, "err");
+        btnDisconnect.disabled = true;
+      }
+    }
+
+    btnLoginConnect.addEventListener("click", async () => {
+      const baseUrl = apiUrlInput.value.trim().replace(/\/+$/, "");
+      try {
+        setFeedback("Iniciando sesión...");
+        const response = await fetch(`${baseUrl}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            password: passwordInput.value
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Login fallido (HTTP ${response.status})`);
+        }
+
+        const data = await response.json();
+        const token = data.token ?? data.accessToken;
+        if (!token) {
+          throw new Error("La respuesta de login no devolvió un token JWT.");
+        }
+
+        tokenInput.value = token;
+        await connectWithJwt(token);
+      } catch (err) {
+        setStatus("Error", "error");
+        setFeedback(err.message, "err");
+      }
+    });
+
+    btnConnectToken.addEventListener("click", async () => {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        setFeedback("Introduce primero un token JWT válido.", "err");
+        return;
+      }
+      await connectWithJwt(token);
+    });
+
+    btnDisconnect.addEventListener("click", () => disconnect());
+
+    btnClear.addEventListener("click", () => {
+      container.innerHTML = '<p class="empty">Esperando notificaciones del hub <code>/hubs/notificaciones</code>...</p>';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+meta {
+  name: [380] VALORACIONES - Paginado de vehiculos incluye la valoracion (200)
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/vehiculo/paged?page=1&pageSize=1000
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  test("Paginado de vehículos - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Paginado de vehículos - El vehículo valorado trae la valoración", function () {
+    const valorado = res.getBody().items.find(v => v.id === bru.getVar("valVehiculoId"));
+    expect(valorado, "vehículo valorado en la página").to.not.be.undefined;
+    const mia = valorado.valoraciones.find(v => v.id === bru.getVar("valoracionId"));
+    expect(mia, "valoración en el vehículo").to.not.be.undefined;
+    expect(mia.puntuacion).to.equal(4);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  GET /api/vehiculo/paged con una página que abarca toda la flota de pruebas.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: SIN SESION - Alex mira si el Grand Scenic esta libre
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/disponibilidad/{{matriculaAlex}}?fechaRecogida={{recogida}}&fechaDevolucion={{devolucion}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Disponibilidad por matricula - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Disponibilidad por matricula - Esta libre", function () {
+    const body = res.getBody();
+    expect(body.disponible).to.equal(true);
+    expect(body.matricula).to.equal(bru.getEnvVar("matriculaAlex"));
+    bru.setVar("vehiculoAlexId", body.vehiculoId);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-26. Disponibilidad exacta de un vehículo concreto por su matrícula (formato 1234BCD, RF-02).
+}

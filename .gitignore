@@ -1,0 +1,76 @@
+# Archivos de compilación
+bin/
+obj/
+out/
+
+# Configuración de IDEs
+.idea/
+.vs/
+*.sln.iml
+*.DotSettings.user
+
+# Archivos temporales o locales
+.env
+.env.*
+!.env.example
+!.env.prod.example
+*.user
+*.suo
+*.userprefs
+*.log
+*.dbmdl
+*.cache
+*.pdb
+
+# Paquetes y artefactos de NuGet
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+project.assets.json
+packages/
+artifacts/
+
+# Publicaciones y resultados de test
+publish/
+TestResults/
+logs/
+BenchmarkDotNet.Artifacts/
+
+# Informe de cobertura generado
+coveragereport/
+[Cc]overage/
+
+# Archivos específicos de Visual Studio
+*.csproj.user
+.vshistory/
+
+# Otros
+# OpenCode - nunca subir a GitHub
+.opencode
+.opencode/
+**/.opencode/**
+*.tmp
+*.bak
+
+
+# OpenCode (carpetas, configuraciones y archivos relacionados)
+.[Oo][Pp][Ee][Nn][Cc][Oo][Dd][Ee]*
+[Oo][Pp][Ee][Nn][Cc][Oo][Dd][Ee]*
+
+# Agentes e instrucciones
+.[Aa][Gg][Ee][Nn][Tt][Ss]/
+[Aa][Gg][Ee][Nn][Tt][Ss]/
+[Aa][Gg][Ee][Nn][Tt][Ss].*
+
+# Skills
+.[Ss][Kk][Ii][Ll][Ll][Ss]/
+[Ss][Kk][Ii][Ll][Ll][Ss]/
+[Ss][Kk][Ii][Ll][Ll].md
+
+# Archivos subidos en runtime (las imágenes semilla viven en Data/Seed/SeedImages/)
+Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/*
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/.gitkeep
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/
+Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/*
+!Alquiler-Vehiculos/Alquiler-Vehiculos.Back/uploads/vehiculos/.gitkeep

@@ -1,0 +1,23 @@
+meta {
+  name: [415] EXTRAS - Listar publicos sin token (200)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/Extra
+  body: none
+  auth: none
+}
+
+tests {
+  test("Listar extras sin token - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array").and.not.be.empty;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

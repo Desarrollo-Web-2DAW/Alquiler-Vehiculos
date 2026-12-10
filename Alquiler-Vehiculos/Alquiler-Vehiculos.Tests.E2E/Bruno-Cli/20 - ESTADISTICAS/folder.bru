@@ -1,0 +1,17 @@
+meta {
+  name: 20 - ESTADISTICAS
+  seq: 20
+}
+
+auth {
+  mode: inherit
+}
+
+script:pre-request {
+  const ahora = new Date();
+  const anio = ahora.getUTCFullYear();
+  const mes = String(ahora.getUTCMonth() + 1).padStart(2, "0");
+  const dia = String(ahora.getUTCDate()).padStart(2, "0");
+  bru.setVar("periodoActual", `${anio}-${mes}`);
+  bru.setVar("fechaActual", `${anio}-${mes}-${dia}`);
+}

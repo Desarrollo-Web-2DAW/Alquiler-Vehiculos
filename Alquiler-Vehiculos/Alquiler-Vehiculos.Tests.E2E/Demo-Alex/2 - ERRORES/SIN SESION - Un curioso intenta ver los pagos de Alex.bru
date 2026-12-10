@@ -1,0 +1,26 @@
+meta {
+  name: SIN SESION - Un curioso intenta ver los pagos de Alex
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/pagos
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Un curioso intenta ver los pagos de Alex - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46. El público no ve reservas ni pagos de nadie.
+}

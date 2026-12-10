@@ -1,0 +1,26 @@
+meta {
+  name: [418] EXTRAS - Baja logica como Admin (200)
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/api/Extra/{{extraCreadoId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja logica extra como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

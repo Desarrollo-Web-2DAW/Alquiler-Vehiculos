@@ -1,0 +1,19 @@
+meta {
+  name: F12 - Nombre invalido
+  type: http
+  seq: 12
+}
+get {
+  url: {{baseUrl}}/api/fotos/invalida..jpg
+  body: none
+  auth: none
+}
+tests {
+  // Assert: un nombre que no es de foto (contiene "..") se trata como cualquier identificador
+  // inexistente: 404, sin error de servidor. El nombre solo se busca en la base de datos y el
+  // fichero se sirve con el nombre guardado, así que no permite salir de la carpeta.
+  test("404 como foto inexistente, no error de servidor", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().code).to.equal("FOTO_NO_ENCONTRADA");
+  });
+}

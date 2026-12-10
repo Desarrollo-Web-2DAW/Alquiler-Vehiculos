@@ -1,0 +1,34 @@
+meta {
+  name: [031] CLIENTES - Consultar propio como Cliente (200)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/clientes/{{clienteSemillaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Consultar propio como Cliente - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Consultar propio como Cliente - Es su propio cliente", function () {
+    expect(res.getBody().email).to.equal(bru.getEnvVar("clienteEmail"));
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46: un cliente consulta lo suyo.
+}

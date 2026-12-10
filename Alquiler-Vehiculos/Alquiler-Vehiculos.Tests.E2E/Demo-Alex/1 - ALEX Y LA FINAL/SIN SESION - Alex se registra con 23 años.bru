@@ -1,0 +1,53 @@
+meta {
+  name: SIN SESION - Alex se registra con 23 años
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/signup
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{alexEmail}}",
+    "password": "{{alexPassword}}",
+    "nombre": "{{alexNombre}}",
+    "apellidos": "{{alexApellidos}}",
+    "telefono": "{{alexTelefono}}",
+    "fechaNacimiento": "{{alexNacimiento}}",
+    "dni": "{{alexDni}}"
+  }
+}
+
+script:post-response {
+  test("Alta de Alex - Registrado (o ya lo estaba)", function () {
+    const st = res.getStatus();
+    expect([201, 409]).to.include(st);
+    if (st === 409) expect(res.getBody().code).to.equal("EMAIL_DUPLICADO");
+  });
+
+  test("Alta de Alex - Cliente con token, o ya existente", function () {
+    if (res.getStatus() === 201) {
+      expect(res.getBody().token).to.be.a("string").and.not.be.empty;
+      expect(res.getBody().role).to.equal("Cliente");
+    }
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-13, RF-16, RF-46. Alta pública de cliente con DNI válido (ocho dígitos y letra calculada con módulo 23).
+  Datos fijos de la presentación: Alex Ruiz Campos, DNI 71234567W, nacido el 14/03/2004 (23 años el día de la recogida).
+  Con la base limpia devuelve 201. Si ya se pasó antes, devuelve 409 EMAIL_DUPLICADO y la petición siguiente inicia sesión.
+}

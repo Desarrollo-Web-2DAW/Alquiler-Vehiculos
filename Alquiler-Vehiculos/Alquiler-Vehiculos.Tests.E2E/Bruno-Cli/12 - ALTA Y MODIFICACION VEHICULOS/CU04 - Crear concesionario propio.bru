@@ -1,0 +1,26 @@
+meta {
+  name: CU04 - Crear concesionario propio
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/concesionario
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  { "nombre": "{{marcaCU}} concesionario", "ciudad": "Leganés", "telefono": "{{telefonoCU}}", "email": "cu@concesionario.example" }
+}
+
+tests {
+  test("Concesionario propio creado", function () {
+    expect(res.getStatus()).to.equal(201);
+    bru.setVar("concesionarioCUId", res.getBody().id);
+  });
+}

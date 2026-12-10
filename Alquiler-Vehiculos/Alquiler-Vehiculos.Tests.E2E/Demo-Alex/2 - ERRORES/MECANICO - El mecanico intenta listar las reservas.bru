@@ -1,0 +1,30 @@
+meta {
+  name: MECANICO - El mecanico intenta listar las reservas
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/reservas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+script:post-response {
+  test("El mecanico intenta listar las reservas - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46. El mecánico trabaja en el taller: no gestiona reservas.
+}

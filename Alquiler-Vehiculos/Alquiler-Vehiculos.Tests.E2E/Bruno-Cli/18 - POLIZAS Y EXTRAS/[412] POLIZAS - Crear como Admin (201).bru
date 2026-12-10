@@ -1,0 +1,46 @@
+meta {
+  name: [412] POLIZAS - Crear como Admin (201)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/Poliza
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "nombre": "{{polizaE2eNombre}}",
+    "descripcion": "Cobertura ampliada de pruebas E2E",
+    "incrementoDiario": 12.5,
+    "activo": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("polizaE2eNombre", `Poliza E2E ${Date.now()}`);
+}
+
+tests {
+  test("Crear poliza como Admin - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("Crear poliza como Admin - Guarda ID", function () {
+    const body = res.getBody();
+    expect(body.id).to.be.a("string").and.not.be.empty;
+    expect(body.incrementoDiario).to.equal(12.5);
+    bru.setVar("polizaCreadaId", body.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,32 @@
+meta {
+  name: [375] VALORACIONES - Obtener por reserva (200)
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/api/valoraciones/reserva/{{valReservaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Obtener por reserva - Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Obtener por reserva - Es la valoración creada", function () {
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getVar("valoracionId"));
+    expect(body.puntuacion).to.equal(4);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,30 @@
+meta {
+  name: CLIENTE - Bea intenta registrar ella misma la recogida
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+script:post-response {
+  test("Bea intenta registrar ella misma la recogida - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46. Marcar recogidas y devoluciones es cosa del personal de la oficina.
+}

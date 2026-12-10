@@ -1,0 +1,30 @@
+meta {
+  name: [167] RESERVAS - Acceso denegado a Mecanico (403)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/reservas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+script:post-response {
+  test("Acceso como Mecánico - Status 403 Forbidden", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-12, RF-46: un mecánico no tiene acceso al módulo de reservas ni pagos (403 Forbidden).
+}

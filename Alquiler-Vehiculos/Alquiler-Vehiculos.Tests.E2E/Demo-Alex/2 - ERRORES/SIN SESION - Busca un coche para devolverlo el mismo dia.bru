@@ -1,0 +1,36 @@
+meta {
+  name: SIN SESION - Busca un coche para devolverlo el mismo dia
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/disponibilidad?fechaRecogida={{errRecogida}}&fechaDevolucion={{errDevolucion}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const hoy = new Date();
+  const base = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + 28, 10, 0, 0));
+  const hasta = (4 - base.getUTCDay() + 7) % 7;
+  const recogida = new Date(base.getTime() + (hasta + 0) * 86400000);
+  const devolucion = new Date(recogida.getTime() + 4 * 3600000);
+  bru.setVar("errRecogida", recogida.toISOString());
+  bru.setVar("errDevolucion", devolucion.toISOString());
+}
+
+script:post-response {
+  test("Busca un coche para devolverlo el mismo dia - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-19, CU-25. La devolución no puede ser el mismo día que la recogida: el mínimo es un día.
+}

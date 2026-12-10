@@ -1,0 +1,43 @@
+meta {
+  name: [424] TALLER - Abrir parte vehiculo no disponible o con reservas (409)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/taller/partes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+body:json {
+  {
+    "vehiculoId": "{{vehiculoOcupadoTallerId}}",
+    "descripcion": "Intento de entrada en taller con alquiler activo (RF-07)"
+  }
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
+  const resp = await axios.get(`${baseUrl}/api/vehiculo`, {
+    headers: { Authorization: `Bearer ${bru.getVar("adminToken")}` }
+  });
+  const ocupado = resp.data.find(v => v.matricula === "0123NPR" || v.estado === "EnAlquiler" || v.estado === "Reservado");
+  bru.setVar("vehiculoOcupadoTallerId", ocupado ? ocupado.id : "");
+}
+
+tests {
+  test("Abrir parte sobre vehiculo ocupado (RF-07) - Status 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

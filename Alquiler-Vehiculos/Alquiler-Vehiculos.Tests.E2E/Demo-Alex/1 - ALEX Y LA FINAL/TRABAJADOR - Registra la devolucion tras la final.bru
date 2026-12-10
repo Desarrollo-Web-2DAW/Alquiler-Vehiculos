@@ -1,0 +1,48 @@
+meta {
+  name: TRABAJADOR - Registra la devolucion tras la final
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/devolver
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "fechaDevolucionReal": "{{devolucion}}",
+    "observaciones": "Devuelto a su hora y sin incidencias"
+  }
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Devolucion - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Devolucion - La reserva queda Finalizada", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("Finalizada");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-04, RF-33. EnCurso -> Finalizada. El coche vuelve a Disponible si no tiene más reservas vivas y sale el correo con el resumen y el coste final.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: SIN SESION - Bea busca que coche queda libre esas fechas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/disponibilidad?fechaRecogida={{recogida}}&fechaDevolucion={{devolucion}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  test("Disponibilidad para Bea - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Disponibilidad para Bea - Queda alguna categoria", function () {
+    const libres = res.getBody()
+      .filter(c => c.unidadesLibres > 0 && c.categoria !== bru.getEnvVar("categoriaAlex"))
+      .map(c => c.categoria);
+    expect(libres).to.not.be.empty;
+    bru.setVar("categoriaBea", libres[0]);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: Bea mira qué categorías quedan libres ese fin de semana (sin filtro de categoría).
+}

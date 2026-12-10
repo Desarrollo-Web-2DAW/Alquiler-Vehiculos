@@ -1,0 +1,48 @@
+meta {
+  name: CU42 - Actualizar A como Trabajador (200)
+  type: http
+  seq: 42
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaA}}
+  marca: {{marcaCU}}
+  modelo: Modelo Dos
+  acriss: ILAH
+  color: Negro
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 2000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  test("El Trabajador modifica: 200 con los datos y una foto nueva", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getVar("vehiculoAId"));
+    expect(body.matricula).to.equal(bru.getVar("matriculaA"));
+    expect(body.modelo).to.equal("Modelo Dos");
+    expect(body.kilometraje).to.equal(2000);
+    expect(body.color).to.equal("Negro");
+    expect(body.estado).to.equal("Disponible");
+    expect(body.isActivo).to.equal(true);
+    const foto = body.fotoRuta.split("/").pop();
+    expect(foto).to.not.equal(bru.getVar("fotoA"));
+    bru.setVar("fotoA2", foto);
+  });
+}

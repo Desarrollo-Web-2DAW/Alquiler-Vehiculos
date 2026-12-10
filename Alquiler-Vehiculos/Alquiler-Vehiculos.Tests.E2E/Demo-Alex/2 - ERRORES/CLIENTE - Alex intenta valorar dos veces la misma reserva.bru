@@ -1,0 +1,42 @@
+meta {
+  name: CLIENTE - Alex intenta valorar dos veces la misma reserva
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "reservaId": "{{reservaAlexId}}",
+    "puntuacion": 5,
+    "texto": "Otra vez de cinco estrellas"
+  }
+}
+
+script:post-response {
+  test("Alex intenta valorar dos veces la misma reserva - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-29. Una sola valoración por reserva.
+}

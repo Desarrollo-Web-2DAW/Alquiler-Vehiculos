@@ -1,0 +1,55 @@
+meta {
+  name: [041] CLIENTES - CU-19 Alta propia (201)
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/auth/signup
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{clienteBajaEmail}}",
+    "password": "Password123!",
+    "nombre": "Ana",
+    "apellidos": "Baja Propia",
+    "telefono": "622333444",
+    "fechaNacimiento": "1990-05-05",
+    "dni": "{{clienteBajaDni}}"
+  }
+}
+
+script:pre-request {
+  const ts = Date.now();
+  const num = 10000000 + (ts % 89999999);
+  const letras = "TRWAGMYFPDXBNJZSQVHLCKE";
+  const dni = String(num) + letras[num % 23];
+  bru.setVar("clienteBajaEmail", `baja.${ts}@clientes.test`);
+  bru.setVar("clienteBajaDni", dni);
+}
+
+script:post-response {
+  test("CU-19 Alta propia - Status 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  if (res.getStatus() === 201) {
+    bru.setVar("clienteBajaToken", res.getBody().token);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-19: un cliente se da de alta por sí mismo. Guarda clienteBajaToken.
+}

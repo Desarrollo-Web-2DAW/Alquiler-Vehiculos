@@ -1,0 +1,34 @@
+meta {
+  name: [366] VALORACIONES - Crear sin token (401)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/valoraciones
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "reservaId": "{{valReservaId}}",
+    "puntuacion": 5,
+    "texto": "Sin autenticar"
+  }
+}
+
+script:post-response {
+  test("Sin token - Status 401 Unauthorized", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Las valoraciones requieren usuario autenticado.
+}

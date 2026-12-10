@@ -1,0 +1,50 @@
+meta {
+  name: CU16 - Crear vehiculo A (201)
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/vehiculo
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaA}}
+  marca: {{marcaCU}}
+  modelo: Modelo Uno
+  acriss: ILAH
+  color: Blanco
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  test("Alta correcta: 201 con el vehículo creado", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.id).to.match(/^[A-Za-z0-9_-]{11}$/);
+    expect(body.matricula).to.equal(bru.getVar("matriculaA"));
+    expect(body.marca).to.equal(bru.getVar("marcaCU"));
+    expect(body.modelo).to.equal("Modelo Uno");
+    expect(body.concesionario).to.equal(bru.getVar("concesionarioCUId"));
+    expect(body.kilometraje).to.equal(1000);
+    expect(body.estado).to.equal("Disponible");
+    expect(body.isActivo).to.equal(true);
+    expect(body.fotoRuta).to.match(/^\/uploads\/vehiculos\/.+\.jpg$/);
+    expect(res.getHeader("location")).to.include(body.id);
+    bru.setVar("vehiculoAId", body.id);
+    bru.setVar("fotoA", body.fotoRuta.split("/").pop());
+  });
+}

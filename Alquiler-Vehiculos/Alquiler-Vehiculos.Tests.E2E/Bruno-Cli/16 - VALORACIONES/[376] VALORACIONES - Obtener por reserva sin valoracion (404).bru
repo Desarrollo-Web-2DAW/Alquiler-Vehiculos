@@ -1,0 +1,30 @@
+meta {
+  name: [376] VALORACIONES - Obtener por reserva sin valoracion (404)
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/valoraciones/reserva/11111111-2222-3333-4444-555555555555
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+script:post-response {
+  test("Sin valoración - Status 404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("Sin valoración - Código VALORACION_NOT_FOUND", function () {
+    expect(res.getBody().code).to.equal("VALORACION_NOT_FOUND");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

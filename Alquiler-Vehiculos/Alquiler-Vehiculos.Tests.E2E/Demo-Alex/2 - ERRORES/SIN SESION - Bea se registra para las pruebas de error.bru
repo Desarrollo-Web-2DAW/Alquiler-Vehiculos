@@ -1,0 +1,52 @@
+meta {
+  name: SIN SESION - Bea se registra para las pruebas de error
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/auth/signup
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "email": "{{beaEmail}}",
+    "password": "Final2026!",
+    "nombre": "Bea",
+    "apellidos": "Soto Lara",
+    "telefono": "633445566",
+    "fechaNacimiento": "1988-09-30",
+    "dni": "{{beaDni}}"
+  }
+}
+
+script:pre-request {
+  const marca = Date.now();
+  const numero = String(10000000 + (marca % 89999999));
+  const letra = "TRWAGMYFPDXBNJZSQVHLCKE"[parseInt(numero, 10) % 23];
+  bru.setVar("beaEmail", `bea.${marca}@alquiler.local`);
+  bru.setVar("beaDni", `${numero}${letra}`);
+}
+
+script:post-response {
+  test("Alta de Bea - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  if (res.getStatus() === 201) bru.setVar("beaToken", res.getBody().token);
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: una clienta nueva para las pruebas de error.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: TRABAJADOR - Entrega las llaves a Alex
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}/recoger
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Recogida - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Recogida - La reserva pasa a EnCurso", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("EnCurso");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-03, RF-33. Confirmada -> EnCurso. El vehículo pasa a EnAlquiler y sale el correo con las instrucciones de recogida.
+}

@@ -1,0 +1,42 @@
+meta {
+  name: CLIENTE - Alex repasa el historial completo de su reserva
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{alexToken}}
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Historial - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Historial - Pendiente, Confirmada, EnCurso y Finalizada, con motivo y fecha", function () {
+    const historial = res.getBody().historialEstados;
+    expect(historial.map(h => nombreEstado(h.estadoNuevo))).to.deep.equal(["Pendiente", "Confirmada", "EnCurso", "Finalizada"]);
+    historial.forEach(h => {
+      expect(h.motivo).to.be.a("string").and.not.be.empty;
+      expect(h.fechaCambio).to.be.a("string").and.not.be.empty;
+    });
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-31, RI-05. Trazabilidad: cada cambio de estado conserva quién lo hizo, cuándo y por qué.
+}

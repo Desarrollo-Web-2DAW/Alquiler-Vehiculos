@@ -1,0 +1,19 @@
+meta {
+  name: CU07 - Capturar fotos de partida
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/fotos
+  body: none
+  auth: none
+}
+
+tests {
+  // Arrange: punto de partida para detectar fotos huérfanas tras las peticiones rechazadas.
+  test("Lista de fotos de partida", function () {
+    expect(res.getStatus()).to.equal(200);
+    bru.setVar("fotosAntesCU", res.getBody().map(f => f.nombre).sort());
+  });
+}

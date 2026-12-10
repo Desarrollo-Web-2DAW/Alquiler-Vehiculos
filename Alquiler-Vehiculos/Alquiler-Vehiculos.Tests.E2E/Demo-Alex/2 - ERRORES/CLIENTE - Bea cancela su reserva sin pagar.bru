@@ -1,0 +1,47 @@
+meta {
+  name: CLIENTE - Bea cancela su reserva sin pagar
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}/cancelar
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "motivo": "Cambio de planes"
+  }
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Cancelacion de Bea - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Cancelacion de Bea - Queda Cancelada", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("Cancelada");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-05. Cancelación antes de pagar: se libera el coche y no hay dinero que devolver. Además deja limpio el entorno.
+}

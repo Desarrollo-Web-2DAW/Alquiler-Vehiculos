@@ -1,0 +1,30 @@
+meta {
+  name: CLIENTE - Bea intenta ver la reserva de Alex
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/{{reservaAlexId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+script:post-response {
+  test("Bea intenta ver la reserva de Alex - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46. Un cliente identificado no ve las reservas de otros clientes.
+}

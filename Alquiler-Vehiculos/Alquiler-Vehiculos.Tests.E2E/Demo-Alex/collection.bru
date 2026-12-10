@@ -1,0 +1,32 @@
+meta {
+  name: Presentacion - Alex y la final
+}
+
+auth {
+  mode: none
+}
+
+script:post-response {
+  if (res.getStatus() >= 500) {
+    console.log("Error 5xx: " + JSON.stringify(res.getBody()));
+  }
+}
+
+docs {
+  Colección para la defensa de la Práctica 4.
+
+  1. Arranca la API en Development (con la semilla cargada) y elige el entorno `local`.
+  2. Abre el Runner y lanza la colección entera.
+  3. Durante la presentación, abre cada petición y enseña la respuesta y la pestaña Docs.
+
+  Carpetas:
+  - `0 - SESIONES`: el trabajador y el mecánico de la semilla inician sesión.
+  - `1 - ALEX Y LA FINAL`: la historia completa, todo sale bien.
+  - `2 - MARCOS SE ECHA ATRAS`: reserva pagada que se cancela con reembolso (CU-09).
+  - `3 - ERRORES`: lo que la API no deja hacer, con el código correcto.
+  - `4 - EXTRA - CORREOS EN MAILPIT`: opcional, solo si la API envía a Mailpit.
+
+  Los datos de Alex y las fechas son fijos (entorno `local`) y coinciden con la presentación:
+  jueves 6 de mayo de 2027 a las 10:00 → lunes 10 de mayo a las 10:00, 402,00 € en total.
+  Si Alex ya existe, el alta da 409 y la petición siguiente inicia sesión con él.
+}

@@ -1,0 +1,58 @@
+meta {
+  name: [068] VEHICULOS - Restaurar como Admin (200)
+  type: http
+  seq: 47
+}
+
+patch {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoCreadoId}}/restore
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  // RF-48: tras restaurar el vehículo, su foto debe seguir accesible para el público.
+  // Se descarga por el endpoint público con el nombre que devuelve la restauración (fotoRuta).
+  const axios = require("axios");
+  const ruta = res.getBody() && res.getBody().fotoRuta;
+  bru.setVar("restauradoFotoRuta", ruta || "");
+  if (ruta) {
+    const nombre = ruta.split("/").pop();
+    const baseUrl = bru.getEnvVar("baseUrl") || bru.getVar("baseUrl");
+    const descarga = await axios.get(`${baseUrl}/api/fotos/${nombre}/archivo`, {
+      responseType: "arraybuffer",
+      validateStatus: () => true
+    });
+    bru.setVar("restauradoFotoStatus", descarga.status);
+    const contentLength = descarga.headers && Number(descarga.headers["content-length"]);
+    const dataBytes = descarga.data ? (descarga.data.byteLength ?? descarga.data.length ?? 0) : 0;
+    bru.setVar("restauradoFotoBytes", contentLength || dataBytes || 0);
+  }
+}
+
+tests {
+  test("Restaurar como Admin - Status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Restaurar como Admin - Contenido de la respuesta", function () {
+    expect(res.getBody().id).to.equal(bru.getVar("vehiculoCreadoId"));
+    expect(res.getBody().isActivo).to.equal(true);
+    expect(res.getBody().estado).to.equal("Disponible");
+  });
+
+  test("Restaurar como Admin - La foto del vehículo restaurado sigue siendo pública (RF-48)", function () {
+    expect(bru.getVar("restauradoFotoRuta")).to.be.a("string").and.include("/vehiculos/");
+    expect(bru.getVar("restauradoFotoStatus")).to.equal(200);
+    expect(bru.getVar("restauradoFotoBytes")).to.be.above(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

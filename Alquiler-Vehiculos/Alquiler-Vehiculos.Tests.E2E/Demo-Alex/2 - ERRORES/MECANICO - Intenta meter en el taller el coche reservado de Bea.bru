@@ -1,0 +1,41 @@
+meta {
+  name: MECANICO - Intenta meter en el taller el coche reservado de Bea
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/taller/partes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{mecanicoToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "vehiculoId": "{{vehiculoBeaId}}",
+    "descripcion": "Ruido en la suspension"
+  }
+}
+
+script:post-response {
+  test("Intenta meter en el taller el coche reservado de Bea - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-07. Un vehículo con reservas vivas no puede ir al taller a ciegas: primero hay que resolver esas reservas.
+}

@@ -1,0 +1,86 @@
+name: CI — Build y Tests
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  build-and-unit-tests:
+    name: Compilación y Tests Unitarios (.NET 10)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restaurar dependencias NuGet
+        run: dotnet restore Alquiler-Vehiculos/Alquiler-Vehiculos.slnx
+
+      - name: Compilar solución (Release)
+        run: dotnet build Alquiler-Vehiculos/Alquiler-Vehiculos.slnx --configuration Release --no-restore
+
+      - name: Ejecutar tests unitarios
+        run: >
+          dotnet test Alquiler-Vehiculos/Alquiler-Vehiculos.Tests/Alquiler-Vehiculos.Tests.csproj
+          --configuration Release
+          --no-build
+          --filter "FullyQualifiedName~.Unit."
+          --logger "trx;LogFileName=unit-tests.trx"
+          --results-directory TestResults
+
+      - name: Publicar informe de tests (TRX)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: TestResults/unit-tests.trx
+          if-no-files-found: ignore
+
+  publish-docker-image:
+    name: Construir y Publicar Imagen Docker (GHCR)
+    needs: build-and-unit-tests
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Iniciar sesión en GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extraer metadatos y etiquetas de imagen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/desarrollo-web-2daw/alquiler-vehiculos-api
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Construir y publicar imagen multi-stage
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BUILD_CONFIGURATION=Release
+

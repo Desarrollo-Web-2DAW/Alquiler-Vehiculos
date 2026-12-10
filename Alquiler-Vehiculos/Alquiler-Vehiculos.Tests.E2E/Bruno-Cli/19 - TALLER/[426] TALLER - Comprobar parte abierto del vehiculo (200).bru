@@ -1,0 +1,27 @@
+meta {
+  name: [426] TALLER - Comprobar parte abierto del vehiculo (200)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/taller/vehiculos/{{vehiculoTallerId}}/partes/abiertos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+tests {
+  test("Comprobar parte abierto del vehiculo - Status 200 y true", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().tienePartesAbiertos).to.equal(true);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

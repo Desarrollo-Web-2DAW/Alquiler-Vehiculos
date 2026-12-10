@@ -1,0 +1,35 @@
+meta {
+  name: F04 - Consultar sin token
+  type: http
+  seq: 4
+}
+get {
+  url: {{baseUrl}}/api/fotos/{{fotoIndependiente}}
+  body: none
+  auth: none
+}
+tests {
+  // Assert: los metadatos del GET son los mismos que devolvió el POST.
+  // Las fechas se comparan con margen: el POST devuelve la fecha generada en .NET
+  // (7 decimales) y el GET la que guarda PostgreSQL (6 decimales); son el mismo instante.
+  const camposFecha = ["createdAt", "updatedAt", "deletedAt"];
+  const MARGEN_MS = 1;
+
+  test("Metadatos públicos de la foto exacta", function () {
+    expect(res.getStatus()).to.equal(200);
+    const esperado = bru.getVar("metadatosIndependiente");
+    const obtenido = res.getBody();
+    expect(Object.keys(obtenido).sort()).to.deep.equal(Object.keys(esperado).sort());
+
+    for (const campo of Object.keys(esperado)) {
+      const valorEsperado = esperado[campo];
+      const valorObtenido = obtenido[campo];
+      if (camposFecha.includes(campo) && valorEsperado !== null && valorObtenido !== null) {
+        expect(new Date(valorObtenido).getTime(), `campo ${campo}`)
+          .to.be.closeTo(new Date(valorEsperado).getTime(), MARGEN_MS);
+      } else {
+        expect(valorObtenido, `campo ${campo}`).to.deep.equal(valorEsperado);
+      }
+    }
+  });
+}

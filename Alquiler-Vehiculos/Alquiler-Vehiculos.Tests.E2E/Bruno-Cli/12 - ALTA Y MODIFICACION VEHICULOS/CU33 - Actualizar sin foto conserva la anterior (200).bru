@@ -1,0 +1,41 @@
+meta {
+  name: CU33 - Actualizar sin foto conserva la anterior (200)
+  type: http
+  seq: 33
+}
+
+put {
+  url: {{baseUrl}}/api/vehiculo/{{vehiculoAId}}
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:multipart-form {
+  ~foto: @file(fixtures/vehiculo.jpg)
+  matricula: {{matriculaA}}
+  marca: {{marcaCU}}
+  modelo: Modelo Uno
+  acriss: ILAH
+  color: Rojo
+  precioBaseDia: 55
+  plazas: 5
+  maleteroLitros: 470
+  autonomiaKm: 900
+  kilometraje: 1000
+  fechaUltimaRevision: 2026-01-15
+  concesionario: {{concesionarioCUId}}
+}
+
+tests {
+  // El campo foto va desactivado (~): no se envía, que es como se manda «sin foto» en multipart.
+  test("Sin foto: 200 conservando la foto actual y guardando el resto de datos", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar("vehiculoAId"));
+    expect(res.getBody().color).to.equal("Rojo");
+    expect(res.getBody().fotoRuta.split("/").pop()).to.equal(bru.getVar("fotoA"));
+  });
+}

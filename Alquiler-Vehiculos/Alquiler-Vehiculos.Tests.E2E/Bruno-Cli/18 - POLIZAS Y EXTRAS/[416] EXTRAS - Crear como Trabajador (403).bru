@@ -1,0 +1,34 @@
+meta {
+  name: [416] EXTRAS - Crear como Trabajador (403)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/Extra
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+
+body:json {
+  {
+    "nombre": "Extra No Autorizado",
+    "descripción": "Intento como trabajador",
+    "precioBaseDia": 5
+  }
+}
+
+tests {
+  test("Crear extra como Trabajador - Status 403", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

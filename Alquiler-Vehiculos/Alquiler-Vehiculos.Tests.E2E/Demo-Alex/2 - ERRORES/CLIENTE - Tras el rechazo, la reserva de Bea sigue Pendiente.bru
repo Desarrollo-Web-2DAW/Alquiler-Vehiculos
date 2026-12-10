@@ -1,0 +1,37 @@
+meta {
+  name: CLIENTE - Tras el rechazo, la reserva de Bea sigue Pendiente
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/reservas/{{reservaBeaId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{beaToken}}
+}
+
+script:post-response {
+  const ESTADOS = ["Pendiente","Confirmada","EnCurso","Finalizada","Caducada","Cancelada","NoPresentado"];
+  const nombreEstado = v => typeof v === "number" ? ESTADOS[v] : v;
+
+  test("Reserva tras el rechazo - Responde correctamente", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Reserva tras el rechazo - Sigue Pendiente, nunca Confirmada sin dinero", function () {
+    expect(nombreEstado(res.getBody().estado)).to.equal("Pendiente");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  CU-11. No hay ninguna reserva Confirmada sin un pago Aprobado; Bea puede reintentar con otra tarjeta durante 30 minutos.
+}

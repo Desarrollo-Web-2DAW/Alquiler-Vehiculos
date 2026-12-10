@@ -1,0 +1,21 @@
+meta {
+  name: V18 - Foto de vehiculo retirado conservada
+  type: http
+  seq: 20
+}
+delete {
+  url: {{baseUrl}}/api/fotos/{{fotoValidacionOriginal}}
+  body: none
+  auth: bearer
+}
+auth:bearer {
+  token: {{trabajadorToken}}
+}
+tests {
+  // Assert: tras retirar el vehículo (V17) su foto se conserva: RF-48 no permite darla de baja
+  // mientras un vehículo la referencie (FotoReferenciada). No queda nada que limpiar.
+  test("Foto de vehículo retirado conservada", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().code).to.equal("FOTO_REFERENCIADA");
+  });
+}

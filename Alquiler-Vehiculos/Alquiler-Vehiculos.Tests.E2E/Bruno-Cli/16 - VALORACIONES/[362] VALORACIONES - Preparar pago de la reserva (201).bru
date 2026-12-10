@@ -1,0 +1,40 @@
+meta {
+  name: [362] VALORACIONES - Preparar pago de la reserva (201)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/reservas/{{valReservaId}}/pagos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{clienteToken}}
+}
+
+body:json {
+  {
+    "tipoMedio": "Credito",
+    "numeroTarjeta": "4242424242424242",
+    "mesCaducidad": 12,
+    "anioCaducidad": 2028,
+    "cvc": "456"
+  }
+}
+
+script:post-response {
+  test("Pagar reserva - Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  Preparación: paga la reserva (Pendiente -> Confirmada).
+}

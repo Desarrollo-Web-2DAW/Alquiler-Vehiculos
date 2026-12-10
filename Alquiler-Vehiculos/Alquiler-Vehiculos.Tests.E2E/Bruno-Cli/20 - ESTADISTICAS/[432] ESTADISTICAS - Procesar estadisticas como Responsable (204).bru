@@ -1,0 +1,26 @@
+meta {
+  name: [432] ESTADISTICAS - Procesar estadisticas como Responsable (204)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/estadisticas/procesar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{responsableToken}}
+}
+
+tests {
+  test("Procesar estadisticas manualmente (RF-39, RF-40) - Status 204", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

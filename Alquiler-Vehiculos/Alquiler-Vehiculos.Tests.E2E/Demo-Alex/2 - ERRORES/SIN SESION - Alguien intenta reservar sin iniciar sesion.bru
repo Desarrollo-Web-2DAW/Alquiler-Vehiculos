@@ -1,0 +1,39 @@
+meta {
+  name: SIN SESION - Alguien intenta reservar sin iniciar sesion
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/reservas
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "clienteId": "00000000-0000-0000-0000-000000000000",
+    "categoriaSolicitada": "{{categoriaAlex}}",
+    "fechaRecogida": "{{recogida}}",
+    "fechaDevolucion": "{{devolucion}}"
+  }
+}
+
+script:post-response {
+  test("Alguien intenta reservar sin iniciar sesion - La API lo rechaza como debe", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
+
+docs {
+  RF-46. Cualquier petición que exija identificación devuelve 401 al público.
+}

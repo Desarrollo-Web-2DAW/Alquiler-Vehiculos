@@ -1,0 +1,22 @@
+meta {
+  name: CU61 - Limpieza marca
+  type: http
+  seq: 61
+}
+
+delete {
+  url: {{baseUrl}}/api/marca/{{marcaCUId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("Baja de los datos propios", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.equal(true);
+  });
+}
