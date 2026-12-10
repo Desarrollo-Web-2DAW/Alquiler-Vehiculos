@@ -255,7 +255,7 @@ En cumplimiento de los requisitos de arquitectura y memoria técnica, se justifi
 1. `InitializeStorage` prepara `uploads` y, en `Development`, copia desde
    `SeedImages` solo las imágenes que todavía no existen. **No borra** los archivos
    almacenados. Las fotos de vehículos retirados se conservan en el histórico; las
-   fotos sustituidas o de altas fallidas se borran al momento (ver `docs/controllers-catalogo.md`).
+   fotos sustituidas o de altas fallidas se borran al momento (ver `docs/Anexo/controllers-catalogo.md`).
 2. `InitializeCatalogoAsync` aplica las migraciones pendientes del contexto del
    catálogo y, solo en `Development`, ejecuta las semillas en orden: fotos, marcas,
    concesionarios y vehículos. El índice de marcas de MongoDB se sigue creando
