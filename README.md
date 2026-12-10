@@ -2,6 +2,64 @@
 
 > **Plataforma integral de gestión y reserva de flotas de vehículos** construida con arquitectura modular en **.NET 10**, persistencia políglota (**PostgreSQL, MongoDB, Redis y Apache Cassandra**), comunicación en tiempo real (**SignalR**), correo resiliente (**Transactional Outbox**) y testing automatizado en 3 niveles.
 
+## 🚀 Arranque de la API
+
+Abre **Docker Desktop** y la **terminal de Rider (PowerShell)** en la **raíz del repositorio**, donde están `README.md`, `compose.yaml` y `docker-compose.prod.yml`. **No ejecutes estos comandos desde `docs` ni desde `Alquiler-Vehiculos.Back`.**
+
+### Desarrollo — arranque rápido
+
+Solo la primera vez, **si no tienes ya `.env`**:
+
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
+
+Configura las claves y `EMAIL_PASSWORD` según la plantilla. **El correo también se envía de verdad en desarrollo.** Después arranca la API y las cuatro bases de datos:
+
+```powershell
+docker compose -f compose.yaml up -d --build
+```
+
+Espera al arranque de las dependencias y abre **http://localhost:8080/swagger**. La API está por defecto en **http://localhost:8080**.
+
+```powershell
+# Estado y logs de la API
+docker compose -f compose.yaml ps
+docker compose -f compose.yaml logs -f api
+
+# Detener conservando los datos
+docker compose -f compose.yaml down
+```
+
+### Producción — arranque rápido
+
+Prepara el `.env` de producción a partir de `.env.prod.example`, preferiblemente en una carpeta de despliegue separada con los archivos del proyecto. **No sobrescribas tu `.env` de desarrollo.** Solo si no existe `.env` en esa carpeta:
+
+```powershell
+Copy-Item .env.prod.example .env
+notepad .env
+```
+
+Sustituye los secretos de ejemplo y configura SMTP, dominio y origen permitido antes de arrancar:
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d --build
+
+# Estado y logs de la API
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f api
+
+# Detener conservando los datos
+docker compose -f docker-compose.prod.yml down
+```
+
+La API está por defecto en **http://localhost:5000**. El modo `Production` **no configura por sí solo un dominio público ni HTTPS**.
+
+> Los puertos se configuran mediante `API_PORT` en `.env`. Nunca subas `.env` a Git. **No añadas `-v` a `down` si quieres conservar los datos.** Para la demostración en desarrollo, arranca únicamente el modo de desarrollo. Consulta [Instalación y Ejecución](#-instalación-y-ejecución) para la explicación detallada, servicios y ejecución local sin contenedor de API.
+
+---
+
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
 [![C#](https://img.shields.io/badge/C%23-14.0-239120?style=for-the-badge&logo=csharp)](https://learn.microsoft.com/dotnet/csharp/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql)](https://www.postgresql.org/)
@@ -16,6 +74,9 @@
 
 ## 📋 Tabla de Contenidos
 
+- [🚀 Arranque de la API](#-arranque-de-la-api)
+  - [Desarrollo — arranque rápido](#desarrollo--arranque-rápido)
+  - [Producción — arranque rápido](#producción--arranque-rápido)
 - [🎯 Descripción](#-descripción)
 - [🛠 Tecnologías](#-tecnologías)
 - [🏗 Arquitectura](#-arquitectura)
@@ -271,18 +332,41 @@ Alquiler-Vehiculos/
 
 ## 🚀 Instalación y Ejecución
 
+### Dónde ejecutar los comandos
+
+Abre **Docker Desktop** y después la **terminal de Rider** (PowerShell), situada en la **raíz del repositorio**: la carpeta que contiene este `README.md`, `compose.yaml`, `docker-compose.prod.yml` y `.env.example`.
+
+**No ejecutes estos comandos desde `docs` ni desde `Alquiler-Vehiculos.Back`.** Todos los comandos Docker de los apartados siguientes se ejecutan desde la raíz.
+
+Los dos modos arrancan la API y sus dependencias en Docker:
+
+| Modo | Archivo Compose | Entorno de la API | URL predeterminada |
+| :--- | :--- | :--- | :--- |
+| Desarrollo | `compose.yaml` | `Development` | `http://localhost:8080` |
+| Producción | `docker-compose.prod.yml` | `Production` | `http://localhost:5000` |
+
+Los puertos pueden cambiar mediante `API_PORT` en `.env`. Para una demostración en desarrollo, utiliza únicamente el primer modo.
+
 ### Docker Compose — Desarrollo (Recomendado)
 
 El sistema completo arranca con un único comando (`RNF-05`), levantando las 4 bases de datos y la **API REST**. El correo se envía **de verdad en todos los entornos** a través de un servidor SMTP real: define la variable `EMAIL_PASSWORD` (contraseña de la cuenta) antes de levantar el stack; Mailpit solo se usa en las pruebas automatizadas.
 
-```bash
-# Clonar el repositorio
-git clone https://github.com/Desarrollo-Web-2DAW/Alquiler-Vehiculos.git
-cd Alquiler-Vehiculos
+**1. Preparar la configuración (solo la primera vez, si todavía no existe `.env`):**
 
-# Levantar toda la infraestructura y la API en desarrollo
-docker compose up -d --build
+```powershell
+Copy-Item .env.example .env
+notepad .env
 ```
+
+Rellena `EMAIL_PASSWORD` y configura `JWT_KEY` y `PAGOS_ENCRYPTION_KEY` siguiendo las indicaciones de la plantilla. No sobrescribas un `.env` ya configurado ni lo subas a Git. El correo de desarrollo se redirige al buzón indicado por `EMAIL_DESTINATARIO_FORZADO`.
+
+**2. Construir y arrancar la API y las cuatro bases de datos:**
+
+```powershell
+docker compose -f compose.yaml up -d --build
+```
+
+Espera a que las dependencias estén listas; Cassandra puede tardar en iniciar. Después abre `http://localhost:8080/swagger`.
 
 **Servicios disponibles tras el arranque:**
 
@@ -298,44 +382,55 @@ docker compose up -d --build
 | **Apache Cassandra 5.0** | `localhost:9042` | Keyspace `alquiler_vehiculos` |
 
 **Comandos útiles de gestión:**
-```bash
+```powershell
+# Ver el estado de los servicios
+docker compose -f compose.yaml ps
+
 # Ver logs en tiempo real de la API
-docker compose logs -f alquiler-back
+docker compose -f compose.yaml logs -f api
 
 # Detener servicios conservando volúmenes
-docker compose down
-
-# Reiniciar desde cero borrando volúmenes
-docker compose down -v
+docker compose -f compose.yaml down
 ```
+
+`Ctrl+C` sale del seguimiento de logs; no detiene los contenedores. **No añadas `-v` a `down` si quieres conservar los datos:** esa opción elimina los volúmenes del entorno.
 
 ---
 
 ### Despliegue en Producción
 
-En producción se emplea la imagen optimizada *multi-stage* definida en `Alquiler-Vehiculos.Back/Dockerfile` (basada en `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled`, sin shell ni utilidades innecesarias) con `ASPNETCORE_ENVIRONMENT=Production` y todos los secretos inyectados por variables de entorno:
+El archivo `docker-compose.prod.yml` arranca la API con `ASPNETCORE_ENVIRONMENT=Production` y sus cuatro motores de datos. Para construir la imagen utiliza `Alquiler-Vehiculos/Alquiler-Vehiculos.Back/Dockerfile` desde la raíz del repositorio.
 
-```bash
-# Construir imagen de producción
-docker build -t alquiler-vehiculos-back:prod -f Alquiler-Vehiculos.Back/Dockerfile .
+**1. Preparar el `.env` de producción:**
 
-# Ejecutar contenedor inyectando variables de entorno seguras
-docker run -d --name alquiler-api -p 8080:8080 \
-  -e ASPNETCORE_ENVIRONMENT=Production \
-  -e ConnectionStrings__AlquilerConnection="$PROD_PG_ALQUILER" \
-  -e ConnectionStrings__CatalogoConnection="$PROD_PG_CATALOGO" \
-  -e ConnectionStrings__MongoDb="$PROD_MONGO_URI" \
-  -e ConnectionStrings__Redis="$PROD_REDIS_URI" \
-  -e Cassandra__ContactPoints="$PROD_CASSANDRA_HOST" \
-  -e JwtSettings__SecretKey="$PROD_JWT_SECRET" \
-  -e EncryptionSettings__CardKey="$PROD_CARD_AES_KEY" \
-  -e Email__Host="$PROD_SMTP_HOST" \
-  -e Email__Port="$PROD_SMTP_PORT" \
-  -e Email__Username="$PROD_SMTP_USER" \
-  -e Email__From="$PROD_SMTP_USER" \
-  -e Email__Password="$PROD_SMTP_PASS" \
-  alquiler-vehiculos-back:prod
+Utiliza `.env.prod.example` como plantilla. **Si ya tienes un `.env` de desarrollo, guarda antes su configuración y no lo sobrescribas directamente.** Preferiblemente prepara producción en una carpeta de despliegue separada que contenga los archivos del proyecto.
+
+Solo si todavía no existe `.env` en esa carpeta:
+
+```powershell
+Copy-Item .env.prod.example .env
+notepad .env
 ```
+
+Sustituye los valores de ejemplo de `POSTGRES_PASSWORD`, `MONGO_ROOT_PASSWORD`, `JWT_KEY` y `PAGOS_ENCRYPTION_KEY`. Configura también el correo SMTP (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURITY`, `EMAIL_USERNAME`, `EMAIL_PASSWORD` y `EMAIL_FROM`), `DOMAIN` y `CORS_ALLOWED_ORIGIN` para tu entorno. No copies el destinatario forzado de desarrollo al entorno real de producción. **Nunca subas `.env` a Git.**
+
+**2. Construir localmente y arrancar todo el entorno:**
+
+```powershell
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+La API estará disponible por defecto en `http://localhost:5000` (o en el puerto definido por `API_PORT`).
+
+**3. Consultar el estado, seguir los logs o detener conservando datos:**
+
+```powershell
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f api
+docker compose -f docker-compose.prod.yml down
+```
+
+**Importante:** arrancar en `Production` no publica automáticamente la API en Internet ni configura HTTPS. Este Compose contiene etiquetas para Traefik, pero no incluye un servicio Traefik; el dominio y TLS necesitan infraestructura adicional. No se debe presentar este arranque por HTTP como un despliegue público completo.
 
 **Verificación de despliegue (Health & Smoke Checks):**
 - `GET /health` $\rightarrow$ `200 OK`
